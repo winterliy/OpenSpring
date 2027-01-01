@@ -126,8 +126,14 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
       location.hash.split("/");
     const href = (s = scope, o = order, n = 1, text = q) =>
       "#search/" + url(text) + "/" + s + "/" + o + "/" + n;
-    const tabs = [
-      ["all", "통합"],
+    const term = url(q);
+    const tab = (id: string, label: string) =>
+      `<a href="${href(id)}" ${scope === id ? 'class="active" aria-current="page"' : ""}>${label}</a>`;
+    const outbound = (label: string, path: string) =>
+      `<a target="_blank" rel="noopener noreferrer" href="${esc(path + term)}">${label}<sup aria-label="새 창">↗</sup></a>`;
+    const naver = (where: string) =>
+      "https://search.naver.com/search.naver?where=" + where + "&query=";
+    const opts = [
       ["title", "제목"],
       ["body", "본문"],
       ["cat", "분류"],
@@ -135,25 +141,97 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
       ["repos", "저장소"],
       ["external", "외부 검색"],
     ];
-    host.innerHTML =
-      '<nav class="scopes">' +
-      tabs
-        .map(
-          ([k, name]) =>
-            '<a class="' +
-            (scope === k ? "active" : "") +
-            '" href="' +
-            href(k) +
-            '">' +
-            name +
-            "</a>",
-        )
-        .join("") +
-      "</nav>";
+    host.innerHTML = `<nav class="scopes" aria-label="분야별 검색"><div class="scopeRail">
+      ${tab("all", "통합")}
+      ${outbound("AI", "https://chatgpt.com/?q=")}
+      ${outbound("어학사전", "https://dict.naver.com/search.nhn?query=")}
+      ${outbound("뉴스", naver("news"))}
+      ${outbound("클립", naver("clip"))}
+      ${tab("image", "이미지")}${tab("blog", "블로그")}${tab("cafe", "카페")}
+      ${outbound("지식iN", naver("kin"))}
+      ${tab("video", "동영상")}
+      ${outbound("쇼핑", "https://search.shopping.naver.com/search/all?query=")}
+      ${opts
+        .filter(([id]) => id === scope)
+        .map(([id, name]) => tab(id, name))
+        .join("")}
+    </div><details class="scopeMore"><summary aria-label="검색 더보기">•••</summary><div>
+      ${outbound("지도", "https://map.naver.com/p/search/")}
+      ${outbound("인플루언서", naver("influencer"))}
+      <strong>검색옵션</strong>
+      ${opts.map(([id, name]) => tab(id, name)).join("")}
+    </div></details></nav>`;
+    const more = host.querySelector<HTMLDetailsElement>(".scopeMore")!;
+    more.onkeydown = (e) => {
+      if (e.key === "Escape") {
+        more.open = false;
+        more.querySelector("summary")!.focus();
+      }
+    };
+    more.addEventListener("focusout", (e) => {
+      if (!more.contains(e.relatedTarget as Node)) more.open = false;
+    });
+    more.onclick = (e) => {
+      if ((e.target as Element).closest("a")) more.open = false;
+    };
+    const rail = host.querySelector<HTMLElement>(".scopeRail")!;
+    const active = rail.querySelector<HTMLElement>(".active");
+    if (active) rail.scrollLeft = active.offsetLeft - rail.clientWidth / 2;
+
     if (q && localStorage.osSaveQueries !== "off")
       localStorage.osQueries = JSON.stringify(
         [q, ...history().filter((s) => s !== q)].slice(0, 15),
       );
+    if (scope === "blog" || scope === "cafe") {
+      const result = document.createElement("div");
+      host.append(result);
+      result.textContent = "공개 글 검색 중…";
+      const { client } = await import("./cloud");
+      const kind = scope === "blog" ? "블로그" : "카페";
+      const match = "%" + q.replace(/[\\%_]/g, "\\$&") + "%";
+      const posts = () =>
+        client
+          .from("wiki_posts")
+          .select("id,subject,body,author,created_at")
+          .eq("category", scope)
+          .is("parent", null)
+          .order("created_at", { ascending: false })
+          .limit(50);
+      const [rooms, titles, bodies] = await Promise.all([
+        client
+          .from("community_spaces")
+          .select("id,title,description")
+          .eq("kind", scope)
+          .ilike("title", match)
+          .limit(20),
+        posts().ilike("subject", match),
+        posts().ilike("body", match),
+      ]);
+      if (rooms.error || titles.error || bodies.error) {
+        result.textContent = "검색 결과를 불러오지 못했습니다.";
+        return;
+      }
+      const unique = [
+        ...new Map(
+          [...titles.data, ...bodies.data].map((p) => [p.id, p]),
+        ).values(),
+      ];
+      const card = (href: string, title: string, body: string, by: string) =>
+        `<a class="card" href="${href}"><small>${esc(by)}</small><h3>${markTerms(title, [q])}</h3><p>${markTerms(bestExcerpt(body, "", [q]), [q])}</p></a>`;
+      result.innerHTML =
+        `<h2>${kind} ${rooms.data.length}개 · 공개 글 ${unique.length}건</h2>` +
+        rooms.data
+          .map((r) =>
+            card("#" + scope + "/" + r.id, r.title, r.description, kind),
+          )
+          .join("") +
+        unique
+          .map((p) => card("#thread/" + p.id, p.subject, p.body, p.author))
+          .join("") +
+        `<a href="#${scope}">${kind} 둘러보기 →</a>`;
+      return;
+    }
+
     if (scope === "external") {
       await external(host, q);
       return;
@@ -269,6 +347,10 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
           score,
           ok:
             (matches || fuzzy || converted) &&
+            (scope !== "image" ||
+              /^\x60{3}(photo|gallery)|!\[|\[\[파일:/m.test(p.body)) &&
+            (scope !== "video" ||
+              /^\x60{3}(video|youtube)|\[youtube\(/m.test(p.body)) &&
             (scope !== "media" || hasMedia) &&
             (scope !== "repos" || !!repo),
         };
@@ -369,10 +451,26 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
           )
           .join("") +
         '<h3>최근 검색</h3><div id="recentQ">' +
-        history().map(link).join("") +
+        history()
+          .map(
+            (word, i) =>
+              `<span class="recentWord">${link(word)}<button data-remove="${i}" aria-label="${esc(word)} 기록 삭제">×</button></span>`,
+          )
+          .join("") +
         '</div><button id="forgetQ">검색 기록 지우기</button><hr><p>“정확한 문구”는 큰따옴표(")로 감싸세요. 제외는 -단어, 범위는 분류:문법, 제목:표, 본문:문서로 지정합니다.</p><a href="#writer/' +
         url(q) +
         '">문서 작성하기 ↗</a></details></div>',
+    );
+    const previousQueries = history();
+    host.querySelectorAll<HTMLButtonElement>("[data-remove]").forEach(
+      (button) =>
+        (button.onclick = () => {
+          const word = previousQueries[Number(button.dataset.remove)];
+          localStorage.osQueries = JSON.stringify(
+            history().filter((w) => w !== word),
+          );
+          button.parentElement!.remove();
+        }),
     );
     const tools = host.querySelector<HTMLDetailsElement>(".searchTools")!;
     tools.open = matchMedia("(min-width:1500px)").matches;

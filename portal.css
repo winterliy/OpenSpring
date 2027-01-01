@@ -1056,3 +1056,92 @@ main > .utilities {
     display: none;
   }
 }
+[data-mode="search"] header .shortcuts {
+  display: none;
+}
+[data-mode="search"] .scopes {
+  display: flex;
+  position: relative;
+  z-index: 4;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 8px;
+  padding: 0;
+  margin: 18px 0;
+}
+.scopeRail {
+  position: relative;
+  display: flex;
+  gap: clamp(18px, 2vw, 36px);
+  flex: 1;
+  overflow-x: auto;
+  scrollbar-width: none;
+  white-space: nowrap;
+}
+.scopeRail a {
+  flex: none;
+}
+.scopes sup {
+  font-size: 10px;
+  margin-left: 2px;
+}
+.scopeMore {
+  position: relative;
+  flex: none;
+}
+.scopeMore summary {
+  cursor: pointer;
+  list-style: none;
+  padding: 8px 10px;
+  letter-spacing: 2px;
+  font-size: 14px;
+}
+.scopeMore summary::-webkit-details-marker {
+  display: none;
+}
+.scopeMore > div {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  width: 176px;
+  display: grid;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 6px 22px #0001;
+  padding: 8px 0;
+  max-height: 60vh;
+  overflow: auto;
+}
+.scopeMore > div a,
+.scopeMore strong {
+  padding: 8px 18px;
+  color: var(--ink);
+  font-size: 15px;
+  border: none;
+}
+.scopeMore > div a:hover {
+  background: var(--bg);
+}
+.scopeMore strong {
+  color: var(--muted);
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+.recentWord {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+}
+.recentWord .chip {
+  overflow-wrap: anywhere;
+  padding-right: 25px;
+}
+.recentWord button {
+  background: transparent;
+  color: var(--muted);
+  margin-left: -30px;
+  padding: 4px 6px;
+  margin-right: 5px;
+  border: none;
+}
