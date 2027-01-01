@@ -1,5 +1,4 @@
-import { brand, descriptions, legacy } from "./catalog";
-import { sections, names, internal } from "./catalog";
+import { sections, names, internal, keepName, serviceAliases } from "./catalog";
 import { btn } from "./blocks";
 export function directory(main: HTMLElement, special: string[][]) {
   document.title = "전체서비스 · OpenSpring";
@@ -53,6 +52,11 @@ export function directory(main: HTMLElement, special: string[][]) {
     ...special.map(([name, path]) => [path, name] as const),
     ...Object.entries({
       account: "내 계정",
+      blog: "블로그",
+      cafe: "카페",
+      memo: "메모",
+      calendar: "캘린더",
+      keep: keepName,
       qr: "QR코드",
       writer: "Spring Writer",
       components: "컴포넌트",
@@ -67,7 +71,6 @@ export function directory(main: HTMLElement, special: string[][]) {
       "w/인터랙션 가이드": "인터랙션 가이드",
     }),
   ]);
-  for (const [key, name] of Object.entries(brand)) services.set(key, name);
   const alpha: Record<string, string[]> = {
     ㄱ: [],
     ㄴ: [],
@@ -114,7 +117,7 @@ export function directory(main: HTMLElement, special: string[][]) {
     list.replaceChildren();
     for (const [key, all] of Object.entries(groups)) {
       const paths = all.filter((p) =>
-        [services.get(p), legacy[p], descriptions[p], p]
+        [services.get(p), p, ...(serviceAliases[p] || [])]
           .join(" ")
           .toLowerCase()
           .includes(find.value.trim().toLowerCase()),
@@ -132,17 +135,15 @@ export function directory(main: HTMLElement, special: string[][]) {
         a.href = internal[path] || "#" + path;
         a.textContent =
           services.get(path)! + (internal[path] ? " · 내부망 ↗" : "");
-        if (brand[path]) {
-          const hint = document.createElement("small");
-          hint.textContent = descriptions[path];
-          a.append(hint);
+        if (serviceAliases[path]) {
+          const small = document.createElement("small");
+          small.textContent = " · " + serviceAliases[path][1];
+          a.append(small);
         }
         links.append(a);
       }
       list.append(h, links);
     }
-    if (!list.childElementCount)
-      list.textContent = "일치하는 서비스가 없습니다.";
   }
   show(topics);
 }

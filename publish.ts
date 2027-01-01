@@ -1,9 +1,8 @@
-import { brand } from "./catalog";
 import { client, account, currentMember } from "./cloud";
 import { btn, toast, modal } from "./blocks";
 import { esc, url } from "./wiki";
 import { saveButton } from "./planner";
-
+import { names } from "./catalog";
 type Entry = {
   id: string;
   title: string;
@@ -47,7 +46,7 @@ export async function publish(host: HTMLElement, kind: string, id: string) {
     comic = kind === "webtoon",
     product = ["market", "shop"].includes(kind),
     forms = kind === "forms";
-  const label = brand[kind];
+  const label = names[kind];
   const intro = document.createElement("p");
   intro.textContent = hints[kind];
   host.append(intro);
@@ -179,20 +178,7 @@ export async function publish(host: HTMLElement, kind: string, id: string) {
     query.type = "search";
     bar.append(
       query,
-      btn(
-        kind === "live"
-          ? "방송 개설"
-          : (kind === "forms"
-              ? "설문"
-              : kind === "qa"
-                ? "질문"
-                : kind === "shop" || kind === "market"
-                  ? "상품"
-                  : video
-                    ? "영상"
-                    : "글") + " 등록",
-        () => edit(),
-      ),
+      btn(kind === "live" ? "방송 개설" : label + " 등록", () => edit()),
     );
     host.append(bar, list);
     const { data, error } = await client

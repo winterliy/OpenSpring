@@ -1,4 +1,4 @@
-import { brand } from "./catalog";
+import { keepName } from "./catalog";
 import {
   Bookmark,
   CalendarDays,
@@ -32,11 +32,11 @@ export async function accountPage(main: HTMLElement) {
     page.className = "studio adminGate";
     page.innerHTML =
       createElement(UserRound).outerHTML +
-      "<h1>내 계정</h1><p>로그인하면 메모와 일정을 다른 기기에서도 열고, 모임에 참여하거나 글을 연재할 수 있습니다.</p>";
+      "<h1>내 계정</h1><p>로그인하면 메모와 일정을 다른 기기에서도 열고, 문서 편집과 카페, 블로그에 참여할 수 있습니다.</p>";
     page.append(btn("로그인 또는 회원가입", () => account()));
     page.insertAdjacentHTML(
       "beforeend",
-      '<a href="#cafe">봄뜰 둘러보기</a><a href="#blog">글숲 둘러보기</a>',
+      '<a href="#cafe">카페 둘러보기</a><a href="#blog">블로그 둘러보기</a>',
     );
     return;
   }
@@ -50,7 +50,7 @@ export async function accountPage(main: HTMLElement) {
  <div><dt>공개 필명</dt><dd data-alias>확인 중…</dd></div>
  <div><dt>가입일</dt><dd>${user.created_at ? esc(new Date(user.created_at).toLocaleDateString("ko-KR", { dateStyle: "long" })) : "-"}</dd></div></dl>
  <h2>보관함</h2><div class="shelf"></div>
- <h2>내 모임과 연재</h2><div class="myRooms"><p class="spaceEmpty">불러오는 중…</p></div></div></div>`;
+ <h2>내 카페와 블로그</h2><div class="myRooms"><p class="spaceEmpty">불러오는 중…</p></div></div></div>`;
   const tools = page.querySelector("aside > div")!;
   tools.append(
     btn("설정", openSettings),
@@ -80,9 +80,9 @@ export async function accountPage(main: HTMLElement) {
     "</div>";
   shelf.innerHTML =
     group("계정에 저장", [
-      ["memo", brand.memo, NotebookPen, ""],
-      ["calendar", brand.calendar, CalendarDays, ""],
-      ["keep", brand.keep, Bookmark, ""],
+      ["memo", "메모", NotebookPen, ""],
+      ["calendar", "캘린더", CalendarDays, ""],
+      ["keep", keepName, Bookmark, ""],
     ]) +
     group("이 기기에 저장", [
       ["stars", "즐겨찾기", Star, String(stored("stars"))],
@@ -129,8 +129,8 @@ export async function accountPage(main: HTMLElement) {
       .filter((r) => r.creator === alias.data || joined.has(r.id))
       .map(
         (r) =>
-          `<a class="roomRow" href="#${r.kind}/${r.id}">${avatar(r.title, r.kind)}<span><strong>${esc(r.title)}</strong><small>${brand[r.kind]}</small></span><mark>${r.creator === alias.data ? "운영 중" : r.kind === "blog" ? "구독 중" : "가입 중"}</mark></a>`,
+          `<a class="roomRow" href="#${r.kind}/${r.id}">${avatar(r.title, r.kind)}<span><strong>${esc(r.title)}</strong><small>${r.kind === "blog" ? "블로그" : "카페"}</small></span><mark>${r.creator === alias.data ? "운영 중" : r.kind === "blog" ? "구독 중" : "가입 중"}</mark></a>`,
       )
       .join("") ||
-    '<p class="spaceEmpty">아직 참여한 공간이 없습니다. <a href="#cafe">봄뜰 찾기</a> <a href="#blog">글숲 찾기</a></p>';
+    '<p class="spaceEmpty">아직 참여한 공간이 없습니다. <a href="#cafe">카페 찾기</a> <a href="#blog">블로그 찾기</a></p>';
 }

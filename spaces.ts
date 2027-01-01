@@ -1,4 +1,3 @@
-import { brand } from "./catalog";
 import { createElement, Plus } from "lucide";
 import { client, currentMember, account } from "./cloud";
 import { community } from "./forum";
@@ -40,8 +39,8 @@ export const spaceTabs = (now: string) =>
   '<nav class="spaceTabs" aria-label="내 공간">' +
   [
     ["account", "내 계정"],
-    ["cafe", brand.cafe],
-    ["blog", brand.blog],
+    ["cafe", "카페"],
+    ["blog", "블로그"],
   ]
     .map(
       ([key, name]) =>
@@ -57,8 +56,8 @@ export async function spaces(
 ) {
   const user = currentMember(),
     blog = mode === "blog",
-    name = blog ? "연재 공간" : "모임";
-  document.title = brand[mode] + " · OpenSpring";
+    name = blog ? "블로그" : "카페";
+  document.title = name + " · OpenSpring";
   const page = document.createElement("div");
   page.className = "studio spacePage " + mode;
   page.innerHTML =
@@ -131,10 +130,10 @@ export async function spaces(
       void spaces(main, mode, id);
       if (leave)
         toast(
-          blog ? "구독을 취소했습니다." : "모임에서 탈퇴했습니다.",
+          blog ? "구독을 취소했습니다." : "카페에서 탈퇴했습니다.",
           () => void change(false),
         );
-      else toast(blog ? "구독했습니다." : "모임에 가입했습니다.");
+      else toast(blog ? "구독했습니다." : "카페에 가입했습니다.");
     };
     if (own) head.insertAdjacentHTML("beforeend", "<mark>운영 중</mark>");
     else {
@@ -160,7 +159,7 @@ export async function spaces(
     if (!write && !blog)
       page.insertAdjacentHTML(
         "beforeend",
-        '<p class="roomHint">글은 누구나 읽을 수 있고, 쓰려면 모임에 가입해야 합니다.</p>',
+        '<p class="roomHint">글은 누구나 읽을 수 있고, 쓰려면 카페에 가입해야 합니다.</p>',
       );
     const feed = document.createElement("div");
     page.append(feed);
@@ -173,9 +172,9 @@ export async function spaces(
     create.innerHTML = createElement(Plus).outerHTML + name + " 만들기";
     page.insertAdjacentHTML(
       "beforeend",
-      `<div class="spaceHead"><div><h1>${brand[mode]}</h1><p>${
+      `<div class="spaceHead"><div><h1>${name}</h1><p>${
         blog
-          ? "회원들이 쓴 글을 읽고, 마음에 드는 연재 공간을 구독하세요."
+          ? "회원들이 쓴 글을 읽고, 마음에 드는 블로그를 구독하세요."
           : "관심사가 같은 사람들과 함께 글을 쓰는 공개 커뮤니티입니다."
       }</p></div></div><div class="spaceGrid"><div class="directoryPane"><div class="spaceTools"></div><div class="rooms"></div></div><div class="feedPane"><h2>새 글</h2><div class="posts"><p class="spaceEmpty">불러오는 중…</p></div></div></div>`,
     );
@@ -244,7 +243,7 @@ export async function spaces(
     const dialog = modal(name + " 만들기", "member"),
       form = document.createElement("form");
     form.className = "memberFields";
-    form.innerHTML = `<label>이름<input required minlength="2" maxlength="60"></label><label>소개<textarea rows="4" maxlength="300"></textarea></label><small>이름과 소개, 필명, 모든 글이 공개됩니다. 계정당 ${blog ? "연재 공간 1개" : "모임 5개"}까지 만들 수 있습니다.</small><button class="cloudPrimary">공개 개설</button><output role="status"></output>`;
+    form.innerHTML = `<label>이름<input required minlength="2" maxlength="60"></label><label>소개<textarea rows="4" maxlength="300"></textarea></label><small>이름과 소개, 필명, 모든 글이 공개됩니다. 계정당 ${blog ? "블로그 1개" : "카페 5개"}까지 만들 수 있습니다.</small><button class="cloudPrimary">공개 개설</button><output role="status"></output>`;
     dialog.append(form);
     form.querySelector("input")!.focus();
     form.onsubmit = async (e) => {

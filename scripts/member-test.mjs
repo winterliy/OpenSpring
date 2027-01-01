@@ -339,7 +339,7 @@ export async function memberTest(browser, base) {
       .getByText(/교통비/)
       .waitFor();
     await page.goto(base + "#forms");
-    await page.getByText("설문 등록", { exact: true }).click();
+    await page.getByText("폼 등록", { exact: true }).click();
     await dialog.locator("input").fill("독서 모임");
     await dialog.locator("textarea").fill("희망 도서");
     await dialog.getByText("공개 등록", { exact: true }).click();

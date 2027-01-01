@@ -1,4 +1,3 @@
-import { brand, descriptions, display } from "./catalog";
 import { planner, saveButton } from "./planner";
 import { names, internal, publishingKinds, sections } from "./catalog";
 import { esc, url } from "./wiki";
@@ -48,7 +47,7 @@ const links: Record<string, string[][]> = {
     ["공연 예매 · YES24", "https://ticket.yes24.com/"],
     ["티켓링크", "https://www.ticketlink.co.kr/"],
     ["공연 정보 · KOPIS", "https://www.kopis.or.kr/"],
-    [display("calendar"), "#calendar"],
+    ["캘린더", "#calendar"],
   ],
   flight: [
     ["항공권 검색", "https://www.google.com/travel/flights?q={q}"],
@@ -94,7 +93,7 @@ const links: Record<string, string[][]> = {
     ["구독 문서", "#watch"],
     ["내 서재", "#shelf"],
     ["회원 공간", "#cafe"],
-    [display("blog"), "#blog"],
+    ["블로그", "#blog"],
   ],
   food: [["음식점 지도", "#places/{q}"]],
   shop: [
@@ -146,9 +145,7 @@ function resources(host: HTMLElement, mode: string, q: string) {
     for (const [name, path] of choices) {
       const a = document.createElement("a");
       const external = path.startsWith("https:");
-      a.textContent =
-        (!external && brand[path.slice(1)] ? display(path.slice(1)) : name) +
-        (external ? " ↗" : " →");
+      a.textContent = name + (external ? " ↗" : " →");
       a.href = path.replace("{q}", url(input.value.trim()));
       if (external) {
         a.target = "_blank";
@@ -169,8 +166,8 @@ function resources(host: HTMLElement, mode: string, q: string) {
     nav.innerHTML =
       Object.entries(sections["여행과 교통"])
         .filter(([key]) => key !== mode)
-        .map(([k]) => `<a href="#${k}">${display(k)}</a>`)
-        .join("") + `<a href="#trip">${display("trip")}</a>`;
+        .map(([k, v]) => `<a href="#${k}">${v}</a>`)
+        .join("") + '<a href="#trip">여행 수첩</a>';
     host.append(nav);
   }
 }
@@ -180,7 +177,7 @@ function lookup(host: HTMLElement, kind: string, q: string) {
     bar = document.createElement("div");
   input.type = "search";
   input.value = q;
-  input.placeholder = brand[kind] + " 검색";
+  input.placeholder = names[kind] + " 검색";
   input.maxLength = 120;
   list.className = "hubList";
   bar.className = "sbar";
@@ -315,11 +312,11 @@ function translator(host: HTMLElement) {
   );
 }
 export async function hub(main: HTMLElement, mode: string, q: string) {
-  document.title = display(mode) + " · OpenSpring";
+  document.title = names[mode] + " · OpenSpring";
   const host = document.createElement("section");
   host.className = "studio serviceHub";
   main.replaceChildren(host);
-  host.innerHTML = `<div class="hubHead"><a href="#special">OpenSpring　/　전체서비스</a><h1>${brand[mode]}</h1><strong>${descriptions[mode]}</strong>${labels[mode] ? "<p>" + labels[mode] + "</p>" : ""}</div>`;
+  host.innerHTML = `<div class="hubHead"><a href="#special">OpenSpring　/　전체서비스</a><h1>${names[mode]}</h1>${labels[mode] ? "<p>" + labels[mode] + "</p>" : ""}</div>`;
   if (internal[mode]) {
     host.insertAdjacentHTML(
       "beforeend",

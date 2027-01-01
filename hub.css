@@ -183,17 +183,3 @@ video.hubMedia.clip {
 .bookCard {
   grid-template-rows: 1fr auto;
 }
-.directoryList a small {
-  display: block;
-  color: var(--muted);
-  font-weight: 400;
-  font-size: 13px;
-  margin-top: 4px;
-}
-.hubHead > strong {
-  display: block;
-  margin-top: 6px;
-  color: var(--muted);
-  font-size: 15px;
-  font-weight: 500;
-}

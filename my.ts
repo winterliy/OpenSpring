@@ -1,4 +1,4 @@
-import { brand, display } from "./catalog";
+import { keepName } from "./catalog";
 import { personalNames } from "./catalog";
 import { client, account, currentMember } from "./cloud";
 import { btn, modal, toast } from "./blocks";
@@ -17,7 +17,7 @@ import "./my.css";
 const kinds: Record<string, string> = {
   memo: "메모",
   calendar: "캘린더",
-  keep: "링크",
+  keep: keepName,
   qr: "QR코드",
   ...personalNames,
 };
@@ -51,9 +51,9 @@ export function profile() {
   };
   const apps = box.querySelector(".myApps")!;
   for (const [path, label, icon] of [
-    ["memo", brand.memo, NotebookPen],
-    ["calendar", brand.calendar, CalendarDays],
-    ["keep", brand.keep, Bookmark],
+    ["memo", "메모", NotebookPen],
+    ["calendar", "캘린더", CalendarDays],
+    ["keep", keepName, Bookmark],
     ["space", "작업공간", FolderHeart],
     ["read", "최근 문서", History],
   ] as const) {
@@ -110,14 +110,11 @@ export function personal(main: HTMLElement, mode: string) {
   const box = document.createElement("section");
   box.className = "studio myService";
   main.replaceChildren(box);
-  document.title = (display(mode) || kinds[mode]) + " · OpenSpring";
-  box.innerHTML = `<div class="sbar"><h1>${display(mode) || kinds[mode]}</h1>${Object.entries(
+  document.title = kinds[mode] + " · OpenSpring";
+  box.innerHTML = `<div class="sbar"><h1>${kinds[mode]}</h1>${Object.entries(
     kinds,
   )
-    .map(
-      ([key, name]) =>
-        '<a href="#' + key + '">' + (brand[key] || name) + "</a>",
-    )
+    .map(([key, name]) => '<a href="#' + key + '">' + name + "</a>")
     .join("")}</div>`;
   if (mode === "qr") {
     const field = document.createElement("textarea"),
