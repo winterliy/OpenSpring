@@ -7,7 +7,7 @@ import { modal, btn, toast } from "./blocks";
 import { parse, url } from "./wiki";
 import type { Doc } from "./portal";
 import { adminLogin } from "./admin";
-import { loginDialog } from "./login";
+import { loginDialog, authSteps } from "./login";
 import "./cloud.css";
 
 const api = "https://ajpopxowvacbpeovkokm.supabase.co";
@@ -53,7 +53,7 @@ export function takeRecovery() {
   return async () => {
     if (!localStorage.getItem("os-recovery-code-verifier")) {
       toast(
-        "이메일 인증 후 로그인하세요. 비밀번호 재설정은 요청한 브라우저에서 열어 주세요.",
+        "인증을 요청한 브라우저에서 링크를 열어 주세요. 가입 인증 후 비밀번호를 설정하지 못했다면 비밀번호 찾기를 이용하세요.",
       );
       return;
     }
@@ -62,14 +62,19 @@ export function takeRecovery() {
     if (
       error ||
       !("redirectType" in data) ||
-      data.redirectType !== "recovery" ||
+      (data.redirectType !== null && data.redirectType !== "recovery") ||
+      !data.user?.email_confirmed_at ||
       !data.session
     ) {
       await auth.signOut({ scope: "local" });
       toast("링크가 만료되었거나 유효하지 않습니다. 다시 요청하세요.");
       return;
     }
-    const d = modal("비밀번호 재설정", "member");
+    const signup = data.redirectType === null;
+    const d = modal(
+      signup ? "가입 비밀번호 설정" : "비밀번호 재설정",
+      "member",
+    );
     const f = document.createElement("form"),
       who = document.createElement("p");
     f.className = "memberFields";
@@ -77,7 +82,9 @@ export function takeRecovery() {
     who.textContent = data.user.email || "";
     f.innerHTML =
       '<label>새 비밀번호<input required type="password" minlength="12" autocomplete="new-password"></label><label>새 비밀번호 확인<input required type="password" minlength="12" autocomplete="new-password"></label><output role="status">12자 이상 입력하세요.</output><button class="cloudPrimary">변경 후 로그아웃</button>';
-    d.append(who, f);
+    if (signup)
+      f.querySelector("button")!.textContent = "가입 완료 후 로그아웃";
+    d.append(authSteps(2), who, f);
     f.querySelector("input")!.focus();
     d.addEventListener("close", () => void auth.signOut({ scope: "local" }), {
       once: true,
@@ -102,7 +109,11 @@ export function takeRecovery() {
       await auth.signOut();
       await client.auth.signOut({ scope: "local" });
       d.close();
-      toast("변경했습니다. 새 비밀번호로 로그인하세요.");
+      toast(
+        signup
+          ? "가입했습니다. 설정한 비밀번호로 로그인하세요."
+          : "변경했습니다. 새 비밀번호로 로그인하세요.",
+      );
     };
   };
 }

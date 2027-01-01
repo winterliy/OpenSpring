@@ -20,80 +20,75 @@ export function loginDialog(
   d.innerHTML = `<div class="signinBox"><img src="./brand/openspring.svg" alt="OpenSpring" class="wordmark"><h1 id="signinTitle"></h1><form>
  <div class="fields">${field("이메일", 'type="email" name="email" required autocomplete="username"')}
  <div class="secret">${field("비밀번호", 'type="password" name="password" required')}<button type="button"></button></div>
- ${field("비밀번호 확인", 'type="password" name="confirm" required autocomplete="new-password"')}</div>
- <p class="rule">비밀번호는 12자 이상으로 정하세요.</p>
+</div>
+
  <output role="status"></output>
  <button type="submit"></button>
  <p class="signinSwitch"><span></span> <button type="button"></button></p></form><p class="signinNote"></p></div>`;
   d.prepend(close);
   const form = d.querySelector("form")!,
     [eye, submit, swap] = form.querySelectorAll("button"),
-    [email, password, confirmation] = form.querySelectorAll("input"),
+    [email, password] = form.querySelectorAll("input"),
     message = form.querySelector("output")!;
   const forgot = document.createElement("button");
   forgot.type = "button";
   forgot.className = "signinForgot";
   forgot.textContent = "비밀번호 찾기";
   form.append(forgot);
-  forgot.onclick = async () => {
-    if (!email.reportValidity()) return;
-    forgot.disabled = true;
-    try {
-      const { error } = await recovery().auth.resetPasswordForEmail(
-        email.value.trim(),
-        { redirectTo: new URL("./", location.href).href },
-      );
-      say(
-        error
-          ? "메일을 요청할 수 없습니다. 잠시 후 다시 시도하세요."
-          : "등록된 주소라면 복구 메일이 발송됩니다. 같은 브라우저에서 최신 링크를 여세요.",
-        !!error,
-      );
-    } finally {
-      forgot.disabled = false;
-    }
-  };
-  let create = false;
+  let state: "login" | "register" | "reset" = "login";
+  const progress = document.createElement("div");
+  form.prepend(progress);
   const say = (text: string, bad = false) => {
     message.value = text;
     message.classList.toggle("bad", bad);
   };
   const reveal = (show: boolean) => {
     password.type = show ? "text" : "password";
+    eye.setAttribute("aria-pressed", String(show));
     eye.replaceChildren(createElement(show ? EyeOff : Eye));
     eye.setAttribute("aria-label", show ? "비밀번호 숨기기" : "비밀번호 보기");
   };
-  function mode(joining: boolean) {
-    create = joining;
-    forgot.hidden = joining;
-    d.querySelector("h1")!.textContent = native
-      ? "관리자 로그인"
+  function mode(next: typeof state) {
+    state = next;
+    const login = state === "login",
+      create = state === "register";
+    forgot.hidden = !login;
+    d.querySelector("h1")!.textContent = login
+      ? native
+        ? "관리자 로그인"
+        : "다시 만나서 반갑습니다"
       : create
         ? "회원가입"
-        : "로그인";
-    swap.textContent = create ? "로그인" : "회원가입";
-    swap.previousElementSibling!.textContent = create
-      ? "이미 계정이 있나요?"
-      : "아직 계정이 없나요?";
-    confirmation.disabled = confirmation.parentElement!.hidden = !create;
-    confirmation.value = "";
-    d.querySelector<HTMLElement>(".rule")!.hidden = !create;
-    password.minLength = create ? 12 : 8;
-    password.autocomplete = create ? "new-password" : "current-password";
-    submit.textContent = create ? "가입 인증 메일 받기" : "로그인";
-    d.querySelector(".signinNote")!.textContent = native
-      ? "등록된 관리자 전용 이메일 계정만 사용할 수 있습니다."
+        : "비밀번호 재설정";
+    progress.replaceChildren(...(login ? [] : [authSteps(0)]));
+    swap.parentElement!.hidden = native && login;
+    swap.textContent = login ? "회원가입" : "로그인";
+    swap.previousElementSibling!.textContent = login
+      ? "아직 계정이 없나요?"
+      : "";
+    password.disabled = password.closest<HTMLElement>(".secret")!.hidden =
+      !login;
+    password.value = "";
+    password.autocomplete = "current-password";
+    password.minLength = 8;
+    email.readOnly = false;
+    submit.hidden = false;
+    submit.textContent = login
+      ? "로그인"
       : create
-        ? "인증 메일은 현재 Supabase 조직 팀원에게만 발송됩니다. 인증을 마치면 바로 문서를 편집할 수 있습니다."
-        : "로그인은 이 탭에서만 유지되며, 탭을 닫으면 로그아웃됩니다.";
+        ? "가입 인증 메일 받기"
+        : "복구 메일 받기";
+    d.querySelector(".signinNote")!.textContent = login
+      ? native
+        ? "등록된 관리자 전용 이메일 계정만 사용할 수 있습니다."
+        : "이 탭을 닫으면 로그아웃됩니다."
+      : "이메일 확인 후 비밀번호를 설정합니다. 현재 Supabase 조직 팀원 주소로만 메일을 보낼 수 있습니다.";
     reveal(false);
     say("");
+    email.focus();
   }
-  swap.parentElement!.hidden = native;
-  swap.onclick = () => {
-    mode(!create);
-    (email.value ? password : email).focus();
-  };
+  swap.onclick = () => mode(state === "login" ? "register" : "login");
+  forgot.onclick = () => mode("reset");
   eye.onclick = () => {
     reveal(password.type === "password");
     password.focus();
@@ -105,48 +100,90 @@ export function loginDialog(
   };
   form.onsubmit = async (e) => {
     e.preventDefault();
-    if (submit.disabled) return;
-    if (create && password.value !== confirmation.value) {
-      say("비밀번호가 서로 다릅니다. 다시 입력하세요.", true);
-      confirmation.focus();
-      return;
-    }
-    const fields = { email: email.value.trim(), password: password.value };
-    submit.disabled = swap.disabled = true;
+    if (submit.disabled || submit.hidden) return;
+    const address = email.value.trim();
+    submit.disabled = swap.disabled = forgot.disabled = true;
+    email.readOnly = true;
     say("확인 중…");
     try {
-      const { data, error } = create
-        ? await client.auth.signUp({
-            ...fields,
-            options: { emailRedirectTo: new URL("./", location.href).href },
-          })
-        : await client.auth.signInWithPassword(fields);
-      if (error) {
+      if (state !== "login") {
+        const auth = recovery().auth;
+        const redirect = new URL("./", location.href).href;
+        const signup = state === "register";
+        // Supabase requires a password at signup. Never retain this random value.
+        const result = signup
+          ? await auth.signUp({
+              email: address,
+              password: crypto.randomUUID() + crypto.randomUUID(),
+              options: { emailRedirectTo: redirect },
+            })
+          : await auth.resetPasswordForEmail(address, { redirectTo: redirect });
+        if (result.error) {
+          say(
+            result.error.status === 429
+              ? "요청이 많습니다. 잠시 후 다시 시도하세요."
+              : "메일을 요청할 수 없습니다. 주소와 발송 제한을 확인하세요.",
+            true,
+          );
+          return;
+        }
+        if (result.data && "session" in result.data && result.data.session) {
+          await auth.signOut({ scope: "local" });
+          say(
+            "이메일 인증 설정을 확인할 수 없습니다. 고객센터에 문의하세요.",
+            true,
+          );
+          return;
+        }
+        progress.replaceChildren(authSteps(1));
+        submit.hidden = true;
         say(
-          error.status === 429
+          (signup
+            ? "가입할 수 있는 주소라면 인증 메일이 발송됩니다."
+            : "등록된 주소라면 복구 메일이 발송됩니다.") +
+            " 같은 브라우저에서 최신 링크를 여세요. 기존 회원은 비밀번호 찾기를 이용하세요.",
+        );
+        return;
+      }
+      const { data, error } = await client.auth.signInWithPassword({
+        email: address,
+        password: password.value,
+      });
+      if (error || !data.session) {
+        say(
+          error?.status === 429
             ? "요청이 많습니다. 잠시 후 다시 시도하세요."
-            : create
-              ? "인증 메일을 보내지 못했습니다. 발송 가능한 주소인지, 비밀번호가 12자 이상인지 확인하세요."
-              : "이메일 또는 비밀번호가 맞지 않습니다. 가입 직후라면 메일 인증을 마쳤는지 확인하세요.",
+            : "이메일 또는 비밀번호가 맞지 않습니다. 가입 직후라면 메일 인증을 확인하세요.",
           true,
         );
-        if (!create) password.select();
+        password.select();
         return;
       }
-      if (data.session) {
-        d.close();
-        return;
-      }
-      password.value = confirmation.value = "";
-      say(
-        "인증 메일을 보냈습니다. 메일의 링크를 연 뒤 이 탭에서 로그인하세요.",
-      );
+      d.close();
     } catch {
       say("서버에 연결하지 못했습니다. 다시 시도하세요.", true);
     } finally {
-      submit.disabled = swap.disabled = false;
+      submit.disabled = swap.disabled = forgot.disabled = false;
+      email.readOnly = !!submit.hidden;
     }
   };
-  mode(false);
+  mode("login");
   email.focus();
+}
+
+export function authSteps(current: number) {
+  const steps = document.createElement("ol");
+  steps.className = "authSteps";
+  steps.setAttribute("aria-label", "인증 진행 단계");
+  for (const [i, label] of [
+    "본인 확인",
+    "인증 대기",
+    "비밀번호 설정",
+  ].entries()) {
+    const item = document.createElement("li");
+    item.textContent = label;
+    if (i === current) item.setAttribute("aria-current", "step");
+    steps.append(item);
+  }
+  return steps;
 }

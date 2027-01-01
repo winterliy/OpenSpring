@@ -60,7 +60,7 @@ photo, gallery, video, audio, youtube, link 코드 블록은 한 줄당 주소 |
 
 ## 사이트 편집 운영
 
-Supabase Auth에서 이메일 가입과 확인을 사용한다. 로그인 세션은 탭의 sessionStorage에, Writer의 초안은 localStorage에 남는다. 공유 기기에서는 로그아웃 후 초안도 지운다. 공개 문서, 요약, 자동 필명과 시각은 변경 이력에 남으므로 삭제가 필요한 개인정보는 운영자에게 신고한다.
+OpenSpring은 INAZINA와 계정을 공유하지 않는다. Supabase Auth에서 이메일 가입과 확인을 사용한다. 가입 요청에는 임시 무작위 비밀번호를 보내고 브라우저에 보관하지 않는다. 요청한 브라우저에서 최신 이메일 링크를 열고 새 비밀번호를 설정한 뒤 로그인한다. 확인 후 설정을 중단했다면 비밀번호 찾기를 이용한다. 별도 SMTP가 없어 기본 메일은 조직 팀원만 받을 수 있다. 로그인 세션은 탭의 sessionStorage에, Writer의 초안은 localStorage에 남는다. 공유 기기에서는 로그아웃 후 초안도 지운다. 공개 문서, 요약, 자동 필명과 시각은 변경 이력에 남으므로 삭제가 필요한 개인정보는 운영자에게 신고한다.
 
 * 현재 프로젝트의 기본 발신기는 조직 팀원에게만 메일을 보낸다. 외부 SMTP는 연결하지 않는다.
 * supabase/migrations의 첫 마이그레이션은 저장소와 읽기 정책을 만든다. 초기 데이터는 public/posts.json의 Title, Source, Date를 각각 title, source, edited_at으로 옮기고 revision 1, author OpenSpring, summary 초기 문서로 한 번 적재했다. 두 번째 마이그레이션부터 인증된 사용자만 새 버전을 추가할 수 있다. 기존 행 갱신·삭제는 허용하지 않는다.

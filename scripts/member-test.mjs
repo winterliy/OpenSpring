@@ -154,6 +154,16 @@ export async function memberTest(browser, base) {
             ],
       });
     if (path === "/rest/v1/rpc/hot_topics") return r.fulfill({ json: [] });
+    if (path === "/auth/v1/signup") {
+      assert.ok(request.postDataJSON().code_challenge);
+      assert.equal(
+        new URL(request.url()).searchParams.get("redirect_to"),
+        base,
+      );
+      return r.fulfill({
+        json: { id: "new-member", email: "test@example.invalid" },
+      });
+    }
     if (path === "/auth/v1/recover") {
       assert.equal(
         new URL(request.url()).searchParams.get("redirect_to"),
@@ -220,6 +230,7 @@ export async function memberTest(browser, base) {
     await page.getByRole("button", { name: "사이트에 게시" }).click();
     await page.locator("dialog [type=email]").fill("test@example.invalid");
     await page.getByText("비밀번호 찾기", { exact: true }).click();
+    await page.getByText("복구 메일 받기", { exact: true }).click();
     await page.getByText(/등록된 주소라면/).waitFor();
     await page.goto(base + "?code=mock-recovery");
     await page.waitForSelector("dialog.member input[type=password]");
@@ -242,19 +253,31 @@ export async function memberTest(browser, base) {
     await dialog.getByText("회원가입", { exact: true }).click();
     await dialog.getByText("가입 인증 메일 받기").waitFor();
     await dialog.locator("[type=email]").fill("test@example.invalid");
-    await dialog.locator("[name=password]").fill("long-test-password");
-    await dialog.locator("[name=confirm]").fill("other-test-password");
+    assert.equal(
+      await dialog.locator("input[type=password]:visible").count(),
+      0,
+    );
     await dialog.locator("[type=submit]").click();
-    await dialog.getByText(/비밀번호가 서로 다릅니다/).waitFor();
+    await dialog.getByText(/가입할 수 있는 주소라면/).waitFor();
+    await page.goto(base + "?code=mock-signup");
+    await dialog.getByText("가입 비밀번호 설정", { exact: true }).waitFor();
+    const newPasswords = dialog.locator("input[type=password]");
+    await newPasswords.first().fill("long-test-password");
+    await newPasswords.last().fill("other-test-password");
+    await dialog.getByText("가입 완료 후 로그아웃").click();
+    await dialog.getByText(/비밀번호가 다릅니다/).waitFor();
+    await newPasswords.last().fill("long-test-password");
+    await dialog.getByText("가입 완료 후 로그아웃").click();
+    await dialog.waitFor({ state: "hidden" });
+    await page.goto(base + "#writer");
+    await page.fill(".editor>textarea", source);
+    await publish.click();
     await dialog.getByRole("button", { name: "비밀번호 보기" }).click();
     assert.equal(
       await dialog.locator("[name=password]").getAttribute("type"),
       "text",
     );
-    await dialog
-      .locator("button[type=button]")
-      .filter({ hasText: "로그인" })
-      .click();
+    await dialog.getByRole("button", { name: "비밀번호 숨기기" }).click();
     await dialog.locator("[type=email]").fill("test@example.invalid");
     await dialog.locator("[type=password]:enabled").fill("test-only-password");
     await dialog.locator("[type=submit]").click();
