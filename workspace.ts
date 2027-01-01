@@ -309,6 +309,13 @@ export function space(main: HTMLElement, posts: Post[]) {
   const get = (s: string) => main.querySelector<HTMLElement>(s)!;
   get("#quick").onclick = () => palette(posts);
   get("#quick").after(
+    btn("계정 동기화", async () => {
+      const { sync } = await import("./members");
+      await sync();
+    }),
+    btn("노트 가져오기", async () => {
+      (await import("./studio-tools")).importNotes();
+    }),
     btn("백업 및 복원", () => backup(posts)),
     btn("알림 센터", () => alerts(posts)),
     btn("따라하기", () => coach(get(".desk"))),

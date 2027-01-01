@@ -1,0 +1,89 @@
+.instant {
+  border: 1px solid #80808040;
+  border-radius: 18px;
+  padding: 20px;
+  margin-bottom: 20px;
+  overflow-wrap: anywhere;
+}
+.instant strong {
+  font-size: 18px;
+  margin-right: 12px;
+}
+.instant input,
+.instant select,
+.instant button {
+  font: inherit;
+  color: inherit;
+  border: 1px solid #80808045;
+  border-radius: 10px;
+  background: transparent;
+  min-width: 0;
+  max-width: 100%;
+  padding: 9px;
+  margin: 3px 0;
+}
+.instant > div:has(select) {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.instant input {
+  width: min(100%, 265px);
+}
+.instant output {
+  display: block;
+  font-size: clamp(24px, 4vw, 38px);
+  font-weight: 700;
+  color: #34955d;
+  font-variant-numeric: tabular-nums;
+  padding: 12px 0;
+}
+.instant .numpad {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  max-width: 430px;
+}
+.instant button:hover,
+.instant button:focus-visible {
+  background: #45b77d26;
+}
+.instant .numpad button:nth-child(4n),
+.instant .numpad button:nth-last-child(2) {
+  background: #267c50;
+  color: white;
+}
+.searchPages {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 18px;
+  padding: 18px;
+}
+.searchPages a,
+.ytResults button {
+  border: 1px solid #899b9255;
+  padding: 8px 14px;
+  border-radius: 10px;
+  color: #329150;
+  background: transparent;
+}
+.ytResults {
+  max-width: 900px;
+  margin: auto;
+}
+.ytResults article {
+  margin: 16px 0;
+}
+.visualSheet {
+  padding: 22px;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  min-height: 280px;
+  max-height: 54vh;
+  overflow: auto;
+  line-height: 1.8;
+}
+.visualSheet:focus {
+  outline: 2px solid #339d65;
+}

@@ -1147,72 +1147,19 @@ main > .utilities {
   margin-right: 5px;
   border: none;
 }
-
-/* 홈 인기 검색 */
-.trends h3 small {
-  margin-left: 4px;
-  font-weight: 400;
-  font-size: 13px;
-}
-.trends ol {
-  columns: 2;
-  column-gap: 32px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  counter-reset: rank;
-  color: var(--muted);
-  font-size: 14px;
-}
-.trends li {
-  display: flex;
-  gap: 12px;
-  break-inside: avoid;
-  counter-increment: rank;
-  font-size: 15px;
-}
-.trends li::before {
-  content: counter(rank);
-  flex: none;
-  width: 1.2em;
-  padding: 5px 0;
-  color: var(--green);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-.trends li a {
-  min-width: 0;
-  padding: 5px 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--ink);
-}
-.trends details {
-  margin: 10px 0 0;
-  padding: 0;
-  background: none;
-  color: var(--muted);
-  font-size: 13px;
-}
-.trends summary {
-  font-weight: 500;
-}
-.trends label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 10px;
-  color: var(--ink);
-}
-.trends details p {
-  margin: 6px 0 0;
-}
-@media (max-width: 480px) {
-  .trends ol {
-    columns: 1;
-  }
-}
+.trendBox{min-width:0}
+.trendLine,.trendNow{display:flex;align-items:center;gap:12px;min-width:0}
+.trendLine strong{font-size:14px;white-space:nowrap}
+.trendNow{flex:1;font-size:14px;color:var(--muted);justify-content:center;gap:7px}
+.trendLine button{flex:none;width:30px;height:30px;color:inherit;border:1px solid var(--line);border-radius:50%;background:var(--paper);line-height:1;font-size:20px;padding-bottom:6px}
+.trendLine button[aria-expanded=true]{transform:rotate(180deg)}
+.trendBox a{color:inherit;display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.trendBox a:hover{text-decoration:underline}
+.trendBox b,.trendBox li::marker{font-weight:800;color:#329b62}
+#trendList{border-top:1px solid var(--line);margin-top:14px;padding-top:12px;font-size:14px}
+#trendList li{padding:6px 0 6px 4px}
+#trendList small,#trendList p{color:var(--muted)}
+#trendList summary{cursor:pointer;margin-bottom:10px}
 /* 색을 칠한 표 칸 */
 article .onLight {
   color: #1e1e1e;

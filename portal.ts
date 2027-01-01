@@ -297,9 +297,7 @@ export function portal(
       '<div class="grid">' + cards(posts.slice(0, 6)) + "</div>",
     ) +
     '</div><div><div class="panel login"></div>' +
-    '<div class="panel" id="weather"></div><div class="panel">' +
-    toolsNav +
-    "</div>" +
+    '<div class="panel" id="weather"></div><section class="panel trendBox" aria-label="실시간 인기 검색"></section>' +
     panel("최근 변경", table(posts.slice(0, 5))) +
     panel(
       "최근 본 문서",

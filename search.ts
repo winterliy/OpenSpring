@@ -1,4 +1,6 @@
 import { findTitles, catalog, bulkNames } from "./bulk";
+import { answer } from "./answers";
+import { youtube } from "./youtube";
 import { vote } from "./topics";
 import { names as serviceNames } from "./catalog";
 import repositories from "./repositories.json";
@@ -152,7 +154,7 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
       ${tab("clip", serviceNames.clip)}
       ${tab("image", "이미지")}${tab("blog", "블로그")}${tab("cafe", "카페")}
       ${tab("qa", serviceNames.qa)}
-      ${tab("video", "동영상")}
+      ${tab("video", "동영상")}${tab("youtube", "유튜브")}
       ${tab("shop", "쇼핑")}
       ${opts
         .filter(([id]) => id === scope)
@@ -185,105 +187,84 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
       localStorage.osQueries = JSON.stringify(
         [q, ...history().filter((s) => s !== q)].slice(0, 15),
       );
-    if (["qa", "shop", "clip", "news"].includes(scope)) {
-      const linked: Record<string, string> = {
-        qa: naver("kin"),
-
-        clip: naver("clip"),
-        news: naver("news"),
-      };
-      const result = document.createElement("div");
-      host.append(result);
-      result.innerHTML = `<nav><a href="#${scope}">OpenSpring ${serviceNames[scope]} →</a>${linked[scope] ? outbound("네이버 검색", linked[scope]) : ""}</nav><div>불러오는 중…</div>`;
-      const list = result.querySelector("div")!;
-      const { client } = await import("./cloud");
-      const pattern = "%" + q.replace(/[\\%_]/g, "\\$&") + "%";
-      const rows = await Promise.all(
-        ["title", "body"].map((key) =>
-          client
-            .from("portal_entries")
-            .select("id,title,author,body")
-            .eq("kind", scope)
-            .ilike(key, pattern)
-            .order("created_at", { ascending: false })
-            .limit(50),
-        ),
-      );
-      if (rows.some((x) => x.error)) {
-        list.textContent = "조회에 실패했습니다.";
-        return;
-      }
-      const unique = new Map(
-        rows.flatMap((x) => x.data || []).map((x) => [x.id, x]),
-      );
-      list.innerHTML =
-        [...unique.values()]
-          .map(
-            (p) =>
-              `<a class="card" href="#${scope}/${p.id}"><small>${esc(p.author)}</small><h3>${markTerms(p.title, [q])}</h3><p>${markTerms(bestExcerpt(p.body, "", [q]), [q])}</p></a>`,
-          )
-          .join("") || "아직 일치하는 글이 없습니다.";
+    const requested = Math.min(1000000, Math.max(1, parseInt(num) || 1));
+    if (scope === "youtube") {
+      youtube(host, q, posts, requested);
       return;
     }
-    if (scope === "blog" || scope === "cafe") {
-      const result = document.createElement("div");
+    if (
+      scope === "all" &&
+      /^(유튜브|youtube)(\s|$)|youtu\.be\/|youtube\.com\//i.test(q)
+    ) {
+      youtube(host, q, posts, requested);
+      return;
+    }
+    const offset = (requested - 1) * 10;
+    const pager = (el: HTMLElement, more: boolean) => {
+      const nav = document.createElement("nav");
+      nav.className = "searchPages";
+      nav.innerHTML =
+        (requested > 1
+          ? '<a href="' + href(scope, order, requested - 1) + '">이전</a>'
+          : "") +
+        requested +
+        " 페이지" +
+        (more
+          ? '<a href="' + href(scope, order, requested + 1) + '">다음</a>'
+          : "");
+      el.append(nav);
+    };
+    if (["qa", "shop", "clip", "news", "blog", "cafe"].includes(scope)) {
+      const result = document.createElement("section");
       host.append(result);
-      result.textContent = "공개 글 검색 중…";
+      result.textContent = "공개 게시물 검색 중…";
       const { client } = await import("./cloud");
-      const kind = scope === "blog" ? "블로그" : "카페";
-      const match = "%" + q.replace(/[\\%_]/g, "\\$&") + "%";
-      const posts = () =>
-        client
-          .from("wiki_posts")
-          .select("id,subject,body,author,created_at")
-          .eq("category", scope)
-          .is("parent", null)
-          .order("created_at", { ascending: false })
-          .limit(50);
-      const [rooms, titles, bodies] = await Promise.all([
-        client
-          .from("community_spaces")
-          .select("id,title,description")
-          .eq("kind", scope)
-          .ilike("title", match)
-          .limit(20),
-        posts().ilike("subject", match),
-        posts().ilike("body", match),
-      ]);
-      if (rooms.error || titles.error || bodies.error) {
-        result.textContent = "검색 결과를 불러오지 못했습니다.";
+      const { data, error } = await client.rpc("portal_find", {
+        section_name: scope,
+        phrase: q,
+        start_at: offset,
+      });
+      result.replaceChildren();
+      const title = document.createElement("a");
+      title.href = "#" + scope;
+      title.textContent = serviceNames[scope] + " 둘러보기 →";
+      result.append(title);
+      if (error) {
+        result.append("검색 결과를 불러오지 못했습니다.");
         return;
       }
-      const unique = [
-        ...new Map(
-          [...titles.data, ...bodies.data].map((p) => [p.id, p]),
-        ).values(),
-      ];
-      const card = (href: string, title: string, body: string, by: string) =>
-        `<a class="card" href="${href}"><small>${esc(by)}</small><h3>${markTerms(title, [q])}</h3><p>${markTerms(bestExcerpt(body, "", [q]), [q])}</p></a>`;
-      result.innerHTML =
-        `<h2>${kind} ${rooms.data.length}개 · 공개 글 ${unique.length}건</h2>` +
-        rooms.data
-          .map((r) =>
-            card("#" + scope + "/" + r.id, r.title, r.description, kind),
-          )
-          .join("") +
-        unique
-          .map((p) => card("#thread/" + p.id, p.subject, p.body, p.author))
-          .join("") +
-        `<a href="#${scope}">${kind} 둘러보기 →</a>`;
+      for (const row of data.slice(0, 10)) {
+        const a = document.createElement("a");
+        a.className = "card";
+        a.href =
+          "#" +
+          (!row.room && ["blog", "cafe"].includes(scope) ? "thread" : scope) +
+          "/" +
+          url(row.id);
+        a.innerHTML =
+          "<small>" +
+          esc(row.byline) +
+          "</small><h3>" +
+          markTerms(row.heading, [q]) +
+          "</h3><p>" +
+          markTerms(bestExcerpt(row.excerpt, "", [q]), [q]) +
+          "</p>";
+        result.append(a);
+      }
+      if (!data.length) result.append("일치하는 공개 결과가 없습니다.");
+      pager(result, data.length > 10);
       return;
     }
 
     if (scope === "web") {
-      await external(host, q, true);
+      await external(host, q, true, requested);
       return;
     }
     if (scope === "all" && num === "1" && posts.some((p) => p.Title === q))
       vote(q);
 
     if (scope === "external") {
-      await external(host, q);
+      await external(host, q, false, requested);
       return;
     }
     const idx = await index;
@@ -414,7 +395,7 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
             : b.score - a.score,
       );
     const pages = Math.max(1, Math.ceil(ranked.length / 10)),
-      page = Math.max(1, Math.min(pages, parseInt(num) || 1));
+      page = scope === "all" ? requested : Math.min(requested, pages);
     const terms = tokens
       .filter((t) => !t.negative)
       .map((t) => t.raw.split(":").pop()!)
@@ -477,13 +458,12 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
         '<div class="resultStream">' +
         (cards || "<p>위키에서 일치하는 문서를 찾지 못했습니다.</p>") +
         "</div>" +
-        "<nav>" +
+        '<nav class="searchPages">' +
         (page > 1
           ? '<a href="' + href(scope, order, page - 1) + '">이전</a>'
           : "") +
         page +
-        " / " +
-        pages +
+        (scope === "all" ? " 페이지" : " / " + pages) +
         (page < pages
           ? '<a href="' + href(scope, order, page + 1) + '">다음</a>'
           : "") +
@@ -522,10 +502,12 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
           button.parentElement!.remove();
         }),
     );
+    if (scope === "all" && page === 1)
+      answer(host.querySelector(".columnsOS>div")!, q);
     const tools = host.querySelector<HTMLDetailsElement>(".searchTools")!;
     tools.open = matchMedia("(min-width:1500px)").matches;
-    if (scope === "all" && page === 1 && q)
-      void external(host.querySelector(".columnsOS>div")!, q);
+    if (scope === "all" && q)
+      void external(host.querySelector(".columnsOS>div")!, q, false, page);
     host.querySelector<HTMLButtonElement>("#forgetQ")!.onclick = () => {
       localStorage.removeItem("osQueries");
       host.querySelector("#recentQ")!.replaceChildren();
@@ -535,9 +517,46 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
 /** 위키백과 발췌문은 태그와 &amp;amp; 같은 문자 참조를 함께 담고 있다 */
 const plain = (html: string) =>
   new DOMParser().parseFromString(html, "text/html").body.textContent || "";
-async function external(host: HTMLElement, q: string, onlyWeb = false) {
+async function external(
+  host: HTMLElement,
+  q: string,
+  onlyWeb = false,
+  page = 1,
+) {
   if (!q) return;
   const stream = host.querySelector<HTMLElement>(".resultStream");
+  const per = stream ? 3 : 10,
+    start = (page - 1) * per;
+  const href = (n: number) =>
+    "#search/" +
+    url(q) +
+    "/" +
+    (stream ? "all" : onlyWeb ? "web" : "external") +
+    "/" +
+    url(location.hash.split("/")[3] || "score") +
+    "/" +
+    n;
+  const nav =
+    host.querySelector<HTMLElement>(".searchPages") ||
+    document.createElement("nav");
+  if (!stream) {
+    nav.className = "searchPages";
+    nav.innerHTML =
+      (page > 1 ? '<a href="' + href(page - 1) + '">이전</a>' : "") +
+      page +
+      " 페이지";
+  }
+  function more() {
+    if (
+      !Array.from(nav.querySelectorAll("a")).some(
+        (a) => a.textContent === "다음",
+      )
+    )
+      nav.insertAdjacentHTML(
+        "beforeend",
+        '<a href="' + href(page + 1) + '">다음</a>',
+      );
+  }
   const native = Array.from(stream?.querySelectorAll(".card") || []);
   const sources: HTMLElement[][] = [];
   function mix() {
@@ -559,6 +578,7 @@ async function external(host: HTMLElement, q: string, onlyWeb = false) {
   const section = document.createElement("section");
   section.className = "outsideResults";
   host.append(section);
+  if (!stream) host.append(nav);
   const link = (target: string, title: string) =>
     `<a target="_blank" rel="noopener noreferrer" href="${esc(target)}">${esc(title)} ↗</a>`;
   void load(
@@ -581,7 +601,7 @@ async function external(host: HTMLElement, q: string, onlyWeb = false) {
             Number(norm(b.title).includes(norm(q))) -
             Number(norm(a.title).includes(norm(q))),
         )
-        .slice(0, onlyWeb ? 30 : 3)
+        .slice(start, start + per + 1)
         .map(
           (x) =>
             "<article>" +
@@ -615,7 +635,7 @@ async function external(host: HTMLElement, q: string, onlyWeb = false) {
     for (const kind of Object.keys(bulkNames) as (keyof typeof bulkNames)[]) {
       void load(
         bulkNames[kind],
-        () => findTitles(kind, q, onlyWeb ? 30 : 2),
+        () => findTitles(kind, q, per + 1, start),
         (items) =>
           items
             .map(
@@ -674,6 +694,10 @@ async function external(host: HTMLElement, q: string, onlyWeb = false) {
         typeof path === "function" ? await path() : await res!.json(),
       );
       out.innerHTML = html || "결과가 없습니다.";
+      if (!title.startsWith("세계은행") && out.childElementCount > per) {
+        out.lastElementChild!.remove();
+        more();
+      }
       if (stream && html) {
         const parts = title.startsWith("세계은행")
           ? [out]
@@ -695,7 +719,11 @@ async function external(host: HTMLElement, q: string, onlyWeb = false) {
   }
   void load(
     "Open Library",
-    "https://openlibrary.org/search.json?limit=3&fields=key,title,first_publish_year&q=" +
+    "https://openlibrary.org/search.json?limit=" +
+      (per + 1) +
+      "&offset=" +
+      start +
+      "&fields=key,title,first_publish_year&q=" +
       term,
     (data) =>
       data.docs
@@ -720,7 +748,7 @@ async function external(host: HTMLElement, q: string, onlyWeb = false) {
     [/출산율|fertility/i, "SP.DYN.TFRT.IN", "합계출산율 (명)"],
   ];
   const metric = metrics.find(([pattern]) => pattern.test(q));
-  if (metric) {
+  if (metric && page === 1) {
     const [, code, label] = metric;
     void load(
       "세계은행 · 대한민국 " + label,
@@ -747,7 +775,11 @@ async function external(host: HTMLElement, q: string, onlyWeb = false) {
   }
   void load(
     "논문 · Crossref",
-    "https://api.crossref.org/works?filter=type:journal-article&rows=3&query=" +
+    "https://api.crossref.org/works?filter=type:journal-article&rows=" +
+      (per + 1) +
+      "&offset=" +
+      start +
+      "&query=" +
       term,
     (data) =>
       data.message.items
@@ -770,7 +802,11 @@ async function external(host: HTMLElement, q: string, onlyWeb = false) {
   );
   void load(
     "한국어 위키백과",
-    "https://ko.wikipedia.org/w/api.php?action=query&format=json&origin=*&list=search&srlimit=3&srsearch=" +
+    "https://ko.wikipedia.org/w/api.php?action=query&format=json&origin=*&list=search&srlimit=" +
+      (per + 1) +
+      "&sroffset=" +
+      start +
+      "&srsearch=" +
       term,
     (data) =>
       data.query.search

@@ -26,6 +26,7 @@ export async function findTitles(
   kind: keyof Catalog,
   q: string,
   limit: number,
+  skip = 0,
 ) {
   const prefix = q
     .normalize("NFC")
@@ -38,9 +39,17 @@ export async function findTitles(
     if (lo > prefix + "\uffff") break;
     if (hi < prefix || !/^(wiki|domains|mdn)-[0-9a-f]+\.txt$/.test(path))
       continue;
+    if (skip >= 4096 && lo.startsWith(prefix) && hi.startsWith(prefix)) {
+      skip -= 4096;
+      continue;
+    }
     const lines = (await (await read(path)).text()).split("\n");
     for (const line of lines) {
       if (!line.startsWith(prefix)) continue;
+      if (skip > 0) {
+        skip--;
+        continue;
+      }
       const [, title, slug] = line.split("\t");
       if (!title) continue;
       const url =

@@ -1,5 +1,5 @@
 export {};
-self.onmessage = async ({ data: { compiler, source } }) => {
+self.onmessage = async ({ data: { compiler, source, stdin } }) => {
   try {
     const r = await fetch("https://wandbox.org/api/compile.json", {
       method: "POST",
@@ -7,7 +7,7 @@ self.onmessage = async ({ data: { compiler, source } }) => {
       referrerPolicy: "no-referrer",
       redirect: "error",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ compiler, code: source, save: false }),
+      body: JSON.stringify({ compiler, code: source, stdin, save: false }),
       signal: AbortSignal.timeout(22000),
     });
     if (!r.ok) throw Error(String(r.status));

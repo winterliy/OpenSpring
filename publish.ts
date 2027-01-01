@@ -453,10 +453,59 @@ export async function publish(
       return;
     }
     replies.innerHTML = `<h2>${response} ${data.length}건</h2>`;
+    const accepted =
+      kind === "qa"
+        ? (
+            await client
+              .from("accepted_replies")
+              .select("reply")
+              .eq("question", id)
+              .maybeSingle()
+          ).data?.reply
+        : null;
+    if (forms && me === r.author && data.length) {
+      const report = document.createElement("details"),
+        summary = document.createElement("summary");
+      summary.textContent = "문항별 응답 집계";
+      report.append(summary);
+      const groups = new Map<string, Map<string, number>>();
+      for (const row of data)
+        for (const line of String(row.body).split("\n")) {
+          const [key, value] = line.split(" → ");
+          if (!key || !value) continue;
+          if (!groups.has(key)) groups.set(key, new Map());
+          const counts = groups.get(key)!;
+          counts.set(value, (counts.get(value) || 0) + 1);
+        }
+      for (const [key, counts] of groups) {
+        const block = document.createElement("p");
+        block.textContent =
+          key +
+          " · " +
+          Array.from(counts)
+            .sort((a, b) => b[1] - a[1])
+            .map(([name, n]) => name + " (" + n + ")")
+            .join(", ");
+        report.append(block);
+      }
+      replies.append(report);
+    }
     for (const row of data) {
       const item = document.createElement("div");
       item.className = "hubBody";
       item.innerHTML = `<div><strong>${esc(row.sender)}</strong><small>${new Date(row.created_at).toLocaleString("ko-KR", { dateStyle: "medium", timeStyle: "short" })}</small></div><p>${esc(row.body)}</p>`;
+      if (accepted === row.id) item.prepend("✓ 채택된 답변");
+      if (kind === "qa" && me === r.author && row.sender !== me)
+        item.append(
+          btn(accepted === row.id ? "채택 취소" : "답변 채택", async () => {
+            const { error } = await client.rpc("accept_reply", {
+              question_id: id,
+              reply_id: accepted === row.id ? null : row.id,
+            });
+            if (error) toast("채택을 변경할 수 없습니다.");
+            else await show();
+          }),
+        );
       if (row.sender === me)
         item.firstElementChild!.append(
           btn("회수", async () => {
@@ -535,6 +584,29 @@ export async function publish(
     const area = document.createElement("textarea");
     area.required = true;
     area.maxLength = 1500;
+    const parts = question.split("|").map((x: string) => x.trim());
+    if (forms && parts.length > 2 && ["단일", "복수"].includes(parts[0])) {
+      label.textContent = parts[1];
+      area.hidden = true;
+      area.required = false;
+      const controls: HTMLInputElement[] = [];
+      for (const option of parts.slice(2)) {
+        const control = document.createElement("input"),
+          caption = document.createElement("span");
+        control.type = parts[0] === "단일" ? "radio" : "checkbox";
+        control.name = "item" + f.childElementCount;
+        control.value = option;
+        controls.push(control);
+        control.onchange = () => {
+          area.value = controls
+            .filter((c) => c.checked)
+            .map((c) => c.value)
+            .join(", ");
+        };
+        caption.append(control, option);
+        label.append(caption);
+      }
+    }
     label.append(area);
     f.append(label);
   }
@@ -544,6 +616,13 @@ export async function publish(
   f.append(send);
   f.onsubmit = async (e) => {
     e.preventDefault();
+    if (
+      forms &&
+      Array.from(f.querySelectorAll("textarea")).some((t) => !t.value.trim())
+    ) {
+      toast("모든 문항에 응답하세요.");
+      return;
+    }
     send.disabled = true;
     const body = Array.from(
       f.querySelectorAll("textarea"),

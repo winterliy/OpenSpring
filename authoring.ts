@@ -90,6 +90,39 @@ export function workshop(
           .find((x) => x.depth <= h.depth);
         const end = next?.at ?? text.length;
         const row = document.createElement("div");
+        row.draggable = true;
+        row.ondragstart = (event) =>
+          event.dataTransfer?.setData("application/x-section", String(i));
+        row.ondragover = (event) => event.preventDefault();
+        row.ondrop = (event) => {
+          event.preventDefault();
+          const raw = event.dataTransfer?.getData("application/x-section");
+          if (!raw || area.value !== text) return;
+          const j = Number(raw),
+            src = all[j];
+          if (
+            !src ||
+            i === j ||
+            src.depth !== h.depth ||
+            all
+              .slice(Math.min(i, j), Math.max(i, j))
+              .some((x) => x.depth < h.depth)
+          )
+            return;
+          const stop =
+            all.slice(j + 1).find((x) => x.depth <= src.depth)?.at ??
+            text.length;
+          const segment = text.slice(src.at, stop).replace(/\n?$/, "\n");
+          const idx = j > i ? h.at : end - (stop - src.at);
+          const rest = text.slice(0, src.at) + text.slice(stop);
+          apply(
+            rest.slice(0, idx).replace(/([^\n])$/, "$1\n") +
+              segment +
+              rest.slice(idx),
+            idx,
+          );
+          paint();
+        };
         row.className = "sectionRow";
         row.style.paddingLeft = (h.depth - 1) * 14 + "px";
         const title = btn(h.title, () => {
@@ -408,6 +441,35 @@ export function workshop(
   }
   tools.append(
     btn("클라우드 초안", notebooks),
+    btn("시각 편집", async () => {
+      (await import("./studio-tools")).visual(area, apply);
+    }),
+    btn("병합·분리", async () => {
+      (await import("./studio-tools")).combine(area, posts, apply);
+    }),
+    btn("PPTX", async () => {
+      (await import("./studio-tools")).slides(area, apply);
+    }),
+    btn("그리기", async () => {
+      (await import("./studio-tools")).sketch((text) =>
+        apply(
+          area.value.slice(0, area.selectionStart) +
+            text +
+            area.value.slice(area.selectionEnd),
+          area.selectionStart + text.length,
+        ),
+      );
+    }),
+    btn("웹 플레이그라운드", async () => {
+      (await import("./playground")).playground((text) =>
+        apply(
+          area.value.slice(0, area.selectionStart) +
+            text +
+            area.value.slice(area.selectionEnd),
+          area.selectionStart + text.length,
+        ),
+      );
+    }),
     btn("문단 구성", arrange),
     btn("게시 전 검사", review),
     btn("초안 내보내기", () => {

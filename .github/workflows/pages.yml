@@ -30,6 +30,8 @@ jobs:
       - if: github.event_name != 'schedule' && github.event_name != 'workflow_dispatch'
         run: node scripts/crawl.mjs --restore
       - run: npm run build
+        env:
+          VITE_YOUTUBE_API_KEY: ${{ vars.VITE_YOUTUBE_API_KEY }}
       - run: npm test
       - uses: actions/upload-pages-artifact@v3
         if: github.event_name != 'pull_request'
