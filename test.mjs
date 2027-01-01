@@ -303,6 +303,62 @@ try {
   await page.waitForFunction(
     () => document.querySelectorAll(".card").length === 7,
   );
+  await openHash("w/인터랙티브 문서 만들기");
+  await page.waitForSelector(".dataset tbody");
+  assert.equal(await page.locator(".dataset tbody svg").count(), 4);
+  assert.equal(await page.locator(".dataset tbody .bad").count(), 1);
+  assert.match(await page.innerText(".dataset tfoot"), /합계 21/);
+  await page.selectOption('[aria-label="필터 열"]', "팀");
+  await page.selectOption('[aria-label="필터 값"]', "문서");
+  assert.equal(await page.locator(".dataset tbody tr").count(), 2);
+  assert.match(await page.innerText(".dataset tfoot"), /합계 14/);
+  await page.selectOption('[aria-label="그룹 열"]', "상태");
+  assert.equal(await page.locator(".groupRow").count(), 2);
+  await page.getByRole("button", { name: "다음 →", exact: true }).click();
+  assert.match(await page.innerText(".pages output"), /2 \/ 3/);
+  await page.locator(".checklist input").first().check();
+  assert.match(await page.innerText(".checklist output"), /25%/);
+  await page
+    .locator("article > p")
+    .first()
+    .evaluate((p) => {
+      const r = document.createRange();
+      r.selectNodeContents(p);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(r);
+      p.dispatchEvent(
+        new MouseEvent("mouseup", {
+          bubbles: true,
+          clientX: 100,
+          clientY: 100,
+        }),
+      );
+    });
+  await page.click(".selectionAction");
+  await page.fill(".commentDialog textarea:first-of-type", "검토 예시");
+  await page.getByText("이 기기에 저장", { exact: true }).click();
+  await page.waitForSelector(".sentenceNote");
+  await page.reload();
+  await page.waitForSelector(".sentenceNote");
+  assert.equal(
+    await page.locator(".checklist input").first().isChecked(),
+    true,
+  );
+  await page.click(".sentenceNote");
+  await page.click(".myNotes button");
+  assert.equal(await page.locator(".sentenceNote").count(), 0);
+  assert.equal(await page.locator("article iframe").count(), 0);
+  await page.route("https://www.google.com/maps**", (r) =>
+    r.fulfill({ body: "map" }),
+  );
+  await page.getByText("문서 안에서 열기", { exact: true }).click();
+  await page.waitForSelector("article iframe");
+  await openHash("history/문법 안내");
+  await page.waitForSelector("section .row");
+  await page.getByText("Writer로 복원", { exact: true }).last().click();
+  await page.waitForSelector("textarea");
+  assert.match(await page.inputValue("textarea"), /title: 문법 안내/);
   console.log("OK");
 } finally {
   await browser.close();

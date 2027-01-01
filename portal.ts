@@ -460,7 +460,21 @@ export async function revisions(main: HTMLElement, p: Doc, lookup: Function) {
         dialog.showModal();
         render(dialog.querySelector("article")!, parse(r.Text).body, lookup);
       };
-      row.append(view);
+      const restore = document.createElement("button");
+      restore.textContent = "Writer로 복원";
+      restore.onclick = () => {
+        const key = "draft:" + p.Title;
+        if (
+          localStorage[key] !== undefined &&
+          !confirm(
+            "기존 초안을 이 버전으로 바꿀까요? 게시된 문서에는 영향이 없습니다.",
+          )
+        )
+          return;
+        localStorage[key] = r.Text;
+        location.hash = "writer/" + url(p.Title);
+      };
+      row.append(view, restore);
       host.append(row);
     });
     compare();

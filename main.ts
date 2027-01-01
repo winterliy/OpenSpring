@@ -1,3 +1,4 @@
+import { annotations, readingPosition } from "./rich";
 import { projectMenu, watchlist, inazina, related } from "./projects";
 import { community, changes } from "./community";
 import { searchSetup } from "./search";
@@ -204,10 +205,13 @@ function route() {
         );
     };
     const article = $("article");
+    article.dataset.doc = t;
     article.dataset.modified = p.Date.slice(0, 10);
     const done = render(article, p.body, lookup);
     reading(article, doc, posts, refs, cards);
     related(article, doc, posts);
+    annotations(article, doc);
+    readingPosition(article);
     const anchor = location.hash.split("/")[2];
     if (anchor)
       done.then(() =>
@@ -260,7 +264,7 @@ function writer(q: string) {
     localStorage[key] = area.value;
     const p = parse(area.value);
     const missing = [...new Set(references(p).filter((t) => !lookup(t)))];
-    $("output").textContent = p.title
+    $("main > nav output").textContent = p.title
       ? "자동 저장 · " +
         area.value.length +
         "자" +

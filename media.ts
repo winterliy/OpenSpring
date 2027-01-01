@@ -60,7 +60,47 @@ export function media(box: HTMLElement, kind: string, data: string) {
       link.rel = "noopener noreferrer";
       link.textContent = (caption || u.hostname) + " ↗";
       fig.append(link);
-      if (kind === "youtube") {
+      if (kind === "embed") {
+        let address = src;
+        if (!files.has(raw) && u.protocol !== "https:")
+          throw Error("HTTPS 임베드만 가능합니다.");
+        if (
+          ["www.figma.com", "figma.com"].includes(u.hostname) &&
+          /^\/(design|file|proto)\//.test(u.pathname)
+        ) {
+          address =
+            "https://embed.figma.com" +
+            u.pathname +
+            u.search +
+            (u.search ? "&" : "?") +
+            "embed-host=openspring";
+        } else if (
+          u.hostname === "docs.google.com" &&
+          u.pathname.startsWith("/presentation/d/")
+        ) {
+          address =
+            u.origin +
+            u.pathname.replace(/\/(edit|pub|present|view).*$/, "") +
+            "/embed" +
+            u.search;
+        } else if (
+          ["maps.google.com", "www.google.com"].includes(u.hostname) &&
+          u.pathname.startsWith("/maps") &&
+          !u.pathname.startsWith("/maps/embed")
+        ) {
+          u.searchParams.set("output", "embed");
+          address = u.href;
+        }
+        const load = button("문서 안에서 열기", () => {
+          const f = frame(address, caption || u.hostname);
+          const close = button("접기", () => {
+            f.remove();
+            close.replaceWith(load);
+          });
+          load.replaceWith(close, f);
+        });
+        fig.append(load);
+      } else if (kind === "youtube") {
         const id =
           u.hostname === "youtu.be"
             ? u.pathname.slice(1)

@@ -1,5 +1,7 @@
+import { richBlock, richExamples } from "./rich";
 import { esc } from "./wiki";
 export const examples: Record<string, [string, string]> = {
+  ...richExamples,
   함수그래프: ["plot", "sin(x) + cos(2*x)"],
   연표: ["timeline", "2025 | 기획\n2026 | 개발\n2027 | 공개"],
   데이터표: ["dataset", "항목 | 수량\n사과 | 10\n포도 | 25"],
@@ -25,11 +27,17 @@ function button(label: string, click: () => void) {
   b.onclick = click;
   return b;
 }
-export async function addon(box: HTMLElement, kind: string, data: string) {
+export async function addon(
+  box: HTMLElement,
+  kind: string,
+  data: string,
+  key = "",
+) {
   if (data.length > 50000) throw Error("블록이 너무 깁니다.");
   const lines = data.split("\n").filter((x) => x.trim());
   const rows = lines.map((l) => l.split("|").map((v) => v.trim()));
   box.className = "addon " + kind;
+  if (richBlock(box, kind, rows, key)) return true;
   switch (kind) {
     case "plot": {
       if (
@@ -89,46 +97,9 @@ export async function addon(box: HTMLElement, kind: string, data: string) {
       box.append(title, c, scale);
       break;
     }
-    case "dataset": {
-      const [head, ...body] = rows;
-      const input = document.createElement("input");
-      input.placeholder = "표에서 검색";
-      input.ariaLabel = input.placeholder;
-      const table = document.createElement("table");
-      const row = table.createTHead().insertRow(),
-        tbody = table.createTBody();
-      let direction = 1;
-      function draw() {
-        tbody.replaceChildren();
-        for (const cells of body.filter((a) =>
-          a.join(" ").toLowerCase().includes(input.value.toLowerCase()),
-        )) {
-          const tr = tbody.insertRow();
-          for (const val of cells) tr.insertCell().textContent = val;
-        }
-      }
-      head.forEach((v, i) =>
-        row.insertCell().append(
-          button(v + " ↕", () => {
-            body.sort(
-              (a, b) =>
-                direction *
-                (a[i] || "").localeCompare(b[i] || "", "ko", { numeric: true }),
-            );
-            direction *= -1;
-            draw();
-          }),
-        ),
-      );
-      input.oninput = draw;
-      draw();
-      box.append(input, table);
-      break;
-    }
     case "timeline":
     case "infobox":
     case "progress":
-    case "callout":
       box.innerHTML = rows
         .map(
           ([k, v = ""]) =>
@@ -146,24 +117,6 @@ export async function addon(box: HTMLElement, kind: string, data: string) {
         )
         .join("");
       break;
-    case "checklist":
-      for (const line of lines) {
-        const l = document.createElement("label"),
-          check = document.createElement("input");
-        check.type = "checkbox";
-        l.append(check, line);
-        box.append(l);
-      }
-      break;
-    case "tabs": {
-      const content = document.createElement("p");
-      rows.forEach(([k, v]) =>
-        box.append(button(k, () => (content.textContent = v))),
-      );
-      content.textContent = rows[0][1];
-      box.append(content);
-      break;
-    }
     case "quiz": {
       const [q, ...choices] = lines;
       const explanation =

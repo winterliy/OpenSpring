@@ -1,0 +1,251 @@
+.addon .ok,
+.addon.ok,
+.addon .badge.ok {
+  background: #daf9e9;
+  color: #136044;
+}
+.addon .pending {
+  background: #fff1c7;
+  color: #82560a;
+}
+.addon .bad {
+  background: #ffe3de;
+  color: #982f23;
+}
+.addon .info {
+  background: #dfefff;
+  color: #164680;
+}
+.addon .badge {
+  display: inline-flex;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 3px 11px;
+  border-radius: 999px;
+  margin: 3px;
+  white-space: nowrap;
+}
+.addon.callout {
+  padding: 0;
+  background: none;
+}
+.addon.callout > div {
+  border: 0;
+  border-radius: 12px;
+  margin-bottom: 8px;
+  padding: 14px 18px;
+}
+.addon.callout b {
+  color: inherit;
+}
+.addon.callout p,
+.addon.columns p {
+  margin: 5px 0;
+}
+.addon.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
+  gap: 12px;
+}
+.addon.columns > div {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  padding: 18px;
+}
+.addon button[aria-pressed="true"],
+.selectionAction {
+  background: var(--green);
+  color: var(--paper);
+}
+.addon button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.addon.pages output {
+  display: inline-block;
+  margin-inline: 14px;
+}
+.addon.checklist progress {
+  accent-color: var(--green);
+  width: 100%;
+}
+.addon.checklist label:has(:checked) {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.addon.dataset {
+  padding: 12px;
+}
+.dataset th,
+.dataset tfoot td,
+.groupRow {
+  background: var(--paper);
+  font-weight: 650;
+}
+.dataset tfoot td {
+  font-size: 13px;
+}
+.datasetTools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  position: sticky;
+  left: 0;
+  margin-bottom: 12px;
+}
+.datasetTools input {
+  max-width: 100%;
+}
+.datasetTools select {
+  max-width: 45%;
+  font: inherit;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px;
+}
+.datasetTools output {
+  font-size: 13px;
+  margin-left: auto;
+}
+.dataset td {
+  min-width: 80px;
+}
+.dataset svg {
+  color: var(--green);
+  vertical-align: middle;
+}
+.selectionAction {
+  position: fixed;
+  z-index: 30;
+  box-shadow: 0 8px 24px #0003;
+}
+.commentDialog {
+  width: min(530px, 95vw);
+}
+.commentDialog textarea {
+  display: block;
+  width: 100%;
+  min-height: 100px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  margin-bottom: 12px;
+  padding: 10px;
+}
+.myNotes {
+  padding: 10px 14px;
+  font-size: 14px;
+}
+.myNotes > div > div {
+  border-top: 1px solid var(--line);
+  padding-block: 10px;
+}
+.sentenceNote {
+  color: inherit;
+  background: #ffd14766;
+  cursor: pointer;
+  border-bottom: 2px solid #da9710;
+}
+dialog article {
+  max-width: min(800px, 86vw);
+}
+@media (max-width: 720px) {
+  section .row {
+    flex-wrap: wrap;
+  }
+  .datasetTools {
+    position: static;
+  }
+}
+.readingPosition {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--paper);
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.readingPosition select {
+  min-width: 0;
+  flex: 1;
+  max-width: 420px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  color: inherit;
+  border-radius: 8px;
+  padding: 7px;
+  font: inherit;
+}
+.readingPosition progress {
+  flex: 1;
+  min-width: 26px;
+  max-width: 200px;
+  accent-color: var(--green);
+}
+.readingPosition small {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.readingPosition button {
+  padding: 5px 9px;
+}
+.readingPosition button:disabled {
+  opacity: 0.4;
+}
+article :is(h1, h2, h3, h4, h5, h6) {
+  scroll-margin-top: 75px;
+}
+article .badge {
+  font-size: 13px;
+  padding: 2px 10px;
+  border-radius: 20px;
+  background: #dfefff;
+  color: #164680;
+}
+article .badge.ok {
+  background: #daf9e9;
+  color: #136044;
+}
+article .badge.pending {
+  background: #fff1c7;
+  color: #82560a;
+}
+article .badge.bad {
+  background: #ffe3de;
+  color: #982f23;
+}
+@media (max-width: 520px) {
+  .readingPosition progress {
+    display: none;
+  }
+}
+@media print {
+  .readingPosition,
+  .myNotes,
+  .selectionAction,
+  .sectionTools {
+    display: none;
+  }
+}
+.tableScroll {
+  overflow-x: auto;
+}
+@media (max-width: 720px) {
+  .tableScroll:before {
+    content: "표를 좌우로 밀어 더 보기 ↔";
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .tableScroll td:first-child,
+  .tableScroll th:first-child {
+    position: sticky;
+    left: 0;
+    background: var(--paper);
+    box-shadow: 1px 0 var(--line);
+  }
+}

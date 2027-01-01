@@ -65,7 +65,7 @@ category
 편집기 | Spring Writer
 ```
 ```callout
-참고 | 체크 상태는 문서를 다시 열면 초기화됩니다.
+참고 | 체크 상태는 지금 쓰는 브라우저에 저장됩니다.
 ```
 
 ## 코드와 QR
@@ -76,3 +76,5 @@ console.log(message);
 ```qr
 https://winterliy.github.io/OpenSpring/
 ```
+
+[[인터랙티브 문서 만들기|분석표, 배지, 페이지와 문장 검토 예제]]

@@ -157,6 +157,34 @@ export async function render(
     .replace(/,,(.+?),,/g, "<sub>$1</sub>")
     .replace(/^\[목차\]$|\[\[분류:[^\]]+\]\]/gm, "")
     .replace(
+      /\[badge\(([^)\n]+)\)\]/gi,
+      (_, v) =>
+        '<span class="badge ' +
+        (/완료|승인/.test(v)
+          ? "ok"
+          : /중요|주의/.test(v)
+            ? "bad"
+            : /검토|대기/.test(v)
+              ? "pending"
+              : "info") +
+        '">' +
+        esc(v) +
+        "</span>",
+    )
+    .replace(
+      /\[\[([^|\]#\n]+)#(\d+)(?:\|([^\]]+))?\]\]/g,
+      (_, name, section, label) =>
+        '<a class="wiki" href="#w/' +
+        url(name) +
+        "/" +
+        Math.max(0, Number(section) - 1) +
+        '" title="' +
+        esc(name) +
+        '">' +
+        esc(label || name + " §" + section) +
+        "</a>",
+    )
+    .replace(
       /\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g,
       (_, t, l) =>
         '<a class="' +
@@ -302,6 +330,7 @@ export async function render(
       }),
   );
 
+  let checklist = 0;
   for (const el of root.querySelectorAll("code[class]")) {
     const kind = el.className.replace("language-", ""),
       data = el.textContent.trim();
@@ -310,7 +339,15 @@ export async function render(
     if (root.dataset.version !== id) return;
     try {
       if (
-        ["photo", "gallery", "video", "audio", "youtube", "link"].includes(kind)
+        [
+          "photo",
+          "gallery",
+          "video",
+          "audio",
+          "youtube",
+          "link",
+          "embed",
+        ].includes(kind)
       ) {
         media(box, kind, data);
       } else if (kind === "mermaid") {
@@ -361,7 +398,18 @@ export async function render(
       } else if (kind === "math") {
         const katex = (await import("katex")).default;
         katex.render(data, box, { trust: false });
-      } else if (!(await addon(box, kind, data))) continue;
+      } else if (
+        !(await addon(
+          box,
+          kind,
+          data,
+          kind === "checklist" && root.dataset.doc
+            ? "osChecklist:" +
+                JSON.stringify([root.dataset.doc, checklist++, data])
+            : "",
+        ))
+      )
+        continue;
       target.replaceWith(box);
     } catch (e) {
       target.before("⚠ " + String(e));
