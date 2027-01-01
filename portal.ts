@@ -65,7 +65,7 @@ export function shell() {
     icon(Bookmark) +
     '</a><button id="theme" aria-label="테마 전환">' +
     icon(Moon) +
-    '</button></div><form><a href="#" class="mark" aria-label="OpenSpring"><img width="31" height="31" alt="" src="./brand/openspring-icon.svg"></a><input disabled aria-label="검색" placeholder="검색어를 입력해 주세요" list="suggest"><datalist id="suggest"></datalist><button disabled aria-label="검색">' +
+    '</button></div><form><a href="#" class="mark" aria-label="OpenSpring"><img width="31" height="31" alt="" src="./brand/openspring-icon.svg"></a><input disabled aria-label="검색" placeholder="검색어를 입력해 주세요"><button disabled aria-label="검색">' +
     icon(Search) +
     '</button></form><nav class="shortcuts">' +
     shortcuts +

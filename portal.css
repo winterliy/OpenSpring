@@ -70,6 +70,9 @@ header form input {
   font-weight: 700;
   color: var(--title);
 }
+header form input:focus-visible {
+  outline: none;
+}
 header form input::placeholder {
   color: var(--muted);
   font-weight: 400;
@@ -86,6 +89,127 @@ header form button,
 header form button svg {
   width: 28px;
   height: 28px;
+}
+header form {
+  position: relative;
+  z-index: 30;
+}
+header form.open,
+[data-mode="search"] header form.open {
+  --edge: var(--paper);
+  background: var(--paper);
+  border-color: var(--edge);
+  border-radius: 16px 16px 0 0;
+  box-shadow: 0 4px 8px #00000021;
+}
+[data-theme="dark"] header form.open {
+  --edge: var(--line-strong);
+}
+.suggest {
+  position: absolute;
+  top: 100%;
+  left: -1px;
+  right: -1px;
+  background: var(--paper);
+  border: 1px solid var(--edge);
+  border-top-color: var(--line);
+  border-radius: 0 0 16px 16px;
+  box-shadow: 0 4px 8px #00000021;
+  clip-path: inset(0 -20px -20px);
+  animation: fade var(--ease);
+}
+.suggest > strong {
+  display: block;
+  padding: 14px 27px 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.suggest ul {
+  list-style: none;
+  margin: 0;
+  padding: 10px 0;
+  max-height: min(410px, calc(100dvh - 210px));
+  overflow-y: auto;
+}
+.suggest li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 39px;
+  padding: 0 14px 0 27px;
+  font-size: 16px;
+  color: var(--title);
+  cursor: pointer;
+}
+.suggest li:hover,
+.suggest li[aria-selected="true"] {
+  background: var(--bg);
+}
+.suggest i {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--hover);
+  color: var(--muted);
+}
+.suggest i svg {
+  width: 15px;
+  height: 15px;
+}
+.suggest span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.suggest em {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: var(--muted);
+}
+.suggest em:hover {
+  background: var(--hover);
+  color: var(--title);
+}
+.suggest em svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.5;
+}
+.suggestFoot {
+  display: flex;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  padding: 12px 27px;
+  font-size: 14px;
+}
+.suggestFoot:first-child {
+  border: 0;
+}
+header form .suggestFoot :is(a, button) {
+  padding: 0;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--muted);
+  background: none;
+  border-radius: 2px;
+}
+header form .suggestFoot :is(a, button):hover {
+  color: var(--title);
+}
+.suggestFoot > * + *:not(:last-child):before {
+  content: "·";
+  margin: 0 6px;
+}
+.suggestFoot > :last-child {
+  margin-left: auto;
 }
 .shortcuts {
   margin: 10px auto 24px;

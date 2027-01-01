@@ -231,6 +231,36 @@ try {
   await openHash("search/tlrkrghk");
   await page.waitForSelector(".card");
   assert.equal(await page.locator(".card h3").first().innerText(), "시각화");
+  // 검색 자동완성
+  await page.evaluate(() => localStorage.removeItem("osQueries"));
+  await openHash("special");
+  await page.fill("form input", "문법");
+  await page.waitForSelector(".suggest li");
+  assert.equal(
+    await page.locator(".suggest li b").first().innerText(),
+    " 안내",
+  );
+  await page.press("form input", "ArrowDown");
+  assert.equal(await page.inputValue("form input"), "문법 안내");
+  await page.press("form input", "Escape");
+  assert.equal(await page.inputValue("form input"), "문법");
+  assert.equal(await page.locator(".suggest li").count(), 0);
+  await page.click("form input");
+  await page.click(".suggest li em");
+  assert.equal(await page.inputValue("form input"), "문법 안내");
+  await page.click(".suggest li span");
+  await page.waitForSelector(".scopes");
+  assert.equal(await page.locator("form.open").count(), 0);
+  await page.fill("form input", "");
+  await page.getByText("최근 검색어", { exact: true }).waitFor();
+  await page.click(".suggest li em");
+  assert.equal(await page.evaluate(() => localStorage.osQueries), "[]");
+  await page.getByText("자동완성 끄기", { exact: true }).click();
+  assert.equal(await page.locator(".suggest li").count(), 0);
+  await page.getByText("자동완성 켜기", { exact: true }).click();
+  await page.waitForSelector(".suggest li");
+  await page.getByText("닫기", { exact: true }).click();
+  assert.equal(await page.locator("form.open").count(), 0);
   console.log("OK");
 } finally {
   await browser.close();

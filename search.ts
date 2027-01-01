@@ -1,6 +1,7 @@
 import MiniSearch from "minisearch";
 import Hangul from "hangul-js";
 import { esc, url } from "./wiki";
+import { suggestBox } from "./suggest";
 import type { Doc } from "./portal";
 
 const norm = (s: string) =>
@@ -39,38 +40,37 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
     cats: p.cats.map(norm),
   }));
   const history = () => JSON.parse(localStorage.osQueries || "[]") as string[];
-  const suggest = () => {
-    const q = norm(input.value);
-    const values = [
-      ...new Set([
-        ...history(),
-        ...docs
-          .filter(({ t }) =>
-            t.some(
-              (x) =>
-                x.includes(q) ||
-                initial(x).includes(q) ||
-                x.includes(norm(convert(q))),
-            ),
-          )
-          .map((d) => d.p.Title),
-      ]),
-    ];
-    document.querySelector("#suggest")!.innerHTML = values
-      .filter(
-        (x) =>
-          !q ||
-          norm(x).includes(q) ||
-          initial(x).includes(q) ||
-          norm(x).includes(norm(convert(q))),
-      )
-      .slice(0, 12)
-      .map((x) => "<option>" + esc(x) + "</option>")
-      .join("");
-  };
-  input.oninput = suggest;
-  input.onfocus = suggest;
-  suggest();
+  suggestBox(
+    input,
+    (text) => {
+      const q = norm(text),
+        alt = norm(convert(text));
+      const hit = (x: string) =>
+        x.includes(q) || initial(x).includes(q) || x.includes(alt);
+      const past = history().filter((x) => hit(norm(x)));
+      const titles = docs
+        .filter(({ t }) => t.some(hit))
+        .map((d) => d.p.Title)
+        .filter((x) => !past.includes(x))
+        .sort(
+          (a, b) =>
+            Number(norm(b).startsWith(q)) - Number(norm(a).startsWith(q)),
+        );
+      // 입력 전에는 최근 검색어만, 기록이 없으면 문서를 제안
+      return [
+        ...past.map((text) => ({ text, past: true })),
+        ...(q || !past.length ? titles : []).map((text) => ({
+          text,
+          past: false,
+        })),
+      ].slice(0, 10);
+    },
+    (text) => {
+      localStorage.osQueries = JSON.stringify(
+        text === undefined ? [] : history().filter((x) => x !== text),
+      );
+    },
+  );
   input.onkeydown = (e) => {
     if (e.key === "Enter" && !e.isComposing && e.shiftKey) {
       e.preventDefault();
@@ -324,7 +324,6 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
     host.querySelector<HTMLButtonElement>("#forgetQ")!.onclick = () => {
       localStorage.removeItem("osQueries");
       host.querySelector("#recentQ")!.replaceChildren();
-      suggest();
     };
   };
 }
