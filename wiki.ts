@@ -472,6 +472,8 @@ export async function render(
         ].includes(kind)
       ) {
         media(box, kind, data);
+      } else if (kind === "web-example") {
+        (await import("./playground")).view(box, data);
       } else if (kind === "mermaid") {
         if (/%%|^\s*---|\bclick\b|<|javascript:/im.test(data))
           throw Error("허용되지 않는 Mermaid 지시문");

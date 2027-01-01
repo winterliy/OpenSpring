@@ -249,6 +249,13 @@ export function manage(
     });
     reload.innerHTML = icon(RefreshCw) + "새로고침";
     reload.dataset.key = "reload";
+    if (view === "home")
+      head.append(
+        btn("문서 운영", async () => {
+          const { documents } = await import("./members");
+          await documents(titles);
+        }),
+      );
     head.append(reload);
     panel.append(head);
     if (view === "home") home(panel, state);

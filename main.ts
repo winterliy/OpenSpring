@@ -137,6 +137,12 @@ function renderPage() {
   if (mode === "projects") return projectMenu(main, posts);
   if (mode === "inazina") return inazina(main, posts);
   if (mode === "watch") return watchlist(main, posts);
+  if (mode === "member" && q) {
+    const body = document.createElement("section");
+    main.replaceChildren(body);
+    void import("./members").then((m) => m.publicProfile(body, q));
+    return;
+  }
   if (mode === "account") return accountPage(main);
   if (mode === "cafe" || mode === "blog") return spaces(main, mode, q);
   if (personal(main, mode)) return;
@@ -239,6 +245,12 @@ function renderPage() {
       refs.length +
       '</a></nav><article></article></section><h2 id="refs">이 문서를 가리키는 문서</h2>' +
       "";
+    if (visited.size) {
+      const historyLink = document.createElement("a");
+      historyLink.href = "#history/" + url(q);
+      historyLink.textContent = "이동 전 이력";
+      $("main section nav").append(historyLink);
+    }
     $("#show").onclick = () => present($("article"));
     const star = $("#star"),
       paint = () => (star.textContent = stars.has(t) ? "★ 저장됨" : "☆ 저장");

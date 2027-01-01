@@ -183,6 +183,33 @@ try {
   const openHash = async (h) => {
     await page.evaluate((h) => (location.hash = h), h);
   };
+  await page.route("**/rpc/hot_topics", (r) =>
+    r.fulfill({ json: [{ topic: "문법" }, { topic: "OpenSpring" }] }),
+  );
+  await openHash("");
+  await page.waitForSelector("#weather + .trendBox .trendNow a");
+  await page.getByRole("button", { name: "인기 검색어 펼치기" }).click();
+  assert.equal(await page.locator("#trendList li").count(), 2);
+  await page.locator("#trendList a").first().click();
+  await page.waitForSelector(".resultStream");
+  await page.evaluate(() => (localStorage.osExternal = "off"));
+  await openHash("search/12*7");
+  await page.getByText("84", { exact: true }).first().waitFor();
+  await openHash("search/3km m");
+  await page.getByText("3000 m", { exact: true }).first().waitFor();
+  await openHash("search/뉴욕 시간");
+  await page.waitForSelector('.instant [aria-label="도시"]');
+  await openHash("search/제주 날씨");
+  await page.waitForSelector(".instant .weatherNow");
+  await openHash("search/서울/web");
+  await page.locator(".searchPages a").getByText("다음").click();
+  await page.locator(".searchPages a").getByText("이전").waitFor();
+  assert.match(page.url(), /web\/score\/2$/);
+  await openHash(
+    "search/" + encodeURIComponent("https://youtu.be/abcdefghijk") + "/youtube",
+  );
+  await page.locator(".ytResults article").first().waitFor();
+  await page.evaluate(() => localStorage.removeItem("osExternal"));
   await openHash("search/서울특별시/web");
   await page
     .locator('.outsideResults a[href^="https://ko.wikipedia.org/wiki/"]')

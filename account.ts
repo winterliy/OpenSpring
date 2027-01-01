@@ -53,6 +53,10 @@ export async function accountPage(main: HTMLElement) {
  <h2>내 카페와 블로그</h2><div class="myRooms"><p class="spaceEmpty">불러오는 중…</p></div></div></div>`;
   const tools = page.querySelector("aside > div")!;
   tools.append(
+    btn("공개 프로필", async () => {
+      const { editProfile } = await import("./members");
+      await editProfile();
+    }),
     btn("설정", openSettings),
     btn("로그아웃", async () => {
       if ((await client.auth.signOut({ scope: "local" })).error)
@@ -118,6 +122,12 @@ export async function accountPage(main: HTMLElement) {
   pen.textContent = alias.error
     ? "불러오지 못했습니다."
     : alias.data || "첫 글이나 문서를 올리면 자동으로 정해집니다.";
+  if (alias.data) {
+    const link = document.createElement("a");
+    link.href = "#member/" + encodeURIComponent(alias.data);
+    link.textContent = " · 기여 내역";
+    pen.after(link);
+  }
   if (rooms.error || alias.error || subs.error) {
     list.innerHTML = '<p class="spaceEmpty">목록을 불러오지 못했습니다.</p>';
     list.append(btn("다시 시도", () => void accountPage(main)));

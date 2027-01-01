@@ -4,7 +4,9 @@ import { transform } from "sucrase";
 import variant from "@jitl/quickjs-singlefile-cjs-release-sync";
 import { newQuickJSWASMModuleFromVariant } from "quickjs-emscripten-core";
 
-self.onmessage = async ({ data: { source, language } }) => {
+self.onmessage = async ({
+  data: { source, language, stdin = "", args = [] },
+}) => {
   try {
     if (language === "typescript")
       source = transform(source, { transforms: ["typescript"] }).code;
@@ -21,7 +23,7 @@ self.onmessage = async ({ data: { source, language } }) => {
         core +
         "\n" +
         lib +
-        "\n;Sk.configure({output:x=>print(String(x)),read:p=>{if(!Sk.builtinFiles.files[p])throw Error(p);return Sk.builtinFiles.files[p]},__future__:Sk.python3});try{Sk.importMainWithBody('program',false," +
+        "\n;Sk.configure({inputfun:()=>readline(),output:x=>print(String(x)),read:p=>{if(!Sk.builtinFiles.files[p])throw Error(p);return Sk.builtinFiles.files[p]},__future__:Sk.python3});try{Sk.importMainWithBody('program',false," +
         JSON.stringify(source) +
         ",false)}catch(err){throw Error(String(err))};void 0";
     }
@@ -43,7 +45,7 @@ self.onmessage = async ({ data: { source, language } }) => {
     vm.setProp(vm.global, "print", print);
     print.dispose();
     const setup = vm.evalCode(
-      `globalThis.console = {log(...values){print(...values.map(x=>typeof x==="object"?JSON.stringify(x):String(x)))}};console.warn=console.error=console.log`,
+      `globalThis.stdin= ${JSON.stringify(stdin)};globalThis.argv=${JSON.stringify(args)};globalThis.readline=(()=>{const lines=stdin.split("\\n");return ()=>lines.shift()??""})();globalThis.console = {log(...values){print(...values.map(x=>typeof x==="object"?JSON.stringify(x):String(x)))}};console.warn=console.error=console.log`,
     );
     vm.unwrapResult(setup).dispose();
     const result = vm.evalCode(source, "wiki.js");

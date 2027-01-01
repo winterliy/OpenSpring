@@ -89,25 +89,51 @@ function spark(value: string) {
   svg.append(line);
   return svg;
 }
-function formula(raw: string, cells: string[]) {
-  const expr = raw.match(/^=(SUM|AVG|RATIO)\(([A-Z](?:,[A-Z])+)\)$/i);
-  if (!expr) return raw;
-  const nums = expr[2]
-    .toUpperCase()
-    .split(",")
-    .map((c) => number(cells[c.charCodeAt(0) - 65] ?? ""));
-  const total = nums.reduce((a, b) => a + b, 0);
-  if (!nums.every(Number.isFinite)) return "—";
-  switch (expr[1].toUpperCase()) {
-    case "SUM":
-      return fmt(total);
-    case "AVG":
-      return fmt(total / nums.length);
-    default:
-      return nums.length === 2 && nums[1] !== 0
-        ? fmt((nums[0] / nums[1]) * 100)
-        : "—";
+function computeRow(row: string[], length: number) {
+  const cache = new Map<number, number>(),
+    pending = new Set<number>();
+  function cell(i: number): number {
+    if (cache.has(i)) return cache.get(i)!;
+    if (pending.has(i) || i >= length) return NaN;
+    const raw = row[i] || "",
+      m = raw.match(
+        /^=(SUM|AVG|MIN|MAX|COUNT|RATIO|PRODUCT|DIFF)\(([A-Z](?:,[A-Z])*)\)$/i,
+      );
+    if (!m) return number(raw);
+    pending.add(i);
+    const nums = m[2]
+      .toUpperCase()
+      .split(",")
+      .map((c) => cell(c.charCodeAt(0) - 65));
+    const total = nums.reduce((a, b) => a + b, 0);
+    const value = !nums.every(Number.isFinite)
+      ? NaN
+      : (
+          {
+            SUM: total,
+            AVG: total / nums.length,
+            MIN: Math.min(...nums),
+            MAX: Math.max(...nums),
+            COUNT: nums.length,
+            PRODUCT: nums.reduce((a, b) => a * b, 1),
+            DIFF: nums[0] - nums[1],
+            RATIO:
+              nums.length === 2 && nums[1] !== 0
+                ? (nums[0] / nums[1]) * 100
+                : NaN,
+          } as Record<string, number>
+        )[m[1].toUpperCase()];
+    pending.delete(i);
+    cache.set(i, value);
+    return value;
   }
+  return Array.from({ length }, (_, i) =>
+    row[i]?.startsWith("=")
+      ? Number.isFinite(cell(i))
+        ? fmt(cell(i))
+        : "—"
+      : row[i] || "",
+  );
 }
 export function dataset(box: HTMLElement, rows: string[][]) {
   const [labels, ...raw] = rows;
@@ -116,7 +142,7 @@ export function dataset(box: HTMLElement, rows: string[][]) {
   const rule = /:score\((-?[\d.]+),(-?[\d.]+)\)$/i;
   const head = labels.map((c) => c.replace(rule, ""));
   const rules = labels.map((c) => c.match(rule));
-  const data = raw.map((row) => head.map((_, i) => formula(row[i] || "", row)));
+  const data = raw.map((row) => computeRow(row, head.length));
   const input = el("input");
   input.type = "search";
   input.placeholder = "표에서 검색";
@@ -397,6 +423,34 @@ export function annotations(root: HTMLElement, doc: Doc) {
         paint();
         panel.open = true;
         dialog.close();
+      }),
+      btn("공개 토론에 제안", async () => {
+        const { client, currentMember } = await import("./cloud");
+        if (!currentMember()) {
+          alert("로그인 후 제안하세요.");
+          return;
+        }
+        const body = [
+          "선택 문장 · " + quote,
+          memo.value.trim(),
+          "수정 제안 · " + suggest.value.trim(),
+        ].join("\n");
+        if (!confirm("선택 문장과 제안을 회원 필명으로 공개할까요?")) return;
+        const { data, error } = await client
+          .from("wiki_posts")
+          .insert({
+            category: "talk",
+            subject: "[" + doc.Title + "] 문장 검토",
+            body,
+          })
+          .select("id")
+          .single();
+        if (error) {
+          alert("제안을 게시할 수 없습니다.");
+          return;
+        }
+        dialog.close();
+        location.hash = "thread/" + data.id;
       }),
       btn("취소", () => dialog.close()),
     );

@@ -49,6 +49,15 @@ export async function runnerTest(page) {
   await action(page.locator(".osToast"), "실행 취소");
   await db.getByText("새 작업", { exact: true }).waitFor();
   await go("writer/코드박스 테스트");
+  await action(page.locator("#tools"), "웹 플레이그라운드");
+  await action(page.locator("dialog[open]"), "React 예시");
+  await action(page.locator("dialog[open]"), "실행");
+  await page
+    .frameLocator("dialog iframe")
+    .locator("h2")
+    .getByText("OpenSpring")
+    .waitFor();
+  await page.keyboard.press("Escape");
   await action(page.locator("#tools"), "코드박스");
   const picker = page.locator("dialog[open]");
   await picker.locator("select").selectOption("rust");

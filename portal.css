@@ -1145,3 +1145,16 @@ main > .utilities {
   margin-right: 5px;
   border: none;
 }
+.trendBox{min-width:0}
+.trendLine,.trendNow{display:flex;align-items:center;gap:12px;min-width:0}
+.trendLine strong{font-size:14px;white-space:nowrap}
+.trendNow{flex:1;font-size:14px;color:var(--muted);justify-content:center;gap:7px}
+.trendLine button{flex:none;width:30px;height:30px;color:inherit;border:1px solid var(--line);border-radius:50%;background:var(--paper);line-height:1;font-size:20px;padding-bottom:6px}
+.trendLine button[aria-expanded=true]{transform:rotate(180deg)}
+.trendBox a{color:inherit;display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.trendBox a:hover{text-decoration:underline}
+.trendBox b,.trendBox li::marker{font-weight:800;color:#329b62}
+#trendList{border-top:1px solid var(--line);margin-top:14px;padding-top:12px;font-size:14px}
+#trendList li{padding:6px 0 6px 4px}
+#trendList small,#trendList p{color:var(--muted)}
+#trendList summary{cursor:pointer;margin-bottom:10px}

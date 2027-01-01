@@ -8,7 +8,7 @@ import {
   Snowflake,
   CloudLightning,
 } from "lucide";
-const cities = {
+export const cities = {
   서울: [37.57, 126.98],
   부산: [35.18, 129.08],
   대구: [35.87, 128.6],
@@ -49,7 +49,7 @@ const options = (o: object) =>
   Object.keys(o)
     .map((k) => "<option>" + k + "</option>")
     .join("");
-export function weather(host: HTMLElement) {
+export function weather(host: HTMLElement, requested?: string) {
   host.innerHTML =
     '<div class="weatherTop"><b>날씨</b><select aria-label="날씨 지역">' +
     options(cities) +
@@ -58,11 +58,12 @@ export function weather(host: HTMLElement) {
     out = host.querySelector<HTMLElement>("[aria-live]")!;
   if (Object.hasOwn(cities, localStorage.osCity))
     city.value = localStorage.osCity;
+  if (requested && Object.hasOwn(cities, requested)) city.value = requested;
   let version = 0;
   async function load(refresh = false) {
     const id = ++version;
     const name = city.value as keyof typeof cities;
-    localStorage.osCity = name;
+    if (!requested) localStorage.osCity = name;
     const [lat, lon] = cities[name];
     const key = "forecast:" + name;
     out.textContent = "예보를 불러오는 중입니다.";

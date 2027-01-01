@@ -102,7 +102,58 @@ export function codebox(
   editor.spellcheck = false;
   result.className = "execution";
   result.setAttribute("aria-live", "polite");
-  let active = language;
+  let stdin = "",
+    args = "",
+    expected = "",
+    active = language;
+  const tests = btn("입출력 설정", () => {
+    const d = modal("실행 입력과 채점", "side");
+    const fields = [
+      "표준 입력 (JS는 stdin 또는 readline())",
+      "JS·TypeScript 인자 · 한 줄에 하나 (argv)",
+      "예상 출력 · 비워 두면 채점 안 함",
+    ].map((text, i) => {
+      const label = document.createElement("label"),
+        input = document.createElement("textarea");
+      input.rows = 4;
+      input.maxLength = 8000;
+      input.value = [stdin, args, expected][i];
+      label.append(text, input);
+      d.append(label);
+      return input;
+    });
+    d.append(
+      btn("설정 적용", () => {
+        [stdin, args, expected] = fields.map((f) => f.value);
+        d.close();
+      }),
+    );
+  });
+  const exportResult = btn("실행 기록 저장", () => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(
+      new Blob(
+        [
+          JSON.stringify(
+            {
+              language: active,
+              source: editor.value,
+              stdin,
+              args,
+              expected,
+              result: result.innerText,
+            },
+            null,
+            2,
+          ),
+        ],
+        { type: "application/json" },
+      ),
+    );
+    a.download = "codebox.json";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  });
   function change() {
     finish();
     if (active !== title.value) drafts.set(active, editor.value);
@@ -115,6 +166,7 @@ export function codebox(
       sql ||
       active === "run-js";
     run.hidden = !canRun;
+    tests.hidden = !canRun || sql;
     editor.value = drafts.get(active) ?? seed(active);
     editor.rows = Math.max(
       4,
@@ -174,7 +226,7 @@ export function codebox(
       if (
         remote.has(active) &&
         !confirm(
-          "현재 코드 전체를 wandbox.org에 전송하여 실행할까요? 개인 정보와 키가 포함된 코드는 전송하지 마세요.",
+          "현재 코드와 표준 입력을 wandbox.org에 전송하여 실행할까요? 개인 정보와 키가 포함된 코드는 전송하지 마세요.",
         )
       )
         return;
@@ -211,6 +263,14 @@ export function codebox(
         pre.textContent = data.error || data.text || "";
         pre.classList.toggle("failed", !!data.error);
         result.append(pre);
+        if (expected && !sql) {
+          const grade = document.createElement("strong");
+          grade.textContent =
+            !data.error && data.text?.trimEnd() === expected.trimEnd()
+              ? "통과"
+              : "불일치 · 예상 출력 " + expected;
+          result.append(grade);
+        }
         for (const { columns, values } of data.tables || []) {
           const table = document.createElement("table"),
             head = table.createTHead().insertRow(),
@@ -229,6 +289,8 @@ export function codebox(
       };
       worker.postMessage({
         language: active,
+        stdin,
+        args: args ? args.split("\n") : [],
         compiler: remote.get(active),
         source: editor.value,
         rows: rows?.(),
@@ -247,6 +309,8 @@ export function codebox(
   bar.append(
     title,
     highlight,
+    tests,
+    exportResult,
     btn("복사", async () => {
       try {
         await navigator.clipboard.writeText(editor.value);
