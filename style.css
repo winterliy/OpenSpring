@@ -23,6 +23,8 @@
   --ring: 0 0 0 1px #0000001a, 0 1px 2px #0000000a;
   --lift: 0 2px 4px #0000001f;
   --ease: 0.2s cubic-bezier(0.33, 1, 0.68, 1);
+  --enter: 0.4s cubic-bezier(0.33, 1, 0.68, 1);
+  --spring: 0.4s cubic-bezier(0.34, 1.5, 0.54, 1);
 }
 [data-theme="dark"] {
   color-scheme: dark;

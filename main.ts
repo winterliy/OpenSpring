@@ -30,8 +30,12 @@ theme(
   localStorage.theme ||
     (matchMedia("(prefers-color-scheme:dark)").matches ? "dark" : "light"),
 );
-$("#theme").onclick = () =>
-  theme(localStorage.theme === "dark" ? "light" : "dark");
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+$("#theme").onclick = () => {
+  const swap = () => theme(localStorage.theme === "dark" ? "light" : "dark");
+  if (calm.matches || !document.startViewTransition) swap();
+  else document.startViewTransition(swap);
+};
 $("form").onsubmit = (e) => {
   e.preventDefault();
   location.hash = "search/" + url(input.value.trim());
@@ -183,6 +187,15 @@ function route() {
       else stars.add(t);
       localStorage.stars = JSON.stringify([...stars]);
       paint();
+      if (stars.has(t) && !calm.matches)
+        star.animate(
+          [
+            { transform: "scale(1)" },
+            { transform: "scale(1.12)" },
+            { transform: "scale(1)" },
+          ],
+          300,
+        );
     };
     render($("article"), p.body, lookup);
     return;

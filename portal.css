@@ -371,6 +371,7 @@ section,
 .scopes .active {
   font-weight: 700;
   border-color: var(--title);
+  animation: underline var(--ease);
 }
 .card h3 {
   font-size: 18px;
@@ -600,8 +601,115 @@ main {
   background: linear-gradient(112deg, #112e1e, #1a283d);
   color: #81e3ac;
 }
+/* fill-mode는 backwards만 사용: transform이 남으면 발표 모드의 fixed 배치가 깨짐 */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes underline {
+  from {
+    border-color: transparent;
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: rotate(-24deg) scale(0.6);
+  }
+}
+@keyframes sunrise {
+  from {
+    opacity: 0;
+    transform: rotate(-120deg) scale(0.6);
+  }
+}
+main > :not(.columnsOS, .scopes),
+.columnsOS > div:not(.panel) > *,
+.columnsOS > .panel {
+  animation: rise var(--enter) backwards;
+}
+:is(main, .columnsOS > div) > :nth-child(2) {
+  animation-delay: 0.05s;
+}
+:is(main, .columnsOS > div) > :nth-child(3) {
+  animation-delay: 0.1s;
+}
+:is(main, .columnsOS > div) > :nth-child(n + 4) {
+  animation-delay: 0.15s;
+}
+.banner .leaf {
+  animation: pop 0.6s 0.15s cubic-bezier(0.34, 1.5, 0.54, 1) backwards;
+}
+#listing > *,
+.weatherNow,
+.days {
+  animation: fade var(--enter);
+}
+.weatherNow svg {
+  animation: sunrise 0.6s cubic-bezier(0.33, 1, 0.68, 1);
+}
+.shortcuts svg,
+.top svg {
+  transition: transform var(--spring);
+}
+.shortcuts a:active i,
+.login > a:active,
+button:active:not(:disabled) {
+  transform: scale(0.96);
+}
+.shortcuts i,
+.login > a,
+button {
+  transition:
+    transform var(--ease),
+    background-color var(--ease),
+    box-shadow var(--ease);
+}
+.card {
+  transition: box-shadow var(--ease);
+}
+@media (hover: hover) {
+  .shortcuts a:hover svg {
+    transform: translateY(-2px) scale(1.1);
+  }
+  #theme:hover svg {
+    transform: rotate(-20deg);
+  }
+  .card:hover {
+    box-shadow: var(--ring), var(--lift);
+  }
+}
+dialog,
+dialog::backdrop {
+  transition: opacity var(--ease);
+}
+dialog {
+  transition:
+    opacity var(--ease),
+    transform var(--ease);
+}
+@starting-style {
+  dialog[open] {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  dialog[open]::backdrop {
+    opacity: 0;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  * {
+  *,
+  ::before,
+  ::after,
+  ::backdrop {
+    animation: none !important;
     transition: none !important;
   }
 }
