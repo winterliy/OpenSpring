@@ -177,7 +177,7 @@ export async function memberTest(browser, base) {
       .waitFor();
     await page.click(".top [data-account]");
     await page
-      .locator(".accountPage")
+      .locator(".spacePage")
       .getByText("로그아웃", { exact: true })
       .click();
     await page
@@ -287,8 +287,23 @@ export async function memberTest(browser, base) {
     await page.goto(base + "#cafe/sample");
     await page.getByText("가입하기", { exact: true }).click();
     await page.locator(".forum").getByText("글쓰기", { exact: true }).waitFor();
+    await page.getByText("탈퇴하기", { exact: true }).waitFor();
+    for (const kind of ["cafe", "blog"]) {
+      await page.goto(base + "#" + kind);
+      await page.locator(".roomRow", { hasText: "봄 모임" }).waitFor();
+      await page.locator(".postRow").first().waitFor();
+      await page.fill(".spaceTools input", "없는 이름");
+      await page.getByText(/조건에 맞는/).waitFor();
+      assert.ok(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      );
+    }
     await page.goto(base + "#account");
     await page.getByText("봄 모임", { exact: true }).waitFor();
+    await page.getByText("가입 중", { exact: true }).waitFor();
+    assert.equal(await page.innerText("[data-alias]"), "member");
     await page.route("https://api.crossref.org/**", (r) =>
       r.fulfill({
         json: {

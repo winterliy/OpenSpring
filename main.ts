@@ -8,6 +8,7 @@ import { about } from "./about";
 import { annotations, readingPosition } from "./rich";
 import { projectMenu, watchlist, inazina, related } from "./projects";
 import { spaces } from "./spaces";
+import { accountPage } from "./account";
 import { personal } from "./my";
 import { community } from "./forum";
 import { changes } from "./community";
@@ -117,7 +118,8 @@ function renderPage() {
   if (mode === "projects") return projectMenu(main, posts);
   if (mode === "inazina") return inazina(main, posts);
   if (mode === "watch") return watchlist(main, posts);
-  if (["account", "cafe", "blog"].includes(mode)) return spaces(main, mode, q);
+  if (mode === "account") return accountPage(main);
+  if (mode === "cafe" || mode === "blog") return spaces(main, mode, q);
   if (personal(main, mode)) return;
   if (services(main, mode)) return;
   if (["talk", "thread", "requests", "support"].includes(mode)) {

@@ -1,0 +1,390 @@
+/* 내 계정 · 카페 · 블로그 공통 */
+.spacePage {
+  padding-bottom: 64px;
+}
+.spacePage :is(h1, h2, h3, dl, dd) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.spacePage h1 {
+  font-size: 26px;
+}
+.spacePage h2 {
+  font-size: 19px;
+}
+.spacePage mark {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  color: var(--green);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.spaceTabs {
+  gap: 24px;
+  margin: 0 0 28px;
+  border-bottom: 1px solid var(--line-strong);
+}
+.studio .spaceTabs a {
+  padding: 12px 2px;
+  color: var(--muted);
+  font-size: 16px;
+}
+.studio .spaceTabs a:hover {
+  color: var(--title);
+}
+.studio .spaceTabs a[aria-current] {
+  color: var(--title);
+  font-weight: 700;
+  box-shadow: inset 0 -2px var(--title);
+}
+.spaceEmpty {
+  margin: 0;
+  padding: 40px 8px;
+  text-align: center;
+  color: var(--muted);
+  word-break: keep-all;
+}
+.spaceEmpty button {
+  margin-top: 16px;
+}
+.avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  color: #fff;
+  font-style: normal;
+  font-weight: 700;
+  font-size: 22px;
+}
+.avatar.blog {
+  border-radius: 50%;
+}
+.spaceHead,
+.roomHead {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.spaceHead {
+  justify-content: space-between;
+  margin-bottom: 28px;
+}
+.spaceHead p,
+.roomHead p {
+  margin: 4px 0 0;
+  word-break: keep-all;
+}
+.spaceHead p {
+  color: var(--muted);
+}
+.spaceHead button,
+.roomHead button {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 16px;
+  white-space: nowrap;
+}
+.spaceHead svg {
+  width: 17px;
+  height: 17px;
+}
+.spaceGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 48px;
+  align-items: start;
+}
+/* 블로그는 글, 카페는 카페 목록이 주인공 */
+.blog .feedPane {
+  order: -1;
+}
+.spaceTools {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.spaceTools input {
+  flex: 1;
+}
+.spaceTools button {
+  flex: none;
+}
+.studio .roomRow {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 4px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  font-weight: 400;
+}
+.roomRow > span {
+  flex: 1;
+  min-width: 0;
+}
+.roomRow strong,
+.postRow strong {
+  display: block;
+  color: var(--title);
+  font-size: 16px;
+}
+.roomRow span span,
+.postRow span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 14px;
+}
+.blog .rooms .avatar {
+  width: 40px;
+  height: 40px;
+  font-size: 17px;
+}
+.blog .rooms .roomRow {
+  gap: 12px;
+}
+.blog .rooms span span {
+  -webkit-line-clamp: 1;
+}
+.studio .postRow {
+  display: grid;
+  gap: 3px;
+  padding: 14px 4px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  font-weight: 400;
+}
+.feedPane h2 {
+  padding-bottom: 8px;
+}
+.cafe .postRow span {
+  display: none;
+}
+.cafe .postRow strong {
+  font-size: 15px;
+}
+.blog .postRow {
+  gap: 6px;
+  padding: 22px 4px;
+}
+.blog .postRow strong {
+  font-size: 19px;
+}
+.blog .postRow span {
+  font-size: 15px;
+}
+.postRow small:first-child {
+  color: var(--green);
+  font-weight: 600;
+}
+@media (hover: hover) {
+  .studio :is(.roomRow, .postRow):hover strong {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .shelf a:hover {
+    background: var(--hover);
+  }
+}
+.roomHead {
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--line-strong);
+}
+.roomHead > div {
+  flex: 1;
+  min-width: 0;
+}
+.roomHead .avatar {
+  width: 76px;
+  height: 76px;
+  font-size: 32px;
+}
+.roomHead .avatar.cafe {
+  border-radius: 20px;
+}
+.roomHead small {
+  margin-top: 6px;
+}
+.roomHint {
+  margin: 20px 0 0;
+  color: var(--muted);
+}
+.spacePage .forum {
+  max-width: none;
+  margin: 12px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: none;
+}
+.spacePage .forum .sbar h2 {
+  flex: 1 0 100%;
+}
+.spacePage .forum .row {
+  padding: 14px 4px;
+}
+.accountGrid {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 56px;
+  align-items: start;
+}
+.accountGrid aside {
+  position: sticky;
+  top: 24px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  min-width: 0;
+}
+.accountGrid aside .avatar {
+  width: 88px;
+  height: 88px;
+  margin-bottom: 16px;
+  font-size: 36px;
+}
+.accountGrid aside p {
+  margin: 2px 0 20px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.accountGrid aside > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.accountGrid aside a {
+  padding: 8px 4px;
+}
+.accountGrid h2:not(:first-child) {
+  margin-top: 44px;
+}
+.accountGrid dl {
+  margin-top: 8px;
+}
+.accountGrid dl > div {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr);
+  gap: 12px;
+  padding: 14px 4px;
+  border-bottom: 1px solid var(--line);
+}
+.accountGrid dt {
+  color: var(--muted);
+}
+.accountGrid dd {
+  color: var(--title);
+  overflow-wrap: anywhere;
+}
+.shelf {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 40px;
+  margin-top: 16px;
+}
+.spacePage .shelf h3 {
+  margin-bottom: 4px;
+  padding-left: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.studio .shelf a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 8px 12px 4px;
+  border-radius: 8px;
+  color: var(--title);
+}
+.shelf svg {
+  width: 20px;
+  height: 20px;
+  color: var(--green);
+}
+.shelf b {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.myRooms .spaceEmpty a {
+  margin-left: 8px;
+}
+@media (max-width: 850px) {
+  .spaceGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .accountGrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 36px;
+  }
+  .accountGrid aside {
+    position: static;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 16px;
+  }
+  .accountGrid aside .avatar {
+    grid-row: span 2;
+    width: 64px;
+    height: 64px;
+    margin: 0;
+    font-size: 26px;
+  }
+  .accountGrid aside h1 {
+    align-self: end;
+    font-size: 22px;
+  }
+  .accountGrid aside p {
+    margin: 0;
+  }
+  .accountGrid aside > div {
+    grid-column: 1 / -1;
+    margin-top: 16px;
+  }
+}
+@media (max-width: 560px) {
+  .spaceTabs {
+    margin-bottom: 20px;
+  }
+  .spaceHead {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .roomHead {
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+  .roomHead .avatar {
+    width: 56px;
+    height: 56px;
+    font-size: 24px;
+    align-self: flex-start;
+  }
+  .roomHead button {
+    width: 100%;
+    justify-content: center;
+  }
+  .shelf {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+  .accountGrid dl > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+}
