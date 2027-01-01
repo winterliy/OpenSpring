@@ -591,6 +591,7 @@
     max-height: none;
   }
   .studio .picker > div:first-child button {
+    flex: none;
     white-space: nowrap;
   }
   .studio .rowsOS .item small {
@@ -898,4 +899,10 @@ body:has(.guidePanel[open]) .desk > :not(.osSpotlight) {
 }
 .studio .writerPicker ~ [hidden] {
   display: none;
+}
+/* 좁은 화면의 표는 글자를 꺾지 않고 옆으로 민다. */
+@media (max-width: 700px) {
+  .studio .widgets :is(th, td) {
+    white-space: nowrap;
+  }
 }

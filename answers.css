@@ -65,7 +65,7 @@
   border: 1px solid #899b9255;
   padding: 8px 14px;
   border-radius: 10px;
-  color: #329150;
+  color: var(--green);
   background: transparent;
 }
 .ytResults {

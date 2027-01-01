@@ -312,7 +312,7 @@
 }
 .entryLink {
   display: inline-block;
-  margin-bottom: 20px;
+  margin: 0 16px 20px 0;
 }
 .entryQuestions {
   margin: 0 0 24px;
@@ -1064,6 +1064,31 @@ video.hubMedia.clip {
 .studio section.bookCard {
   display: block;
 }
+.entryView details.bookCard {
+  padding: 16px 20px;
+  border: 0;
+}
+.entryView details.bookCard[open] > summary {
+  margin-bottom: 14px;
+}
+.entryView details.bookCard .memberFields > button {
+  justify-self: start;
+}
+.entryView section:has(> select + output) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: none;
+  margin: 0 0 20px;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  background: none;
+}
+.entryView section > select + output {
+  width: auto;
+  margin: 0;
+}
 /* 알림함 */
 [data-panel="notifications"] fieldset {
   display: flex;
@@ -1196,4 +1221,14 @@ video.hubMedia.clip {
 }
 .studio[data-panel="notifications"] div > section button {
   margin: 10px 8px 0 0;
+}
+.serviceHub .leaflet-control-zoom a {
+  display: grid;
+  place-items: center;
+  line-height: 1;
+}
+.serviceHub .leaflet-control-zoom a span {
+  display: block;
+  height: 18px;
+  line-height: 14px;
 }

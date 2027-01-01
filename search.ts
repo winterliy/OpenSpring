@@ -8,6 +8,7 @@ import { names as serviceNames } from "./catalog";
 import repositories from "./repositories.json";
 import MiniSearch from "minisearch";
 import Hangul from "hangul-js";
+import { createElement, X } from "lucide";
 import { esc, url } from "./wiki";
 import { suggestBox } from "./suggest";
 import { linkStats, queryTokens } from "./relevance";
@@ -522,7 +523,7 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
         history()
           .map(
             (word, i) =>
-              `<span class="recentWord">${link(word)}<button data-remove="${i}" aria-label="${esc(word)} 기록 삭제">×</button></span>`,
+              `<span class="recentWord">${link(word)}<button data-remove="${i}" aria-label="${esc(word)} 기록 삭제">${createElement(X).outerHTML}</button></span>`,
           )
           .join("") +
         '</div><button id="forgetQ">검색 기록 지우기</button><hr><p>“정확한 문구”는 큰따옴표(")로 감싸세요. 제외는 -단어, 범위는 분류:문법, 제목:표, 본문:문서로 지정합니다.</p><a href="#writer/' +
