@@ -161,3 +161,33 @@
     padding: 4px 7px;
   }
 }
+
+.myService .sbar label,
+.planOptions label {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.planOptions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.planOptions label:has([type="checkbox"]) {
+  display: flex;
+  align-items: center;
+}
+.planOptions label input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+}
+.myService .ledgerSum + output {
+  display: block;
+  margin-block: 8px;
+  font-weight: 600;
+}
+.myService .item .quiet {
+  flex-wrap: wrap;
+}

@@ -7,21 +7,66 @@ export function saveButton(
   kind: string,
   get: () => { title: string; body: string; day?: string },
 ) {
+  let previous = "";
+  let formOwner = currentMember()?.id;
   const save = btn(label, async () => {
-    if (!currentMember()) return account();
-    const item = get();
-    if (!item.title.trim() || item.day === "")
+    if (save.disabled || !save.isConnected) return;
+    const owner = currentMember()?.id;
+    if (!owner) return account();
+    formOwner ??= owner;
+    if (formOwner !== owner)
+      return toast("계정이 바뀌었습니다. 화면을 다시 열어 주세요.");
+    const { title, body, day } = get();
+    if (
+      !title.trim() ||
+      day === "" ||
+      ((kind === "trip" || kind === "calendar") && !day)
+    )
       return toast("이름과 날짜를 확인하세요.");
+    if (Array.from(title).length > 120 || Array.from(body).length > 8000)
+      return toast("제목은 120자, 내용은 8,000자까지 저장할 수 있습니다.");
+    const key = JSON.stringify([owner, title, body, day]);
+    if (previous === key && !confirm("같은 기록을 한 번 더 저장할까요?"))
+      return;
+    const active = () => save.isConnected && currentMember()?.id === owner;
+    if (!active()) return;
     save.disabled = true;
-    const { error } = await client.from("personal_items").insert({
-      kind,
-      ...item,
-      title: item.title.slice(0, 120),
-      body: item.body.slice(0, 8000),
-    });
-    save.disabled = false;
-    if (error) return toast("저장 실패 · 입력 내용을 확인하세요.");
+    try {
+      const { error } = await client
+        .from("personal_items")
+        .insert({ kind, title, body, ...(day ? { day } : {}) });
+      if (!active()) return;
+      if (error) {
+        if (!error.code) previous = key;
+        return toast(
+          "저장 결과를 확인할 수 없습니다. 저장한 기록을 확인해 주세요.",
+        );
+      }
+      previous = key;
+    } catch {
+      if (active()) {
+        previous = key;
+        toast(
+          "연결이 끊겼습니다. 다시 저장하기 전에 저장한 기록을 확인하세요.",
+        );
+      }
+      return;
+    } finally {
+      save.disabled = false;
+    }
     toast("내 계정에 저장했습니다.");
+    if (typeof BroadcastChannel === "function") {
+      try {
+        const updates = new BroadcastChannel("os-records-" + owner);
+        try {
+          updates.postMessage(kind);
+        } finally {
+          updates.close();
+        }
+      } catch {
+        // The record was saved even when cross-tab messaging is unavailable.
+      }
+    }
   });
   return save;
 }

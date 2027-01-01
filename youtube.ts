@@ -3,7 +3,7 @@ import { esc, url } from "./wiki";
 import { btn } from "./blocks";
 import type { Doc } from "./portal";
 
-type Video = { id: string; title: string; doc?: string };
+import { localVideos, videoPage, type Video } from "./modules/J/video-search";
 export function youtube(
   host: HTMLElement,
   q: string,
@@ -11,45 +11,12 @@ export function youtube(
   page: number,
 ) {
   const term = q.replace(/^(유튜브|youtube)\s*/i, "").trim();
-  const videos = new Map<string, Video>();
-  const pattern =
-    /(?:\[youtube\(|youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^ \n]*?&)?v=|shorts\/|embed\/|live\/))([\w-]{11})(?![\w-])/gi;
-  for (const p of posts) {
-    for (const match of p.body.matchAll(pattern)) {
-      const id = match[1],
-        index = match.index!;
-      const line = p.body
-        .slice(p.body.lastIndexOf("\n", index) + 1)
-        .split("\n", 1)[0];
-      const caption = line.split("|")[1]?.trim().slice(0, 160);
-      if (
-        term
-          .toLowerCase()
-          .split(/\s+/)
-          .every((word) =>
-            (
-              p.Title +
-              " " +
-              p.desc +
-              " " +
-              line +
-              " " +
-              p.body.slice(Math.max(0, index - 100), index + 150)
-            )
-              .toLowerCase()
-              .includes(word),
-          )
-      )
-        videos.set(id, { id, title: caption || p.Title, doc: p.Title });
-    }
-  }
-  for (const m of q.matchAll(pattern))
-    videos.set(m[1], { id: m[1], title: m[1] });
+  const list = localVideos(posts, term);
   const area = document.createElement("section");
   area.className = "ytResults";
   area.innerHTML =
     "<h2>유튜브 · 문서 속 영상 " +
-    videos.size +
+    list.length +
     '건</h2><a target="_blank" rel="noreferrer" href="https://www.youtube.com/results?search_query=' +
     url(term) +
     '">YouTube에서 ' +
@@ -78,9 +45,9 @@ export function youtube(
     article.append(play, video);
     return article;
   }
-  const list = Array.from(videos.values());
-  for (const item of list.slice((page - 1) * 10, page * 10))
-    area.append(row(item));
+
+  const visible = list.slice((page - 1) * 10, page * 10);
+  for (const item of visible) area.append(row(item));
   if (!list.length)
     area.insertAdjacentHTML(
       "beforeend",
@@ -96,43 +63,45 @@ export function youtube(
     }
   area.append(nav);
   const key = import.meta.env.VITE_YOUTUBE_API_KEY;
-  if (!key || !term) return;
+  if (!key || !term) {
+    const note = document.createElement("p");
+    note.textContent = !key
+      ? "실시간 검색은 API 키 설정 후 사용할 수 있습니다. 위의 YouTube 링크에서 전체 영상을 검색하세요."
+      : "검색어를 입력하면 YouTube 실시간 검색을 사용할 수 있습니다.";
+    area.append(note);
+    return;
+  }
   const api = document.createElement("div");
+  api.setAttribute("aria-live", "polite");
   area.append(api);
+  const history: string[] = [];
   async function load(token = "") {
     api.textContent = "YouTube 검색 중…";
     try {
-      const params = new URLSearchParams({
-        part: "snippet",
-        type: "video",
-        videoEmbeddable: "true",
-        q: term,
-        maxResults: "10",
-        relevanceLanguage: "ko",
-        key,
-      });
-      if (token) params.set("pageToken", token);
-      const res = await fetch(
-        "https://www.googleapis.com/youtube/v3/search?" + params,
-        { signal: AbortSignal.timeout(12000), credentials: "omit" },
-      );
-      if (!res.ok) throw Error();
-      const data = await res.json();
+      const data = await videoPage(term, token, key);
+      if (!area.isConnected) return;
       api.replaceChildren();
-      for (const item of data.items)
-        if (/^[\w-]{11}$/.test(item.id.videoId)) {
-          const title = document.createElement("textarea");
-          title.innerHTML = esc(String(item.snippet.title)).replaceAll(
-            "&amp;",
-            "&",
-          );
-          api.append(row({ id: item.id.videoId, title: title.value }));
-        }
-      if (!data.items.length) api.textContent = "YouTube 검색 결과가 없습니다.";
-      if (data.prevPageToken)
-        api.append(btn("이전 영상", () => load(data.prevPageToken)));
-      if (data.nextPageToken)
-        api.append(btn("다음 영상", () => load(data.nextPageToken)));
+      for (const item of data.videos) {
+        if (visible.some((v) => v.id === item.id)) continue;
+        const title = document.createElement("textarea");
+        title.innerHTML = esc(item.title).replaceAll("&amp;", "&");
+        api.append(row({ id: item.id, title: title.value }));
+      }
+      if (!api.childElementCount)
+        api.textContent = data.videos.length
+          ? "이 페이지의 영상은 위 문서 결과에 모두 표시되어 있습니다."
+          : "YouTube 검색 결과가 없습니다.";
+      if (history.length || data.previous)
+        api.append(
+          btn("이전 영상", () => load(history.pop() ?? data.previous)),
+        );
+      if (data.next && data.next !== token)
+        api.append(
+          btn("다음 영상", () => {
+            history.push(token);
+            void load(data.next);
+          }),
+        );
       api.scrollIntoView({ block: "start" });
     } catch {
       api.replaceChildren(

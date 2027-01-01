@@ -23,7 +23,7 @@ export const examples: Record<string, [string, string]> = {
   정보상자: ["infobox", "이름 | OpenSpring\n유형 | 위키 · 검색엔진"],
   암기카드: ["flashcards", "대한민국의 수도 | 서울\n일본의 수도 | 도쿄"],
   체크목록: ["checklist", "초안 작성\n검토 요청\n게시"],
-  QR코드: ["qr", "https://winterliy.github.io/OpenSpring/"],
+  QR코드: ["qr", new URL("./", location.href).href],
   코드: ["javascript", 'const message = "OpenSpring";\nconsole.log(message);'],
   진행률: ["progress", "검토 | 70\n작성 | 100"],
   수식블록: ["formula", "\\int_0^1 x^2\\,dx = \\frac13"],
@@ -61,6 +61,9 @@ export async function addon(
   box.className = "addon " + kind;
   if (richBlock(box, kind, rows, key)) return true;
   switch (kind) {
+    case "shape":
+      (await import("./modules/E/visual")).draw(box, data);
+      break;
     case "plot": {
       if (
         data.length > 180 ||

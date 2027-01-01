@@ -1,3 +1,4 @@
+import { historyIndex } from "./modules/B/history";
 import { esc, url, parse } from "./wiki";
 import type { Doc } from "./portal";
 const sections = (s: string) =>
@@ -46,6 +47,15 @@ export function reading(
     d.showModal();
   };
   nav.append(raw);
+  if (import.meta.env.VITE_WIKI_PAIR !== "false") {
+    const pair = document.createElement("button");
+    pair.textContent = "문서 병합·분리";
+    pair.onclick = async () => {
+      const { openPair } = await import("./modules/B/pair");
+      if (root.isConnected) openPair(doc, posts);
+    };
+    nav.append(pair);
+  }
   const family = posts.filter(
     (x) =>
       x.Title.startsWith(doc.Title + "/") ||
@@ -116,21 +126,37 @@ export function reading(
   select.innerHTML =
     "<option>전체</option><option>일반 링크</option><option>문서 포함</option><option>넘겨주기</option>";
   h.append(select);
+  // Reuse already loaded pages and expose each redirect's original revision history.
+  const names = [doc.Title, ...doc.aliases];
+  const groups: Doc[][] = [refs, [], [], []];
+  for (const ref of refs) {
+    const category = /^#(?:redirect|넘겨주기)\s+/i.test(ref.body)
+      ? 3
+      : names.some((name) => ref.body.includes("[include(" + name))
+        ? 2
+        : 1;
+    groups[category].push(ref);
+  }
+  const oldTitles = historyIndex(posts).predecessors(doc.Title);
+  if (oldTitles.length) {
+    const redirects = document.createElement("details");
+    const summary = document.createElement("summary");
+    summary.textContent =
+      "넘겨주기 문서의 이전 판 보기 (" + oldTitles.length + ")";
+    const list = document.createElement("ul");
+    for (const title of oldTitles) {
+      const item = document.createElement("li");
+      const link = document.createElement("a");
+      link.href = "#history/" + url(title);
+      link.textContent = title;
+      item.append(link);
+      list.append(item);
+    }
+    redirects.append(summary, list);
+    h.after(redirects);
+  }
   function draw() {
-    results.innerHTML = cards(
-      refs.filter(
-        (x) =>
-          !select.selectedIndex ||
-          select.selectedIndex ===
-            (/^#(redirect|넘겨주기)/i.test(x.body)
-              ? 3
-              : [doc.Title, ...doc.aliases].some((t) =>
-                    x.body.includes("[include(" + t),
-                  )
-                ? 2
-                : 1),
-      ),
-    );
+    results.innerHTML = cards(groups[select.selectedIndex] ?? refs);
   }
   select.onchange = draw;
   draw();

@@ -1,3 +1,4 @@
+import { webPage } from "./modules/AG/page";
 import { findTitles, catalog, bulkNames } from "./bulk";
 import { answer } from "./answers";
 import { youtube } from "./youtube";
@@ -11,27 +12,23 @@ import { suggestBox } from "./suggest";
 import { linkStats, queryTokens } from "./relevance";
 import { references, type Doc } from "./portal";
 
-const norm = (s: string) =>
-  s.normalize("NFC").toLowerCase().replace(/\s+/g, "");
-const initial = (s: string) =>
-  s.replace(
-    /[가-힣]/g,
-    (c) =>
-      "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ"[
-        Math.floor((c.charCodeAt(0) - 44032) / 588)
-      ],
-  );
-const keys = "qwertyuiopasdfghjklzxcvbnmQWERTOP";
-const letters =
-  "ㅂㅈㄷㄱㅅㅛㅕㅑㅐㅔㅁㄴㅇㄹㅎㅗㅓㅏㅣㅋㅌㅊㅍㅠㅜㅡㅃㅉㄸㄲㅆㅒㅖ";
+import {
+  exactTier,
+  initial,
+  koreanKeys,
+  linkBoost,
+  norm,
+  synonyms,
+  titleIndex,
+  titleMatch,
+} from "./modules/I/ranking";
+import { resolveTitles, orderResults } from "./modules/I/order";
+import { publicSearchJSON } from "./modules/I/requests";
+
+const readPublic = publicSearchJSON();
+const byTitle = new Map(repositories.map((r) => [r.title, r]));
 function convert(q: string) {
-  if (!/^[a-zA-Z ]+$/.test(q)) return q;
-  return Hangul.assemble(
-    [...q].map(
-      (c) =>
-        letters[keys.indexOf(c)] || letters[keys.indexOf(c.toLowerCase())] || c,
-    ),
-  );
+  return /^[a-zA-Z ]+$/.test(q) ? Hangul.assemble(koreanKeys(q)) : q;
 }
 export function bestExcerpt(raw: string, description: string, terms: string[]) {
   const text = raw
@@ -81,10 +78,13 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
   index.addAll(posts.map((p) => ({ title: p.Title, body: p.Source })));
   const docs = posts.map((p) => ({
     p,
-    t: [p.Title, ...p.aliases].map(norm),
+    ...titleIndex(p.Title, p.aliases),
+    repo: byTitle.get(p.Title),
+    desc: norm(p.desc),
     b: norm(p.body),
     cats: p.cats.map(norm),
   }));
+  const direct = resolveTitles(docs, norm);
   const history = () => JSON.parse(localStorage.osQueries || "[]") as string[];
   suggestBox(
     input,
@@ -120,7 +120,7 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
   input.onkeydown = (e) => {
     if (e.key === "Enter" && !e.isComposing && e.shiftKey) {
       e.preventDefault();
-      const hit = docs.find((d) => d.t.includes(norm(input.value)));
+      const hit = direct(input.value);
       location.hash = hit
         ? "w/" + url(hit.p.Title)
         : "search/" + url(input.value);
@@ -133,7 +133,7 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
       location.hash.split("/");
     const href = (s = scope, o = order, n = 1, text = q) =>
       "#search/" + url(text) + "/" + s + "/" + o + "/" + n;
-    const term = url(q);
+  const term = url(q);
     const tab = (id: string, label: string) =>
       `<a href="${href(id)}" ${scope === id ? 'class="active" aria-current="page"' : ""}>${label}</a>`;
     const outbound = (label: string, path: string) =>
@@ -292,14 +292,52 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
         : []
       )?.map((r) => [r.id, r.score]),
     );
+    const key = norm(q);
+    const exact = direct(q);
+    const prefix = norm(query);
+    const plainTitle =
+      (scope === "all" || scope === "title") &&
+      tokens.length === 1 &&
+      !tokens[0].negative &&
+      !tokens[0].phrase &&
+      !tokens[0].required &&
+      !tokens[0].raw.includes(":");
+    const relatedTitles = plainTitle ? synonyms(key) : [];
     const corrected = convert(q);
+    const normalizedCorrection = norm(corrected);
     const alt =
-      corrected !== q && docs.some((d) => d.t.includes(norm(corrected)))
+      corrected !== q && docs.some((d) => d.t.includes(normalizedCorrection))
         ? corrected
         : "";
+    const converted = plainTitle ? norm(alt) : "";
+    const allowTypo =
+      plainTitle && /^(?:[가-힣]{3}|[가-힣a-z]{4,64})$/.test(key) && !exact;
+    const criteria = tokens.map(({ negative, phrase, raw, root }) => {
+      const f =
+        !phrase &&
+        raw.match(/^(분류|제목|본문|category|title|언어|lang):(.+)$/);
+      const term = f ? f[2] : raw;
+      return {
+        negative,
+        phrase,
+        lower: raw.toLowerCase(),
+        root,
+        f,
+        term,
+        normalized: norm(term),
+        initials: /^[ㄱ-ㅎ]+$/.test(term),
+      };
+    });
     const ranked = docs
-      .map(({ p, t, b, cats }) => {
-        const repo = repositories.find((r) => r.title === p.Title);
+      .map((doc) => {
+        const { p, t, b, cats, repo, desc } = doc;
+        const titleScore = titleMatch(
+          doc,
+          key,
+          relatedTitles,
+          converted,
+          allowTypo,
+        );
         const fields =
           scope === "repos"
             ? [...t, b, norm(repo?.slug || ""), norm(repo?.lang || "")]
@@ -309,37 +347,44 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
                 ? [b]
                 : scope === "cat"
                   ? cats
-                  : [...t, b, ...cats, norm(p.desc)];
-        const matches = tokens.every(({ negative, phrase, raw, root }) => {
-          const f =
-            !phrase &&
-            raw.match(/^(분류|제목|본문|category|title|언어|lang):(.+)$/);
-          const term = f ? f[2] : raw;
-          if (f && ["언어", "lang"].includes(f[1]))
-            return (norm(repo?.lang || "") === norm(term)) !== negative;
-          const group = f
-            ? ["분류", "category"].includes(f[1])
-              ? cats
-              : f[1] === "본문"
-                ? [b]
-                : t
-            : fields;
-          const ok = phrase
-            ? (scope === "body"
-                ? [p.body]
-                : scope === "title"
-                  ? [p.Title, ...p.aliases]
-                  : scope === "cat"
-                    ? p.cats
-                    : [p.Title, p.body, p.desc, ...p.aliases, ...p.cats]
-              ).some((x) => x.toLowerCase().includes(raw.toLowerCase()))
-            : group.some(
-                (x) =>
-                  x.includes(norm(term)) ||
-                  (/^[ㄱ-ㅎ]+$/.test(term) && initial(x).includes(term)),
-              );
-          return (ok || (!!root && t.includes(root))) !== negative;
-        });
+                  : [...t, b, ...cats, desc];
+        const matches = criteria.every(
+          ({
+            negative,
+            phrase,
+            lower,
+            root,
+            f,
+            term,
+            normalized,
+            initials,
+          }) => {
+            if (f && ["언어", "lang"].includes(f[1]))
+              return (norm(repo?.lang || "") === normalized) !== negative;
+            const group = f
+              ? ["분류", "category"].includes(f[1])
+                ? cats
+                : f[1] === "본문"
+                  ? [b]
+                  : t
+              : fields;
+            const ok = phrase
+              ? (scope === "body"
+                  ? [p.body]
+                  : scope === "title"
+                    ? [p.Title, ...p.aliases]
+                    : scope === "cat"
+                      ? p.cats
+                      : [p.Title, p.body, p.desc, ...p.aliases, ...p.cats]
+                ).some((x) => x.toLowerCase().includes(lower))
+              : group.some(
+                  (x) =>
+                    x.includes(normalized) ||
+                    (initials && initial(x).includes(term)),
+                );
+            return (ok || (!!root && t.includes(root))) !== negative;
+          },
+        );
         const fuzzy =
           scope === "all" &&
           tokens.length === 1 &&
@@ -348,38 +393,29 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
           !tokens[0].phrase &&
           query.length >= 3 &&
           scores.has(p.Title);
-        const converted =
-          !!alt && t.includes(norm(alt)) && ["all", "title"].includes(scope);
         const hasMedia =
           /^```(photo|gallery|video|audio|youtube)|!\[|\[\[파일:|\[youtube\(/m.test(
             p.body,
           );
         const inbound = stats.counts.get(p.Title) || 0;
         const score =
-          Math.min(12, 3 * Math.log2(1 + inbound)) +
+          linkBoost(inbound) +
           (queryRoot && t.includes(queryRoot) ? 250 : 0) +
           (matches ? 100 : 0) +
           (query &&
-          t.some((x) => x.startsWith(norm(query))) &&
+          t.some((x) => x.startsWith(prefix)) &&
           !p.Title.includes("/")
             ? 80
             : 0) +
-          (t.includes(norm(q))
-            ? 500
-            : t.some((x) => initial(x) === norm(q))
-              ? 420
-              : t.some(
-                    (x) => x.includes(norm(q)) || initial(x).includes(norm(q)),
-                  )
-                ? 200
-                : 0) +
+          titleScore +
           (scores.get(p.Title) || 0);
         return {
           p,
           score,
+          tier: exactTier(p.Title, q, key),
           inbound,
           ok:
-            (matches || fuzzy || converted) &&
+            (matches || fuzzy || (plainTitle && titleScore > 0)) &&
             (scope !== "image" ||
               /^\x60{3}(photo|gallery)|!\[|\[\[파일:/m.test(p.body)) &&
             (scope !== "video" ||
@@ -389,20 +425,14 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
         };
       })
       .filter((r) => r.ok)
-      .sort((a, b) =>
-        order === "date"
-          ? b.p.Date.localeCompare(a.p.Date)
-          : order === "name"
-            ? a.p.Title.localeCompare(b.p.Title, "ko")
-            : (order === "links" ? b.inbound - a.inbound : 0) ||
-              b.score - a.score,
-      );
+      .sort(orderResults(order));
     const pages = Math.max(1, Math.ceil(ranked.length / 10)),
       page = scope === "all" ? requested : Math.min(requested, pages);
     const terms = tokens
       .filter((t) => !t.negative)
       .flatMap((t) => [t.raw.split(":").pop()!, t.root])
       .filter(Boolean);
+    if (relatedTitles.length) terms.push(...relatedTitles);
     const highlight = (s: string) => markTerms(s, terms);
     const cards = ranked
       .slice((page - 1) * 10, page * 10)
@@ -431,7 +461,6 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
       esc(term) +
       "</a>";
     const related = [...new Set(ranked.flatMap((r) => r.p.cats))];
-    const exact = docs.find((d) => d.t.includes(norm(q)));
     host.insertAdjacentHTML(
       "beforeend",
       '<div class="columnsOS resultsLayout"><div><h2>' +
@@ -590,23 +619,7 @@ async function external(
     "OpenSpring 웹",
     "./web-index.json",
     (items: { url: string; title: string; summary: string }[]) => {
-      const words = q.trim().toLowerCase().split(/\s+/);
-      return items
-        .filter(
-          (x) =>
-            x.url.startsWith("https://") &&
-            words.every((w) =>
-              (x.title + " " + x.summary + " " + x.url)
-                .toLowerCase()
-                .includes(w),
-            ),
-        )
-        .sort(
-          (a, b) =>
-            Number(norm(b.title).includes(norm(q))) -
-            Number(norm(a.title).includes(norm(q))),
-        )
-        .slice(start, start + per + 1)
+      return webPage(items,q,start,per+1)
         .map(
           (x) =>
             "<article>" +
@@ -652,6 +665,7 @@ async function external(
     }
   }
   if (onlyWeb || (stream && localStorage.osExternal === "off")) return;
+  void import("./modules/J/entry").then(m=>{if(section.isConnected) m.mount(section,q)});
   const term = url(q);
   section.insertAdjacentHTML(
     "afterbegin",
@@ -685,19 +699,12 @@ async function external(
     block.innerHTML = "<h3>" + title + "</h3><div role='status'>검색 중…</div>";
     section.append(block);
     const out = block.lastElementChild!;
-    async function attempt() {
+    async function attempt(refresh = false) {
       try {
-        const res =
-          typeof path === "function"
-            ? null
-            : await fetch(path, {
-                signal: AbortSignal.timeout(9000),
-                credentials: "omit",
-                referrerPolicy: "no-referrer",
-              });
-        if (res && !res.ok) throw Error();
         const html = render(
-          typeof path === "function" ? await path() : await res!.json(),
+          typeof path === "function"
+            ? await path()
+            : await readPublic(path, refresh || (onlyWeb && page === 1)),
         );
         out.innerHTML = html || "결과가 없습니다.";
         if (!title.startsWith("세계은행") && out.childElementCount > per) {
@@ -727,7 +734,7 @@ async function external(
         retry.setAttribute("aria-label", title + " 다시 시도");
         retry.onclick = () => {
           out.textContent = "검색 중…";
-          void attempt();
+          void attempt(true);
         };
         out.append(retry);
       }
@@ -792,7 +799,7 @@ async function external(
   }
   void load(
     "논문 · Crossref",
-    "https://api.crossref.org/works?filter=type:journal-article&rows=" +
+    "https://api.crossref.org/works?filter=type:journal-article&select=DOI,title,container-title,published&rows=" +
       (per + 1) +
       "&offset=" +
       start +
@@ -819,7 +826,7 @@ async function external(
   );
   void load(
     "한국어 위키백과",
-    "https://ko.wikipedia.org/w/api.php?action=query&format=json&origin=*&list=search&srlimit=" +
+    "https://ko.wikipedia.org/w/api.php?action=query&format=json&origin=*&list=search&srprop=snippet&srlimit=" +
       (per + 1) +
       "&sroffset=" +
       start +

@@ -421,7 +421,7 @@ export async function hub(main: HTMLElement, mode: string, q: string) {
         ? a.href === destinations.works
           ? "Workspace 연결 대기 · INAZINA 공식 사이트 ↗"
           : "INAZINA Workspace 열기 ↗"
-        : "NARU 광장 열기 ↗";
+        : a.href === destinations.works ? "INAZINA 공식 사이트 ↗" : "NARU 광장 열기 ↗";
     const guide = document.createElement("a");
     guide.href = "#inazina";
     guide.textContent = "INAZINA 이용 안내";

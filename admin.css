@@ -386,3 +386,43 @@ body[data-mode="admin"] main {
     display: none;
   }
 }
+
+.reportDesk,
+.reportDesk form {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.reportDesk p {
+  white-space: pre-wrap;
+}
+.reportDesk button,
+.reportDesk input,
+.reportDesk textarea {
+  min-width: 0;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--title);
+  padding: 12px;
+  border-radius: 8px;
+  font: inherit;
+  text-align: left;
+}
+.reportDesk textarea {
+  min-height: 110px;
+}
+.reportDesk button:hover {
+  border-color: var(--green);
+}
+.reportDesk label {
+  display: grid;
+  gap: 6px;
+}
+.reportDesk article {
+  border-top: 1px solid var(--line);
+  padding: 12px 0;
+}
+.reportDesk article a {
+  text-decoration: underline;
+}

@@ -972,7 +972,8 @@ main > .utilities {
   width: min(260px, 70vw);
   display: block;
 }
-[data-theme="dark"] .wordmark[alt="OpenSpring"] {
+/* 전체서비스는 기존 로고에 흰색 필터를 적용하므로 별도 다크 이미지를 받지 않는다. */
+[data-theme="dark"] .wordmark[alt="OpenSpring"]:not([data-mode="special"] .top *) {
   content: url("/brand/openspring-dark.svg");
 }
 [data-theme="dark"] .wordmark[alt="Spring Writer"] {
@@ -982,9 +983,44 @@ main > .utilities {
   .brand .wordmark {
     width: 108px;
   }
-  .top {
-    gap: 10px;
+  header .top {
+    gap: clamp(3px, 3vw - 6px, 10px);
+    flex-wrap: wrap;
+    min-height: 50px;
+    height: auto;
   }
+  header .top :is(#quickOpen, #settings, [data-account]) {
+    flex: none;
+    min-height: 32px;
+    justify-content: center;
+  }
+  header .top :is(#quickOpen, #settings) {
+    min-width: 28px;
+  }
+  .login.signedIn :is(.profileLinks, .profileTabs) {
+    gap: 6px 12px;
+    flex-wrap: wrap;
+  }
+  .login.signedIn .profileLinks a {
+    white-space: nowrap;
+  }
+}
+@media (max-width: 365px) {
+  header .top a[href="#stars"],
+  header .top .help {
+    display: none;
+  }
+}
+@media (max-width: 420px) {
+  .login.signedIn .profileRow {
+    padding: 14px 10px;
+    gap: 8px;
+  }
+}
+header .top :is(a, button):focus-visible,
+.studio .hubTabs a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
 }
 
 [data-mode="search"] .resultsLayout {
@@ -1192,4 +1228,62 @@ article .onDark a {
 .lost h1 {
   margin: 0 0 8px;
   font-size: 24px;
+}
+
+/* Reserve the intrinsic logo height before the local SVG is decoded. */
+.wordmark[alt="OpenSpring"] {
+  aspect-ratio: 5305 / 1000;
+}
+.wordmark[alt="Spring Writer"] {
+  aspect-ratio: 5917 / 1000;
+}
+body[data-mode="special"] header {
+  background: #007343;
+}
+[data-theme="dark"] body[data-mode="special"] header {
+  background: #095039;
+}
+[data-mode="special"] header .top {
+  height: auto;
+  min-height: 56px;
+  flex-wrap: wrap;
+}
+.directory .directoryList a {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+.directory .directoryList a:focus-visible,
+.directory button:focus-visible,
+.login.signedIn :is(a, button):focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: -2px;
+}
+.directory .directoryList small {
+  font-weight: 400;
+  color: var(--muted);
+}
+@media (max-width: 640px) {
+  .directory > div:first-child {
+    flex-wrap: wrap;
+  }
+  .directory input[type="search"] {
+    flex: 1 0 100%;
+    width: 100%;
+    font-size: 16px;
+  }
+  .directory .directoryList > div {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .directory .directoryList a {
+    min-height: 44px;
+  }
+}
+@media (max-width: 360px) {
+  .directory h1 {
+    flex-basis: 100%;
+  }
+  .directory button {
+    flex: 1;
+  }
 }

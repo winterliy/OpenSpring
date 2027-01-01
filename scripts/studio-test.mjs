@@ -1,7 +1,23 @@
+import { measure } from "../modules/Z/report.mjs";
 import assert from "node:assert/strict";
 export async function studioTest(page) {
   const errors = [];
-  page.on("pageerror", (e) => errors.push(e.message));
+  const viewport = page.viewportSize();
+  const record = (e) => errors.push(e.message);
+  page.on("pageerror", record);
+  try {
+    await measure(page, "studio", async (reload) => {
+      await checkStudio(page, reload);
+      assert.deepEqual(errors, []);
+    });
+  } finally {
+    page.off("pageerror", record);
+    if (viewport && page.viewportSize()?.width === 360)
+      await page.setViewportSize(viewport);
+  }
+}
+
+async function checkStudio(page, reload) {
   const go = async (route) => page.evaluate((r) => (location.hash = r), route);
   const button = (scope, name) =>
     page.locator(scope).getByRole("button", { name, exact: true }).click();
@@ -15,7 +31,7 @@ export async function studioTest(page) {
     assert.equal(
       await page.locator(".picker fieldset").count(),
       1,
-      await choices.nth(i).textContent(),
+      "컴포넌트 " + (i + 1),
     );
   }
   await button(".picker", "범위");
@@ -37,7 +53,7 @@ export async function studioTest(page) {
   await page.click("dialog[open] summary");
   await button("dialog[open]", "이 버전으로 복원");
   assert.equal(await area.inputValue(), original);
-  await area.press("Control+End");
+  await area.evaluate((el) => el.setSelectionRange(el.value.length, el.value.length));
   await area.press("Enter");
   await area.press("/");
   await page.fill("dialog[open] input", "아코디언");
@@ -48,7 +64,7 @@ export async function studioTest(page) {
   await page.fill("dialog[open] input", "문법 안내");
   await page.press("dialog[open] input", "Enter");
   assert((await area.inputValue()).includes("[[문법 안내]]"));
-  await page.keyboard.press("Control+k");
+  await page.keyboard.press("ControlOrMeta+k");
   await page.fill("dialog[open] input", "작업공간");
   await page.press("dialog[open] input", "Enter");
   await page.waitForSelector(".desk .filters");
@@ -69,7 +85,7 @@ export async function studioTest(page) {
   await page.fill("dialog[open] [name=memo]", "내 메모 884");
   await page.keyboard.press("Escape");
   await page.fill(".filters input[type=search]", "내 메모 884");
-  await page.reload();
+  await reload();
   await page.waitForSelector(".lanes .item");
   assert.equal(await page.locator(".lanes .item").count(), 1);
   for (const name of ["갤러리", "달력", "타임라인", "통계", "캔버스"])
@@ -109,6 +125,5 @@ export async function studioTest(page) {
     await page.waitForSelector(selector);
     assert(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
   }
-  assert.deepEqual(errors, []);
   console.log(count, "components OK");
 }

@@ -65,6 +65,7 @@ export function modal(title: string, kind = "") {
   bar.className = "sbar";
   const h = document.createElement("strong");
   h.textContent = title;
+  d.setAttribute("aria-label", title);
   bar.append(
     h,
     btn("닫기", () => d.close()),
@@ -107,6 +108,9 @@ function closeSignal(d: HTMLDialogElement) {
   return c.signal;
 }
 export function toast(label: string, undo?: () => void) {
+  showToast(label, undo);
+}
+function showToast(label: string, undo?: () => void, origin?: HTMLButtonElement) {
   document.querySelector(".osToast")?.remove();
   const t = document.createElement("div");
   t.className = "osToast studio";
@@ -122,7 +126,11 @@ export function toast(label: string, undo?: () => void) {
   (document.querySelector("dialog[open]:last-of-type") || document.body).append(
     t,
   );
-  setTimeout(() => t.remove(), undo ? 9000 : 3000);
+  if (origin?.matches(":focus-visible")) t.querySelector("button")?.focus();
+  setTimeout(() => {
+    if (origin && t.contains(document.activeElement)) origin.focus();
+    t.remove();
+  }, undo ? 9000 : 3000);
 }
 let seq = 0;
 const kinds = new Set(Object.values(samples).map((x) => x.split(" ")[0]));
@@ -166,6 +174,7 @@ export function components(box: HTMLElement, data: string, key = "") {
         throw Error("최솟값과 최댓값을 확인하세요.");
       if (k === "meter") {
         const m = document.createElement("meter");
+        m.setAttribute("aria-label", title);
         m.min = lo;
         m.max = hi;
         m.value = +c;
@@ -192,6 +201,8 @@ export function components(box: HTMLElement, data: string, key = "") {
       if (step) {
         const less = btn("−", () => start.stepDown()),
           more = btn("+", () => start.stepUp());
+        less.setAttribute("aria-label", title + " 줄이기");
+        more.setAttribute("aria-label", title + " 늘리기");
         start.before(less);
         start.after(more);
         start.onchange = () =>
@@ -299,6 +310,22 @@ export function components(box: HTMLElement, data: string, key = "") {
         }
       }
       if (buttons.length) {
+        group.onkeydown = (event) => {
+          if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+          const i = buttons.indexOf(event.target as HTMLButtonElement);
+          if (i < 0) return;
+          let target: number;
+          switch (event.key) {
+            case "ArrowRight": target = (i + 1) % buttons.length; break;
+            case "ArrowLeft": target = (i + buttons.length - 1) % buttons.length; break;
+            case "Home": target = 0; break;
+            case "End": target = buttons.length - 1; break;
+            default: return;
+          }
+          event.preventDefault();
+          buttons[target].focus();
+          buttons[target].click();
+        };
         buttons[0].click();
         group.append(out);
       }
@@ -315,11 +342,15 @@ export function components(box: HTMLElement, data: string, key = "") {
         meter = document.createElement("progress");
       function paint() {
         out.textContent = n + 1 + " / " + items.length + "　" + items[n];
+        const focused = document.activeElement;
         prev.disabled = !n;
         next.disabled = n >= items.length - 1;
+        if (focused === prev && prev.disabled) next.focus();
+        if (focused === next && next.disabled) prev.focus();
         meter.max = items.length;
         meter.value = n + 1;
       }
+      meter.setAttribute("aria-label", title);
       group.append(meter, out, prev, next);
       paint();
     } else if (["bottom", "side", "dialog", "coach", "splash"].includes(k)) {
@@ -338,6 +369,12 @@ export function components(box: HTMLElement, data: string, key = "") {
       p.className = "studio pop";
       p.id = name;
       t.setAttribute("aria-controls", name);
+      if (k !== "tooltip") {
+        t.setAttribute("aria-expanded", "false");
+        p.addEventListener("toggle", () => {
+          t.setAttribute("aria-expanded", String(p.matches(":popover-open")));
+        });
+      }
       if (k === "menu") items.forEach((x) => p.append(link(x)));
       else p.textContent = a;
       group.append(t, p);
@@ -360,24 +397,30 @@ export function components(box: HTMLElement, data: string, key = "") {
         out,
       );
     } else if (k === "snack") {
+      let expiry: number;
       const t = btn(title, () => {
-        t.disabled = true;
+        if (t.hasAttribute("aria-disabled")) return;
+        t.setAttribute("aria-disabled", "true");
         out.textContent = a;
-        toast(a, () => {
-          t.disabled = false;
+        showToast(a, () => {
+          clearTimeout(expiry);
+          t.removeAttribute("aria-disabled");
+          t.focus();
           out.textContent = "";
-        });
+        }, t);
+        expiry = window.setTimeout(() => t.removeAttribute("aria-disabled"), 9000);
       });
       group.append(t, out);
     } else if (k === "spinner") {
       const t = btn(title, () => {
-        t.disabled = true;
+        if (t.hasAttribute("aria-disabled")) return;
+        t.setAttribute("aria-disabled", "true");
         out.className = "spinning";
         out.textContent = "처리 중";
         setTimeout(() => {
           out.className = "";
           out.textContent = a;
-          t.disabled = false;
+          t.removeAttribute("aria-disabled");
         }, 1200);
       });
       group.append(t, out);
@@ -502,10 +545,22 @@ function database(group: HTMLElement, items: string[], key: string) {
     return { name, state, day };
   });
   type Row = (typeof initial)[number];
-  let rows: Row[] =
-    key && localStorage.getItem(key)
-      ? JSON.parse(localStorage.getItem(key)!)
-      : [...initial];
+  let rows: Row[] = [...initial];
+  if (key) {
+    try {
+      const saved = localStorage.getItem(key);
+      if (saved) {
+        const data = JSON.parse(saved);
+        if (!Array.isArray(data) || data.length > 60 ||
+          !data.every(row => row && typeof row.name === "string" &&
+            typeof row.state === "string" && typeof row.day === "string"))
+          throw Error("Invalid saved rows");
+        rows = data;
+      }
+    } catch {
+      group.append(note("저장한 표를 읽지 못해 원본을 표시합니다."));
+    }
+  }
   const controls = document.createElement("div"),
     body = document.createElement("div");
   controls.className = "sbar";
@@ -560,10 +615,11 @@ function database(group: HTMLElement, items: string[], key: string) {
       group.querySelector("legend")!.textContent,
       ...rows.map((x) => [x.name, x.state, x.day].join(";")),
     ].join(" | ");
-  function change(next: Row[]) {
+  function change(next: Row[], restore = false) {
     if (key)
       try {
-        localStorage.setItem(key, JSON.stringify(next));
+        if (restore) localStorage.removeItem(key);
+        else localStorage.setItem(key, JSON.stringify(next));
       } catch {
         toast("저장 공간이 부족합니다.");
         return;
@@ -641,8 +697,7 @@ function database(group: HTMLElement, items: string[], key: string) {
     }),
     btn("원본 복원", () => {
       if (confirm("수정한 행을 지우고 원본을 복원할까요?")) {
-        change([...initial]);
-        if (key) localStorage.removeItem(key);
+        change([...initial], true);
       }
     }),
   );
@@ -653,11 +708,13 @@ function database(group: HTMLElement, items: string[], key: string) {
     tabs.forEach((t) =>
       t.setAttribute("aria-pressed", String(t.textContent === mode)),
     );
+    const needle = query.value.toLowerCase();
+    const filter = status.value;
     const visible = rows
       .filter(
         (x) =>
-          (!status.value || x.state === status.value) &&
-          x.name.toLowerCase().includes(query.value.toLowerCase()),
+          (!filter || x.state === filter) &&
+          (!needle || x.name.toLowerCase().includes(needle)),
       )
       .sort((a, b) => a.day.localeCompare(b.day) * (ascending ? 1 : -1));
     body.replaceChildren();
@@ -691,12 +748,19 @@ function database(group: HTMLElement, items: string[], key: string) {
     }
     const key = mode === "보드" ? "state" : "day";
     body.classList.add(key === "state" ? "lanes" : "timeList");
-    for (const value of new Set(visible.map((x) => x[key]))) {
+    const groups = new Map<string, Row[]>();
+    for (const row of visible) {
+      const label = row[key];
+      const bucket = groups.get(label);
+      if (bucket) bucket.push(row);
+      else groups.set(label, [row]);
+    }
+    for (const [value, entries] of groups) {
       const column = document.createElement("div"),
         heading = document.createElement("strong");
       heading.textContent = value;
       column.append(heading);
-      for (const row of visible.filter((x) => x[key] === value)) {
+      for (const row of entries) {
         const card = document.createElement("div");
         card.className = "item";
         card.textContent =

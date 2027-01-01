@@ -249,3 +249,88 @@ article .badge.bad {
     box-shadow: 1px 0 var(--line);
   }
 }
+
+.datasetViews {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+.datasetViews button[aria-pressed="true"],
+.datasetEditor button[type="submit"] {
+  color: #fff;
+  background: #177442;
+}
+.dataset .datasetCards[data-mode="칸반"] {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+}
+.datasetCards[data-mode="칸반"] section {
+  flex: 0 0 min(270px, 85%);
+}
+.datasetCards[data-mode="타임라인"] section {
+  border-left: 2px solid var(--green);
+  padding: 0 0 14px 16px;
+}
+.datasetCards section > div {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+  margin-top: 6px;
+}
+.datasetCard {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  border-radius: 12px;
+  padding: 14px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.datasetCard > div {
+  display: grid;
+  grid-template-columns: 35% 1fr;
+  gap: 8px;
+  font-size: 14px;
+}
+.datasetCard span,
+.datasetEditor p,
+.datasetHint {
+  color: var(--muted);
+  font-size: 13px;
+}
+.datasetEditor {
+  background: var(--paper);
+  color: var(--ink);
+  width: min(440px, 90vw);
+  max-height: 82dvh;
+  padding: 22px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  box-sizing: border-box;
+}
+.datasetEditor::backdrop {
+  background: #101c2480;
+}
+.datasetEditor label,
+.datasetEditor output {
+  display: block;
+  margin-bottom: 10px;
+}
+.datasetEditor label input {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 4px 0;
+}
+@media print {
+  .datasetViews,
+  .dataset .datasetEdit,
+  .datasetHint {
+    display: none;
+  }
+}

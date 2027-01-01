@@ -170,3 +170,58 @@ dialog pre {
     grid-template-columns: 1fr;
   }
 }
+
+/* Leave room for the focus ring inside horizontally scrolling panels. */
+:is(.studio.widgets, article .addon, article details) :focus-visible {
+  scroll-margin-block: 5rem 1rem;
+  scroll-margin-inline: 6px;
+  outline: 2px solid var(--title);
+  outline-offset: 2px;
+}
+:is(.studio.widgets, article .addon) :is(.dbBody, .tableScroll) {
+  scroll-padding: 6px;
+}
+
+/* Keep long wiki labels and captions inside narrow reading columns. */
+@media (max-width: 760px) {
+  article :is(details, blockquote, .addon, .widgets),
+  .studio.widgets :is(legend, output, button, summary, label),
+  article .addon :is(button, summary, label),
+  article details > a {
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  .studio.widgets fieldset :is(button, label, input:not([type="range"])) {
+    max-width: calc(100% - 6px);
+  }
+  .studio.widgets fieldset label {
+    display: inline-block;
+    vertical-align: middle;
+  }
+  .studio.widgets :is(button, label, output),
+  article .addon :is(button, label) {
+    white-space: normal;
+  }
+  .studio.widgets .compareRow p {
+    padding-inline: min(2vw, 8px);
+  }
+  article .addon .badge {
+    box-sizing: border-box;
+    max-width: calc(100% - 6px);
+    white-space: normal;
+  }
+  article .addon.columns > div,
+  .studio.widgets fieldset {
+    min-width: 0;
+  }
+  .studio.widgets :is(input, select, textarea, progress, meter) {
+    box-sizing: border-box;
+    max-width: 100%;
+  }
+  .studio.widgets :is(button, summary),
+  article .addon :is(button, summary) {
+    min-height: 40px;
+  }
+}

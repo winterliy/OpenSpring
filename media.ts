@@ -35,22 +35,44 @@ function frame(src: string, title: string, player = false) {
 }
 export function media(box: HTMLElement, kind: string, data: string) {
   const items = data.split("\n").filter(Boolean);
+  const seen = new Set<string>();
   box.className = kind === "gallery" ? "gallery" : "attachment";
   for (const item of items) {
     const [raw, caption = ""] = item.split("|").map((s) => s.trim());
     const src = source(raw),
       u = new URL(src);
+    const key = JSON.stringify([src, caption]);
+    if (seen.has(key)) continue;
+    seen.add(key);
     const fig = document.createElement("figure");
+    function fallback(element: HTMLImageElement | HTMLMediaElement) {
+      element.addEventListener(
+        "error",
+        () => {
+          const link = document.createElement("a");
+          link.textContent =
+            (caption || u.hostname || "첨부 파일") + " 원본 열기 ↗";
+          link.href = src;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          element.replaceWith("미리보기를 불러오지 못했습니다. ", link);
+        },
+        { once: true },
+      );
+    }
     if (kind === "photo" || kind === "gallery") {
       const img = new Image();
-      img.src = src;
+      fallback(img);
       img.alt = caption;
       img.loading = "lazy";
+      img.decoding = "async";
+      img.src = src;
       fig.append(img);
     } else if (kind === "video" || kind === "audio") {
       const v = document.createElement(kind);
       v.controls = true;
-      v.preload = "metadata";
+      fallback(v);
+      v.preload = "none";
       v.src = src;
       fig.append(v);
     } else {
@@ -80,7 +102,9 @@ export function media(box: HTMLElement, kind: string, data: string) {
         ) {
           address =
             u.origin +
-            u.pathname.replace(/\/(edit|pub|present|view).*$/, "") +
+            u.pathname
+              .replace(/\/(?:edit|pub|present|view|embed)\/?$/, "")
+              .replace(/\/$/, "") +
             "/embed" +
             u.search;
         } else if (
@@ -147,6 +171,27 @@ export function attach(
   area: HTMLTextAreaElement,
   update: () => void,
 ) {
+  tools.append(
+    button("시각 블록 편집", async () => {
+      const host = document.createElement("section");
+      modal(host);
+      try {
+        (await import("./modules/E/editor")).edit(host, area, update);
+      } catch {
+        host.textContent =
+          "편집기를 열지 못했습니다. 본문에서 직접 편집하세요.";
+      }
+    }),
+    button("PPTX 레이아웃 편집", async () => {
+      const host = document.createElement("section");
+      modal(host);
+      try {
+        (await import("./modules/E/pptx")).mountPptx(host);
+      } catch {
+        host.textContent = "PPTX 도구를 불러오지 못했습니다.";
+      }
+    }),
+  );
   function insert(kind: string, lines: string[]) {
     area.setRangeText(
       "\n```" + kind + "\n" + lines.join("\n") + "\n```\n",
@@ -201,36 +246,23 @@ export function attach(
     )
       return;
     const bucket = client.storage.from("wiki-media");
-    const types: Record<string, string> = {
-      "image/png": "png",
-      "image/jpeg": "jpg",
-      "image/webp": "webp",
-      "image/gif": "gif",
-      "video/webm": "webm",
-      "video/mp4": "mp4",
-      "audio/mpeg": "mp3",
-      "audio/ogg": "ogg",
-      "audio/wav": "wav",
-    };
+    const member = currentMember()!.id;
     upload.disabled = true;
     try {
-      for (const [path, f] of batch) {
-        const ext = types[f.type];
-        if (!ext || f.size > 10485760) {
-          status.value = "지원하지 않는 형식이거나 10MB를 넘습니다.";
-          return;
-        }
-        status.value = "업로드 중…";
-        const key = crypto.randomUUID() + "." + ext;
-        const { error } = await bucket.upload(key, f);
-        if (error) throw error;
-        area.value = area.value.replaceAll(
-          path,
-          bucket.getPublicUrl(key).data.publicUrl,
-        );
+      status.value = "업로드 중…";
+      const { writerAssets } = await import("./modules/AA/writer");
+      const assets = writerAssets({
+        member, current: () => currentMember()?.id ?? null,
+        bucket, storage: localStorage,
+        rpc: { rpc: async (name) => await client.rpc(name) },
+      });
+      const { replacements } = await assets.send(batch);
+      if (!area.isConnected || currentMember()?.id !== member) return;
+      for (const [path, url] of replacements) {
+        area.value = area.value.replaceAll(path, url);
         pending.delete(path);
-        update();
       }
+      update();
       status.value = "공개 주소를 본문에 넣었습니다.";
     } catch {
       status.value = "업로드 실패 · 형식, 계정과 일일 한도를 확인하세요.";
@@ -327,6 +359,13 @@ export function present(root: HTMLElement) {
   );
   root.classList.add("present");
   root.prepend(bar);
+  void import("./modules/E/print")
+    .then(({ mountPrint }) => {
+      if (bar.isConnected) mountPrint(bar, root);
+    })
+    .catch(() => {
+      if (bar.isConnected) bar.append("인쇄 도구 로드 실패");
+    });
   show();
   document.addEventListener("keydown", key);
   window.addEventListener("hashchange", close, { once: true });

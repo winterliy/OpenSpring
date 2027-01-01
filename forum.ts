@@ -1,6 +1,37 @@
+import { reports } from "./modules/X/reports";
 import { client, account, currentMember } from "./cloud";
 import { btn, toast } from "./blocks";
 import { esc } from "./wiki";
+let supportFlagMissing = false;
+type Reply = {
+  author: string;
+  created_at: string;
+  body: string;
+  support_staff?: boolean;
+};
+function official(row: Reply) {
+  return row.support_staff === true;
+}
+async function loadReplies(id: string, help: boolean) {
+  const read = (staff: boolean) =>
+    client
+      .from("wiki_posts")
+      .select(
+        staff
+          ? "author,created_at,body,support_staff"
+          : "author,created_at,body",
+      )
+      .eq("parent", id)
+      .order("created_at")
+      .overrideTypes<Reply[], { merge: false }>();
+  const extended = help && !supportFlagMissing;
+  const result = await read(extended);
+  if (extended && ["42703", "PGRST204"].includes(result.error?.code || "")) {
+    supportFlagMissing = true;
+    return read(false);
+  }
+  return result;
+}
 const names: Record<string, string> = {
   blog: "블로그",
   cafe: "카페",
@@ -23,7 +54,7 @@ type Post = {
   closed: boolean;
   category: string;
 };
-const stamp = (p: Post) =>
+const stamp = (p: Pick<Post, "author" | "created_at">) =>
   esc(p.author) + " · " + esc(new Date(p.created_at).toLocaleString("ko-KR"));
 export const forumTabs = (now: string) =>
   '<nav class="spaceTabs" aria-label="토론과 문의">' +
@@ -53,6 +84,7 @@ export function community(
   if (!room) box.innerHTML = forumTabs(mode === "thread" ? "talk" : mode);
   const pane = document.createElement("div");
   box.append(pane);
+  if (mode === "support" && currentMember()) reports(box, client);
   const fail = () =>
     (pane.textContent = "글을 불러올 수 없습니다. 잠시 후 다시 시도하세요.");
   function compose(parent?: Post) {
@@ -90,6 +122,7 @@ export function community(
         msg.value = "빈 항목을 입력하세요.";
         return;
       }
+      if (save.disabled) return;
       save.disabled = true;
       const { data, error } = await client
         .from("wiki_posts")
@@ -125,7 +158,7 @@ export function community(
     }
     const { data: topic, error } = await client
       .from("wiki_posts")
-      .select("*")
+      .select("id,category,space_id,closed,subject,body,author,created_at")
       .eq("id", id)
       .is("parent", null)
       .single();
@@ -133,11 +166,8 @@ export function community(
       fail();
       return;
     }
-    const { data: comments } = await client
-      .from("wiki_posts")
-      .select("*")
-      .eq("parent", id)
-      .order("created_at");
+    if (!pane.isConnected) return;
+    const { data: comments } = await loadReplies(id, topic.category === "help");
     if (!comments) {
       fail();
       return;
@@ -161,19 +191,69 @@ export function community(
           names[topic.category] +
           " 글 목록</a> · ",
       );
+    if (topic.category === "help") {
+      const status = document.createElement("p");
+      const staff = comments.filter(official).length;
+      const count = comments.filter(
+        (c) => !official(c) && c.author !== topic.author,
+      ).length;
+      status.textContent =
+        (topic.closed
+          ? "접수 종료"
+          : staff
+            ? "운영진 답변 " + staff + "건"
+            : count
+              ? "회원 답변 " + count + "건"
+              : "답변 대기") +
+        " · 공개 문의입니다. 회원 답변은 공식 안내와 다를 수 있습니다.";
+      const back = document.createElement("a");
+      back.href = "#support";
+      back.textContent = "공개 문의 목록";
+      pane.prepend(back);
+      pane.append(status);
+      const tabs = box.querySelector(".spaceTabs");
+      if (tabs) tabs.outerHTML = forumTabs("support");
+    }
     for (const p of [topic, ...comments]) {
       const row = document.createElement("div");
       row.className = "item";
       row.innerHTML =
-        "<small>" + stamp(p) + "</small><p>" + esc(p.body) + "</p>";
+        "<small>" +
+        (topic.category === "help"
+          ? p === topic
+            ? "문의 · "
+            : official(p)
+              ? "운영진 공식 답변 · "
+              : p.author === topic.author
+                ? "작성자 추가 설명 · "
+                : "회원 답변 · "
+          : "") +
+        stamp(p) +
+        "</small><p>" +
+        esc(p.body) +
+        "</p>";
       pane.append(row);
     }
-    if (!topic.closed) pane.append(compose(topic));
+    if (!topic.closed) {
+      const reply = compose(topic);
+      if (topic.category === "help")
+        reply.querySelector("h2")!.textContent = "공개 답변 작성";
+      pane.append(reply);
+    }
     if (currentMember()) {
       const check = await client.rpc("wiki_admin", {
         op: "overview",
         item: "",
       });
+      if (
+        !check.error &&
+        topic.category === "help" &&
+        !topic.closed &&
+        !supportFlagMissing
+      ) {
+        const heading = pane.querySelector("form h2");
+        if (heading) heading.textContent = "운영진 공식 답변 작성";
+      }
       if (!check.error)
         pane.append(
           btn(topic.closed ? "다시 열기" : "마감", async () => {

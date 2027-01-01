@@ -1,4 +1,4 @@
-import { changes, reconcile } from "./merge";
+import { publishRevision } from "./modules/B/publish";
 import { names as hubNames } from "./catalog";
 import { profile } from "./my";
 import { manage } from "./admin";
@@ -149,6 +149,8 @@ export async function mountAccount() {
     if (
       [
         "#admin",
+        "#notifications",
+        "#language",
         "#memo",
         ...Object.keys(hubNames).map((k) => "#" + k),
         "#calendar",
@@ -164,6 +166,8 @@ export async function mountAccount() {
         if (
           [
             "#admin",
+            "#notifications",
+            "#language",
             "#memo",
             ...Object.keys(hubNames).map((k) => "#" + k),
             "#calendar",
@@ -446,47 +450,26 @@ export function publishing(
             message.value = "기준 버전을 찾지 못했습니다. 원문을 비교하세요.";
             return;
           }
-          for (let attempt = 0; attempt < 3; attempt++) {
-            const { data: latest } = await client
-              .from("wiki_current")
-              .select("revision,source")
-              .eq("title", name)
-              .single();
-            if (!latest) {
-              message.value = "최신 문서를 읽지 못했습니다.";
+          try {
+            const result = await publishRevision(
+              client, name, { revision: original, source: origin }, source, summary,
+              (next) => {
+                if (!d.open || !area.isConnected || area.value !== source) return false;
+                const parsed = parse(next);
+                return parsed.title === name && !!parsed.body.trim();
+              },
+            );
+            if (result !== "saved") {
+              message.value = {
+                cancelled: "저장을 중단했습니다. 초안의 제목과 본문을 확인하세요.",
+                unchanged: "최신 버전에 이미 반영된 변경입니다.",
+                stale: "다른 편집이 먼저 저장됐습니다. 초안은 유지됩니다.",
+              }[result];
               return;
             }
-            const merged = await reconcile(origin, source, latest.source);
-            if (merged === null) {
-              message.value = "병합을 취소했습니다. 초안은 유지됩니다.";
-              return;
-            }
-            if (!d.open || area.value !== source || !area.isConnected) return;
-            if (merged === latest.source) {
-              message.value = "최신 버전에 이미 반영된 변경입니다.";
-              return;
-            }
-            if (parse(merged).title !== name || !parse(merged).body.trim()) {
-              message.value = "병합 후 제목과 본문을 확인하세요.";
-              return;
-            }
-            const result = await client
-              .rpc("publish_changes", {
-                document_name: name,
-                expected: latest.revision,
-                edits: changes(latest.source, merged),
-                description: summary,
-              })
-              .abortSignal(AbortSignal.timeout(12000));
-            error = result.error;
-            if (
-              !error ||
-              !(
-                error.code === "23505" ||
-                error.message.includes("STALE_REVISION")
-              )
-            )
-              break;
+          } catch (cause) {
+            if (!cause || typeof cause !== "object" || !("code" in cause)) throw cause;
+            error = { code: cause.code, message: "message" in cause ? String(cause.message) : "" };
           }
         } else {
           ({ error } = await client

@@ -1,3 +1,5 @@
+import { parseInclude } from "./modules/A/arguments";
+import { sectionBody } from "./modules/A/sections";
 import { addon } from "./addons";
 import { media, enhance } from "./media";
 import { Marked } from "marked";
@@ -88,64 +90,63 @@ export async function render(
     return documents.get(title);
   }
   let budget = 32;
+  const blocks: string[] = [];
+  // Mask fenced code before expanding includes or substituting parameters.
+  function protect(text: string) {
+    return text.replace(
+      /^ {0,3}((`|~)\2{2,})[^\n]*\n[\s\S]*?^ {0,3}\1\2*[ \t]*\r?$|^\{\{\{#!syntax ([a-z0-9_+-]+)\r?\n([\s\S]*?)^\}\}\}\r?$/gim,
+      (raw, _, marker, lang, content) =>
+        "\n\nOSBLOCK" +
+        (blocks.push(lang ? "```" + lang + "\n" + content + "```" : raw) - 1) +
+        "END\n\n",
+    );
+  }
+  let remaining = 1_000_000;
   function expand(s: string, stack: string[] = []): string {
     return s.replace(
-      /^```[^\n]*\n[\s\S]*?^```|^\[include\((.+?)\)\]$|^!\[\[([^\]#|\n]+)(?:#([^\]|\n]+))?\]\]$/gm,
-      (full, t, embedded, section) => {
-        if (embedded) t = embedded;
-        if (!t) return full;
-        const [name, ...params] = t.split(",").map((x: string) => x.trim());
-        if (budget <= 0 || stack.includes(name))
+      /^\[include\((.+?)\)\][ \t]*\r?$|^!\[\[([^\]#|\n]+)(?:#([^\]|\n]+))?\]\][ \t]*\r?$/gim,
+      (_, t, embedded, section) => {
+        const { name, args } = embedded
+          ? { name: embedded.trim(), args: new Map<string, string>() }
+          : parseInclude(t);
+        if (!name || budget <= 0 || stack.includes(name))
           return "⚠ 포함 오류 " + esc(name);
         const p = resolve(name);
         if (!p) return "⚠ 포함 오류 " + esc(name);
         budget--;
-        const args = new Map<string, string>(
-          params.map((x: string) => [
-            x.split("=")[0],
-            x.slice(x.indexOf("=") + 1),
-          ]),
+        const body = p.body || "";
+        const selected = section ? sectionBody(body, section) : body;
+        if (selected === undefined) return "⚠ 문단 없음 " + esc(section);
+        remaining -= selected.length;
+        if (remaining < 0) return "⚠ 포함 크기 초과";
+        const value = protect(selected).replace(
+          /`[^`\n]*`|@([^@=\n]+)(?:=([^@\n]*))?@/g,
+          (full, k, d, offset, text) => {
+            if (!k) return full;
+            if (!args.has(k.trim()) && d === undefined && /[.\s]/.test(k))
+              return full;
+            let arg = args.get(k.trim()) ?? d ?? "";
+            if (
+              arg.includes(",") &&
+              text
+                .slice(text.lastIndexOf("\n", offset) + 1, offset)
+                .toLowerCase()
+                .startsWith("[include(")
+            ) {
+              arg = arg.replaceAll("\\", "\\\\").replaceAll(",", "\\,");
+            }
+            remaining -= Math.max(0, arg.length - full.length);
+            return remaining < 0 ? "" : arg;
+          },
         );
-        let body = p?.body || "";
-        if (section) {
-          const headings = Array.from(
-            (body as string).matchAll(
-              /^\x60{3}[^\n]*\n[\s\S]*?^\x60{3}|^(#{1,6}|={1,6})#?[ \t]+(.+)$/gm,
-            ),
-          ).filter((m) => m[1]);
-          const index = headings.findIndex(
-            (m) => m[2].replace(/\s+#?=+$/, "").trim() === section,
-          );
-          if (index < 0) return "⚠ 문단 없음 " + esc(section);
-          const start = headings[index];
-          body = body.slice(
-            start.index,
-            headings
-              .slice(index + 1)
-              .find((m) => m[1].length <= start[1].length)?.index,
-          );
-        }
-        return expand(
-          String(body).replace(
-            /@([^@=\n]+)(?:=([^@\n]*))?@/g,
-            (_: string, k: string, d: string) => args.get(k) ?? d ?? "",
-          ),
-          [...stack, name],
-        );
+        return remaining < 0
+          ? "⚠ 포함 크기 초과"
+          : expand(value, [...stack, name]);
       },
     );
   }
-  const blocks: string[] = [];
   let folding = 0;
-  const s = expand(source)
-    .replace(
-      /^\{\{\{#!syntax ([a-z0-9_+-]+)\n([\s\S]*?)^\}\}\}$/gim,
-      (_, lang, content) => "```" + lang + "\n" + content + "```",
-    )
-    .replace(
-      /^```[^\n]*\n[\s\S]*?^```/gm,
-      (b) => "\n\nOSBLOCK" + (blocks.push(b) - 1) + "END\n\n",
-    )
+  const s = expand(protect(source))
     .replace(/`[^`\n]+`/g, (b) => "OSBLOCK" + (blocks.push(b) - 1) + "END")
     .replace(/^##(?![# ]).*$/gm, "")
     .replace(

@@ -12,6 +12,8 @@ import {
 import { btn, modal, toast } from "./blocks";
 import { esc, url } from "./wiki";
 import "./admin.css";
+import { operations } from "./modules/X/operations";
+import { reports } from "./modules/X/reports";
 
 type State = {
   policy: { notice: string; paused: boolean };
@@ -33,14 +35,29 @@ type Op =
   | "unlock"
   | "block"
   | "unblock";
-type View = "home" | "notice" | "docs" | "people" | "log";
+type View =
+  | "home"
+  | "notice"
+  | "docs"
+  | "people"
+  | "log"
+  | "reports"
+  | "groups"
+  | "damage";
 
 const actions: Record<string, string> = {
+  group_save: "그룹 저장",
+  group_delete: "그룹 삭제",
+  report_claim: "신고 담당 배정",
+  report_release: "신고 담당 해제",
+  damage_restore: "훼손 복구",
   close: "게시글 마감",
   reopen: "게시글 다시 열기",
   notice: "공지 변경",
   pause: "편집 중지",
   resume: "편집 재개",
+  report_resolved: "신고 처리",
+  report_final: "이의신청 처리",
   lock: "문서 보호",
   unlock: "보호 해제",
   block: "편집 차단",
@@ -59,6 +76,9 @@ const views: [View, string, typeof History][] = [
   ["notice", "사이트 공지", Megaphone],
   ["docs", "문서 보호", FileLock],
   ["people", "회원 편집", Users],
+  ["groups", "그룹 권한", Users],
+  ["damage", "훼손 점검", History],
+  ["reports", "신고 처리", ShieldCheck],
   ["log", "관리 이력", History],
 ];
 const icon = (i: typeof History) => createElement(i).outerHTML;
@@ -225,6 +245,7 @@ export function manage(
     const nav = box.querySelector("nav")!;
     for (const [key, name, i] of views) {
       const b = btn("", () => {
+        if (view === key) return;
         view = key;
         paint();
       });
@@ -256,9 +277,12 @@ export function manage(
           await documents(titles);
         }),
       );
-    head.append(reload);
+    if (!["reports", "groups", "damage"].includes(view)) head.append(reload);
     panel.append(head);
-    if (view === "home") home(panel, state);
+    if (view === "groups" || view === "damage")
+      operations(panel, client, view === "groups");
+    else if (view === "reports") reports(panel, client, true);
+    else if (view === "home") home(panel, state);
     else if (view === "notice") notice(panel, state);
     else if (view === "docs") docs(panel, state);
     else if (view === "people") people(panel, state);

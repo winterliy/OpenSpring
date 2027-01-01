@@ -1,12 +1,22 @@
 import { gunzipSync } from "node:zlib";
-import { mkdir, readFile, writeFile, stat, rename } from "node:fs/promises";
+import { mkdir, readFile, stat, rename } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
-import { createHash } from "node:crypto";
+import { readPages } from "../modules/H/input.mjs";
+import {
+  publish,
+  restorePrevious,
+  writeGroup,
+} from "../modules/H/snapshot.mjs";
 
 const out = "public/web",
   cache = ".index-cache/";
 await mkdir(out, { recursive: true });
 await mkdir(cache, { recursive: true });
+if (process.argv.includes("--restore-previous")) {
+  await restorePrevious(out, cache);
+  console.log("Restored verified previous search index");
+  process.exit(0);
+}
 const sources = [
   [
     "ko.gz",
@@ -75,25 +85,8 @@ async function emit(name, items) {
     const key = normalize(title);
     if (key) rows.push(key + "\t" + value);
   }
-  rows.sort();
-  const blocks = [];
-  for (let offset = 0; offset < rows.length; offset += 4096) {
-    const batch = rows.slice(offset, offset + 4096);
-    const content = batch.join("\n");
-    const path =
-      name +
-      "-" +
-      createHash("sha256").update(content).digest("hex").slice(0, 16) +
-      ".txt";
-    await writeFile(out + "/" + path, content);
-    blocks.push([
-      batch[0].split("\t", 1)[0],
-      batch.at(-1).split("\t", 1)[0],
-      path,
-    ]);
-  }
+  manifest[name] = await writeGroup(out, name, rows);
   console.log(name, rows.length);
-  manifest[name] = { count: rows.length, blocks };
 }
 async function wiki() {
   const titles = gunzipSync(await get(sources[0]), {
@@ -137,4 +130,6 @@ for (const entry of sources.slice(2)) {
   }
 }
 await emit("mdn", docs);
-await writeFile(out + "/catalog.json", JSON.stringify(manifest));
+const pages = await readPages();
+const counts = await publish(out, manifest, pages, cache);
+console.table(counts);

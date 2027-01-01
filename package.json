@@ -6,7 +6,7 @@
     "test": "node test.mjs",
     "dev": "vite",
     "predev": "node scripts/index-web.mjs",
-    "build": "node scripts/index-web.mjs && vite build --base=./"
+    "build": "node scripts/index-web.mjs && vite build --base=./ && node modules/Y/build.mjs"
   },
   "keywords": [],
   "author": "",

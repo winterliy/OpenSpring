@@ -10,7 +10,7 @@ import assert from "node:assert/strict";
 const server = await preview({
   preview: { host: "127.0.0.1", port: 4199, strictPort: true },
 });
-const browser = await chromium.launch({ channel: "chrome" });
+const browser = await chromium.launch({ headless: true });
 try {
   const page = await browser.newPage();
   // Core flows must also work on a static host without repository access.
@@ -28,6 +28,9 @@ try {
   });
   page.setDefaultTimeout(15000);
   page.on("pageerror", console.error);
+  await page.route("**/rpc/hot_topics", (r) =>
+    r.fulfill({ json: [{ topic: "문법" }, { topic: "OpenSpring" }] }),
+  );
   await page.goto(process.env.TEST_URL ?? "http://127.0.0.1:4199/");
   await page.waitForSelector("body[data-post-count]");
   assert.ok(
@@ -199,9 +202,6 @@ try {
   const openHash = async (h) => {
     await page.evaluate((h) => (location.hash = h), h);
   };
-  await page.route("**/rpc/hot_topics", (r) =>
-    r.fulfill({ json: [{ topic: "문법" }, { topic: "OpenSpring" }] }),
-  );
   await openHash("");
   await page.waitForSelector("#weather + .trendBox .trendNow a");
   await page.getByRole("button", { name: "인기 검색어 펼치기" }).click();

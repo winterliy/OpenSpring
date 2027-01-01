@@ -1,3 +1,4 @@
+import { securityPanel } from "./modules/AC/protection";
 import { keepName } from "./catalog";
 import {
   Bookmark,
@@ -95,52 +96,150 @@ export async function accountPage(main: HTMLElement) {
       ["writer", "작성 중인 초안", PenLine, String(drafts)],
     ]);
 
-  client.rpc("wiki_admin", { op: "overview", item: "" }).then(({ error }) => {
-    if (!error)
-      tools.insertAdjacentHTML("beforeend", '<a href="#admin">사이트 관리</a>');
-  });
-  client
-    .from("personal_items")
-    .select("kind")
-    .limit(1000)
-    .then(({ data }) => {
-      for (const kind of data ? ["memo", "calendar", "keep"] : [])
-        page.querySelector(`[data-count="${kind}"]`)!.textContent = String(
-          data!.filter((x) => x.kind === kind).length,
-        );
-    });
+  // Admin authorization stays in the admin route and server RPC. Do not
+  // download editor lists and audit records just to display a navigation link.
+  tools.insertAdjacentHTML(
+    "beforeend",
+    '<a href="#admin">사이트 관리 · 관리자 전용</a>',
+  );
+  securityPanel(page, user, client, toast);
+
+  const active = () => page.isConnected && currentMember()?.id === user.id;
   const list = page.querySelector(".myRooms")!,
     pen = page.querySelector("[data-alias]")!;
-  const [rooms, alias, subs] = await Promise.all([
-    client
-      .from("community_spaces")
-      .select("*")
-      .order("created_at", { ascending: false }),
-    client.rpc("member_alias"),
-    client.from("space_members").select("space_id"),
-  ]);
-  pen.textContent = alias.error
-    ? "불러오지 못했습니다."
-    : alias.data || "첫 글이나 문서를 올리면 자동으로 정해집니다.";
-  if (alias.data) {
-    const link = document.createElement("a");
-    link.href = "#member/" + encodeURIComponent(alias.data);
-    link.textContent = " · 기여 내역";
-    pen.after(link);
+  const counts = { memo: 0, calendar: 0, keep: 0 };
+  async function totals() {
+    const result = { ...counts };
+    for (let start = 0; ;) {
+      const { data, error, count } = await client
+        .from("personal_items")
+        .select("kind", { count: "exact" })
+        .order("id")
+        .range(start, start + 999);
+      if (!active()) return;
+      if (error || !data) throw Error();
+      for (const row of data) {
+        if (
+          row.kind === "memo" ||
+          row.kind === "calendar" ||
+          row.kind === "keep"
+        )
+          result[row.kind as keyof typeof result]++;
+      }
+      start += data.length;
+      if (count != null ? start >= count : data.length < 1000) break;
+      if (!data.length) throw Error();
+    }
+    for (const [kind, total] of Object.entries(result))
+      page.querySelector(`[data-count="${kind}"]`)!.textContent = String(total);
   }
-  if (rooms.error || alias.error || subs.error) {
-    list.innerHTML = '<p class="spaceEmpty">목록을 불러오지 못했습니다.</p>';
-    list.append(btn("다시 시도", () => void accountPage(main)));
-    return;
+  async function showTotals() {
+    try {
+      await totals();
+    } catch {
+      if (!active()) return;
+      shelf.append(
+        btn("보관함 수 다시 조회", () => {
+          shelf.lastElementChild?.remove();
+          void showTotals();
+        }),
+      );
+    }
   }
-  const joined = new Set(subs.data.map((s) => s.space_id));
-  list.innerHTML =
-    (rooms.data as Room[])
-      .filter((r) => r.creator === alias.data || joined.has(r.id))
-      .map(
-        (r) =>
-          `<a class="roomRow" href="#${r.kind}/${r.id}">${avatar(r.title, r.kind)}<span><strong>${esc(r.title)}</strong><small>${r.kind === "blog" ? "블로그" : "카페"}</small></span><mark>${r.creator === alias.data ? "운영 중" : r.kind === "blog" ? "구독 중" : "가입 중"}</mark></a>`,
-      )
-      .join("") ||
-    '<p class="spaceEmpty">아직 참여한 공간이 없습니다. <a href="#cafe">카페 찾기</a> <a href="#blog">블로그 찾기</a></p>';
+  void showTotals();
+
+  // Retain successful inputs only for this render, including during a retry.
+  let alias: string | null | undefined;
+  let subscriptions: string[] | undefined;
+  async function loadAlias() {
+    if (alias !== undefined) return;
+    const { data, error } = await client.rpc("member_alias");
+    if (error) throw Error();
+    alias = data || null;
+    if (!active()) return;
+    pen.textContent = alias || "첫 글이나 문서를 올리면 자동으로 정해집니다.";
+    if (alias) {
+      const link = document.createElement("a");
+      link.href = "#member/" + encodeURIComponent(alias);
+      link.textContent = " · 기여 내역";
+      pen.after(link);
+    }
+  }
+  async function loadSubscriptions() {
+    if (subscriptions) return;
+    const ids: string[] = [];
+    for (;;) {
+      const { data, error, count } = await client
+        .from("space_members")
+        .select("space_id", { count: "exact" })
+        .order("space_id")
+        .range(ids.length, ids.length + 999);
+      if (!active()) return;
+      if (error || !data) throw Error();
+      ids.push(...data.map((s) => s.space_id));
+      if (count != null ? ids.length >= count : data.length < 1000) break;
+      if (!data.length) throw Error();
+    }
+    subscriptions = ids;
+  }
+  async function showRooms() {
+    if (!active()) return;
+    list.innerHTML = '<p class="spaceEmpty">불러오는 중…</p>';
+    try {
+      const results = await Promise.allSettled([
+        loadAlias(),
+        loadSubscriptions(),
+      ]);
+      if (!active()) return;
+      if (results.some((x) => x.status === "rejected") || !subscriptions)
+        throw Error();
+      const joined = new Set(subscriptions);
+      const rooms: Pick<
+        Room,
+        "id" | "kind" | "creator" | "title" | "created_at"
+      >[] = [];
+      // Keep URLs bounded. Only identifiers from the database enter the filter.
+      for (
+        let offset = 0;
+        offset < subscriptions.length || (offset === 0 && alias);
+        offset += 40
+      ) {
+        const ids = subscriptions.slice(offset, offset + 40);
+        const owner = offset === 0 && alias;
+        if (ids.some((id) => !/^[a-z0-9-]+$/i.test(id))) throw Error();
+        const query = client
+          .from("community_spaces")
+          .select("id,kind,creator,title,created_at");
+        if (owner && ids.length) {
+          const literal = JSON.stringify(owner);
+          query.or(`creator.eq.${literal},id.in.(${ids.join(",")})`);
+        } else if (owner) query.eq("creator", owner);
+        else query.in("id", ids);
+        const { data, error } = await query.order("created_at", {
+          ascending: false,
+        });
+        if (!active()) return;
+        if (error || !data) throw Error();
+        rooms.push(...data);
+      }
+      list.innerHTML =
+        [...new Map(rooms.map((r) => [r.id, r])).values()]
+          .filter((r) => r.creator === alias || joined.has(r.id))
+          .sort((a, b) =>
+            (b.created_at || "").localeCompare(a.created_at || ""),
+          )
+          .map(
+            (r) =>
+              `<a class="roomRow" href="#${r.kind}/${r.id}">${avatar(r.title, r.kind)}<span><strong>${esc(r.title)}</strong><small>${r.kind === "blog" ? "블로그" : "카페"}</small></span><mark>${r.creator === alias ? "운영 중" : r.kind === "blog" ? "구독 중" : "가입 중"}</mark></a>`,
+          )
+          .join("") ||
+        '<p class="spaceEmpty">아직 참여한 공간이 없습니다. <a href="#cafe">카페 찾기</a> <a href="#blog">블로그 찾기</a></p>';
+    } catch {
+      if (!active()) return;
+      if (alias === undefined) pen.textContent = "불러오지 못했습니다.";
+      list.innerHTML = '<p class="spaceEmpty">목록을 불러오지 못했습니다.</p>';
+      list.append(btn("다시 시도", () => void showRooms()));
+    }
+  }
+  await showRooms();
 }

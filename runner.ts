@@ -1,5 +1,17 @@
 import { btn, toast, modal } from "./blocks";
 import "./runner.css";
+import {
+  blank,
+  group,
+  combine,
+  local,
+  runtime,
+  validate,
+  equalOutput,
+  type Case,
+  type Piece,
+} from "./modules/F/suite";
+import { settings } from "./modules/F/settings";
 
 type Result = {
   error?: string;
@@ -49,7 +61,8 @@ export function codePicker(area: HTMLTextAreaElement, update: () => void) {
   );
   d.append(
     btn("본문에 삽입", () => {
-      const value = d.querySelector("textarea")!.value;
+      const areaCode = d.querySelector("textarea")!;
+      const value = (areaCode.dataset.prelude || "") + areaCode.value;
       if (!value.trim() || value.length > 50000 || /^\s*\x60{3}/m.test(value)) {
         toast("코드 길이와 코드 펜스를 확인하세요.");
         return;
@@ -102,33 +115,64 @@ export function codebox(
   editor.spellcheck = false;
   result.className = "execution";
   result.setAttribute("aria-live", "polite");
-  let stdin = "",
-    args = "",
-    expected = "",
-    active = language;
-  const tests = btn("입출력 설정", () => {
-    const d = modal("실행 입력과 채점", "side");
-    const fields = [
-      "표준 입력 (JS는 stdin 또는 readline())",
-      "JS·TypeScript 인자 · 한 줄에 하나 (argv)",
-      "예상 출력 · 비워 두면 채점 안 함",
-    ].map((text, i) => {
-      const label = document.createElement("label"),
-        input = document.createElement("textarea");
-      input.rows = 4;
-      input.maxLength = 8000;
-      input.value = [stdin, args, expected][i];
-      label.append(text, input);
-      d.append(label);
-      return input;
-    });
-    d.append(
-      btn("설정 적용", () => {
-        [stdin, args, expected] = fields.map((f) => f.value);
-        d.close();
-      }),
-    );
+  let active = language,
+    cases = [blank()],
+    files: Piece[] = [];
+  const preferences = new Map<string, { cases: Case[]; files: Piece[] }>();
+  const project = () => ({
+    language: active,
+    runtime: runtime(active),
+    source: editor.value,
+    cases,
+    files,
   });
+  const describe = () => {
+    tests.textContent =
+      cases.length === 1 && !files.length
+        ? "입출력 설정"
+        : "테스트 " + cases.length + "개 · 보조 파일 " + files.length + "개";
+    editor.dataset.prelude = files.length ? combine(files, "") : "";
+  };
+  const tests = btn("입출력 설정", () => {
+    if (current) return;
+    settings(project(), (next, extra) => {
+      cases = next;
+      files = extra;
+      describe();
+      result.replaceChildren();
+    });
+  });
+  const load = document.createElement("input");
+  load.type = "file";
+  load.accept = ".json";
+  load.hidden = true;
+  const restore = btn("실행 기록 열기", () => load.click());
+  load.onchange = async () => {
+    const f = load.files?.[0];
+    if (!f) return;
+    try {
+      if (f.size > 4000000) throw Error("파일 크기 제한 초과");
+      const data = validate(JSON.parse(await f.text()));
+      if (current || !box.isConnected || (rows && data.language !== "run-sql"))
+        return;
+      if (
+        !confirm(
+          "실행 기록을 불러와 편집기 내용을 바꿀까요? 실행 전에 출처와 코드를 확인하세요.",
+        )
+      )
+        return;
+      title.value = data.language;
+      change();
+      editor.value = data.source;
+      cases = data.cases;
+      files = data.files;
+      describe();
+    } catch (e) {
+      toast(String(e));
+    } finally {
+      load.value = "";
+    }
+  };
   const exportResult = btn("실행 기록 저장", () => {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(
@@ -136,11 +180,7 @@ export function codebox(
         [
           JSON.stringify(
             {
-              language: active,
-              source: editor.value,
-              stdin,
-              args,
-              expected,
+              ...project(),
               result: result.innerText,
             },
             null,
@@ -156,7 +196,15 @@ export function codebox(
   });
   function change() {
     finish();
-    if (active !== title.value) drafts.set(active, editor.value);
+    if (active !== title.value) {
+      drafts.set(active, editor.value);
+      preferences.set(active, { cases, files });
+      ({ cases, files } = preferences.get(title.value) ?? {
+        cases: [blank()],
+        files: [],
+      });
+    }
+    describe();
     active = title.value;
     sql = active === "run-sql";
     const canRun =
@@ -166,7 +214,8 @@ export function codebox(
       sql ||
       active === "run-js";
     run.hidden = !canRun;
-    tests.hidden = !canRun || sql;
+    tests.hidden = !canRun;
+    restore.hidden = !local(active);
     editor.value = drafts.get(active) ?? seed(active);
     editor.rows = Math.max(
       4,
@@ -205,6 +254,8 @@ export function codebox(
     current?.terminate();
     current = undefined;
     clearTimeout(timer);
+    editor.readOnly = false;
+    tests.disabled = restore.disabled = exportResult.disabled = false;
     run.textContent = "▶ 실행";
   };
   const cancel = () => {
@@ -218,7 +269,9 @@ export function codebox(
       return;
     }
     result.replaceChildren();
-    if (editor.value.length > 50000) {
+    const source = combine(files, editor.value),
+      jobs = group(cases);
+    if (source.length > 50000) {
       result.textContent = "코드가 너무 깁니다.";
       return;
     }
@@ -226,7 +279,9 @@ export function codebox(
       if (
         remote.has(active) &&
         !confirm(
-          "현재 코드와 표준 입력을 wandbox.org에 전송하여 실행할까요? 개인 정보와 키가 포함된 코드는 전송하지 마세요.",
+          "현재 코드와 표준 입력을 wandbox.org에 " +
+            jobs.length +
+            "회 전송하여 실행할까요? 개인 정보와 키가 포함된 코드는 전송하지 마세요.",
         )
       )
         return;
@@ -244,32 +299,62 @@ export function codebox(
       current = worker;
       run.textContent = "■ 중지";
       result.textContent = "실행 중…";
-      timer = window.setTimeout(
-        () => {
-          finish();
-          result.textContent = "실행 시간 초과";
-        },
-        remote.has(active) ? 25000 : 8000,
-      );
+      editor.readOnly = true;
+      tests.disabled = restore.disabled = exportResult.disabled = true;
+      let job = 0;
+      const slots = cases.map(() => document.createElement("div"));
+      result.replaceChildren(...slots);
+      const next = () => {
+        const first = jobs[job][0];
+        const { stdin, args } = cases[first];
+        slots[first].textContent = "실행 중…";
+        timer = window.setTimeout(
+          () => {
+            if (current !== worker) return;
+            finish();
+            slots[first].textContent =
+              "실행 시간 초과 · 남은 테스트를 중지했습니다.";
+          },
+          remote.has(active) ? 25000 : 8000,
+        );
+        worker.postMessage({
+          language: active,
+          stdin,
+          args: args ? args.split("\n") : [],
+          compiler: remote.get(active),
+          source: !job || remote.has(active) ? source : undefined,
+          rows: !job ? rows?.() : undefined,
+          compare:
+            sql && jobs[job].some((i) => cases[i].compare || cases[i].expected),
+        });
+      };
       worker.onerror = (e) => {
+        if (current !== worker) return;
         finish();
-        result.textContent = e.message || "실행 모듈을 불러올 수 없습니다.";
+        slots[jobs[job][0]].textContent =
+          e.message || "실행 모듈을 불러올 수 없습니다.";
       };
       worker.onmessage = ({ data }: MessageEvent<Result>) => {
         if (current !== worker) return;
-        finish();
-        result.replaceChildren();
-        const pre = document.createElement("pre");
-        pre.textContent = data.error || data.text || "";
-        pre.classList.toggle("failed", !!data.error);
-        result.append(pre);
-        if (expected && !sql) {
-          const grade = document.createElement("strong");
-          grade.textContent =
-            !data.error && data.text?.trimEnd() === expected.trimEnd()
+        clearTimeout(timer);
+        for (const i of jobs[job]) {
+          const slot = slots[i],
+            c = cases[i];
+          slot.replaceChildren();
+          if (cases.length > 1) slot.append("테스트 " + (i + 1));
+          const pre = document.createElement("pre");
+          pre.textContent = data.error || data.text || "실행 완료 · 출력 없음";
+          pre.classList.toggle("failed", !!data.error);
+          slot.append(pre);
+          if (c.expected || c.compare) {
+            const grade = document.createElement("strong");
+            const ok = !data.error && equalOutput(data.text ?? "", c.expected);
+            grade.textContent = ok
               ? "통과"
-              : "불일치 · 예상 출력 " + expected;
-          result.append(grade);
+              : "불일치 · 예상 출력 " + (c.expected || "(빈 출력)");
+            grade.classList.toggle("failed", !ok);
+            slot.append(grade);
+          }
         }
         for (const { columns, values } of data.tables || []) {
           const table = document.createElement("table"),
@@ -284,22 +369,18 @@ export function codebox(
             const row = body.insertRow();
             for (const value of valuesRow) row.insertCell().textContent = value;
           }
-          result.append(table, values.length + "행");
+          slots[jobs[job][0]].append(table, values.length + "행");
         }
+        if (++job === jobs.length || !box.isConnected) finish();
+        else next();
       };
-      worker.postMessage({
-        language: active,
-        stdin,
-        args: args ? args.split("\n") : [],
-        compiler: remote.get(active),
-        source: editor.value,
-        rows: rows?.(),
-      });
+      next();
     } catch (e) {
       finish();
       result.textContent = String(e);
     }
   });
+  editor.oninput = () => result.replaceChildren();
   editor.onkeydown = (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
       e.preventDefault();
@@ -311,9 +392,11 @@ export function codebox(
     highlight,
     tests,
     exportResult,
+    restore,
+    load,
     btn("복사", async () => {
       try {
-        await navigator.clipboard.writeText(editor.value);
+        await navigator.clipboard.writeText(combine(files, editor.value));
         toast("코드를 복사했습니다");
       } catch {
         editor.select();
@@ -322,6 +405,9 @@ export function codebox(
     btn("초기화", () => {
       finish();
       editor.value = seed(active);
+      cases = [blank()];
+      files = [];
+      describe();
       result.replaceChildren();
     }),
     run,

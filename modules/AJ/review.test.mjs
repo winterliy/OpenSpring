@@ -42,8 +42,14 @@ test("published, personal and outbound routes stay distinct", () => {
   const outbound = Object.keys(destinations);
   const combined = [...personal, ...publishingKinds, ...outbound];
   assert.equal(new Set(combined).size, combined.length);
-  assert.deepEqual(personal.sort(), kindsAfter("add constraint personal_items_kind_check"));
-  assert.deepEqual([...publishingKinds].sort(), kindsAfter("create table public.portal_entries"));
+  assert.deepEqual(
+    personal.sort(),
+    kindsAfter("add constraint personal_items_kind_check"),
+  );
+  assert.deepEqual(
+    [...publishingKinds].sort(),
+    kindsAfter("create table public.portal_entries"),
+  );
   for (const route of outbound) {
     assert.ok(Object.hasOwn(names, route));
     const target = new URL(destinations[route]);
@@ -53,8 +59,15 @@ test("published, personal and outbound routes stay distinct", () => {
 });
 
 test("personal records require ownership on both read and write in the migration", () => {
-  assert.ok(member.includes("alter table public.personal_items enable row level security;"));
-  assert.match(member, /create policy own_items on public\.personal_items for all to authenticated using\(owner=\(select auth\.uid\(\)\)\) with check\(owner=\(select auth\.uid\(\)\)\)/);
+  assert.ok(
+    member.includes(
+      "alter table public.personal_items enable row level security;",
+    ),
+  );
+  assert.match(
+    member,
+    /create policy own_items on public\.personal_items for all to authenticated using\(owner=\(select auth\.uid\(\)\)\) with check\(owner=\(select auth\.uid\(\)\)\)/,
+  );
 });
 
 test("mail, notes and chat belong to participant-only letter channels", () => {
@@ -65,7 +78,15 @@ test("mail, notes and chat belong to participant-only letter channels", () => {
     assert.ok(channels[1].includes("'" + id + "'"));
     assert.ok(!publishingKinds.includes(id));
   }
-  assert.ok(hub.includes("alter table public.portal_letters enable row level security;"));
+  assert.ok(
+    hub.includes(
+      "alter table public.portal_letters enable row level security;",
+    ),
+  );
   assert.ok(hub.includes("for select using(channel='comment');"));
-  assert.ok(hub.includes("for select to authenticated using((select public.member_alias()) in (sender,recipient));"));
+  assert.ok(
+    hub.includes(
+      "for select to authenticated using((select public.member_alias()) in (sender,recipient));",
+    ),
+  );
 });

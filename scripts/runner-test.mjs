@@ -1,5 +1,10 @@
+import { measure } from "../modules/Z/report.mjs";
 import assert from "node:assert/strict";
 export async function runnerTest(page) {
+  return measure(page, "runner", (reload) => checkRunner(page, reload));
+}
+
+async function checkRunner(page, reload) {
   const go = async (h) => page.evaluate((hash) => (location.hash = hash), h);
   await go("w/실행 코드박스");
   const js = page.locator("article .codebox").first(),
@@ -8,8 +13,8 @@ export async function runnerTest(page) {
     root.getByRole("button", { name, exact: true }).click();
   const run = async (root) => {
     await action(root, "▶ 실행");
-    await root.locator(".execution pre").waitFor();
-    return root.locator(".execution").innerText();
+    // SQL rows live beside pre. The worker watchdog can also return plain text.
+    return root.locator('.execution:has(pre), .execution:text-is("실행 시간 초과")').innerText();
   };
   await page.waitForSelector("article .dbBody");
   assert.match(await run(js), /6500/);
@@ -37,7 +42,7 @@ export async function runnerTest(page) {
   await page.locator(".dbEdit input").nth(1).fill("검토 중");
   await page.locator(".dbEdit input").nth(2).fill("2027-01-12");
   await action(page.locator("dialog[open]"), "행 저장");
-  await page.reload();
+  await reload();
   await db.getByText("새 작업", { exact: true }).waitFor();
   await db.locator("summary").click();
   assert.match(await run(db.locator(".codebox")), /검토 중/);

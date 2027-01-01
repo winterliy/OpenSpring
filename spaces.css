@@ -429,3 +429,54 @@
     flex: 1 0 100%;
   }
 }
+
+.spacePage[data-skin="forest"] {
+  --roomAccent: #168153;
+}
+.spacePage[data-skin="ocean"] {
+  --roomAccent: #2473d4;
+}
+.spacePage[data-skin="plum"] {
+  --roomAccent: #a04991;
+}
+.spacePage[data-skin]:not([data-skin="plain"]) .roomHead {
+  border-top: 4px solid var(--roomAccent);
+  padding: 20px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--roomAccent) 9%, var(--paper));
+}
+.spaceManager {
+  margin-top: 16px;
+  padding: 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+}
+.spaceManager summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.spaceActions,
+.spaceRoster > div {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 10px 0;
+}
+.spaceRoster > div {
+  border-top: 1px solid var(--line-strong);
+}
+.spaceRoster span {
+  flex: 1 0 40%;
+  overflow-wrap: anywhere;
+}
+.spaceManager output {
+  display: block;
+  margin: 12px 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.spaceManager[aria-busy] button {
+  opacity: 0.65;
+  cursor: wait;
+}

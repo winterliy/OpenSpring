@@ -1,7 +1,12 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { createElement, Eye, EyeOff, X } from "lucide";
 import { modal } from "./blocks";
 import "./login.css";
+
+// Same publishable project configuration as cloud.ts. No persistent session
+// or auth-state broadcasts until the password and enrolled TOTP both pass.
+const api = "https://ajpopxowvacbpeovkokm.supabase.co";
+const publicKey = "sb_publishable_yLhN2hFuK66cr2yG7THqZw_yZg23e6f";
 
 const field = (name: string, input: string) =>
   `<label class="field"><input placeholder=" " ${input}><span>${name}</span></label>`;
@@ -145,7 +150,15 @@ export function loginDialog(
         );
         return;
       }
-      const { data, error } = await client.auth.signInWithPassword({
+      const pending = createClient(api, publicKey, {
+        auth: {
+          storageKey: "os-login-" + crypto.randomUUID(),
+          persistSession: false,
+          autoRefreshToken: false,
+          detectSessionInUrl: false,
+        },
+      });
+      const { data, error } = await pending.auth.signInWithPassword({
         email: address,
         password: password.value,
       });
@@ -158,6 +171,35 @@ export function loginDialog(
         );
         password.select();
         return;
+      }
+      let transferred = false;
+      try {
+        if (!d.open) return;
+        if (
+          data.user.factors?.some(
+            (f) => f.status === "verified" && f.factor_type === "totp",
+          )
+        ) {
+          const { secondStep } = await import("./modules/AC/challenge");
+          if (!(await secondStep(d, pending, data.user))) return;
+        }
+        const {
+          data: { session },
+        } = await pending.auth.getSession();
+        if (!d.open || !session) return;
+        const result = await client.auth.refreshSession({
+          refresh_token: session.refresh_token,
+        });
+        if (result.error || !result.data.session) throw Error();
+        transferred = true;
+      } finally {
+        if (!transferred) {
+          await pending.auth.signOut({ scope: "local" });
+          if (d.open) {
+            d.close();
+            alert("로그인을 완료할 수 없습니다. 다시 시도하세요.");
+          }
+        }
       }
       d.close();
     } catch {

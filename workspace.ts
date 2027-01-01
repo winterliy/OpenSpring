@@ -1,3 +1,10 @@
+import { canvas } from "./modules/M/canvas";
+import {
+  relationships,
+  extraLinks,
+  syncedSections,
+  sections,
+} from "./modules/M/knowledge";
 import { newDraft } from "./blocks";
 import { esc, parse, url } from "./wiki";
 import {
@@ -69,19 +76,15 @@ function connections(p: Post, posts: Post[]) {
   const outgoing = posts.filter(
     (x) => x !== p && [x.Title, ...x.aliases].some((t) => targets.has(t)),
   );
-  const mentions = posts.filter(
-    (x) =>
-      x !== p &&
-      !incoming.includes(x) &&
-      names.some((t) =>
-        x.body
-          .replace(
-            /^```[^]*?^```|`[^`\n]*`|\[\[[^\]]*\]\]|https?:\/\/\S+/gm,
-            "",
-          )
-          .includes(t),
-      ),
-  );
+  const linked = new Set(incoming);
+  const mentions = posts.filter((x) => {
+    if (x === p || linked.has(x)) return false;
+    const plain = x.body.replace(
+      /^```[^]*?^```|`[^`\n]*`|\[\[[^\]]*\]\]|https?:\/\/\S+/gm,
+      "",
+    );
+    return names.some((t) => plain.includes(t));
+  });
   return { incoming, outgoing, mentions };
 }
 function peek(p: Post, posts: Post[], refresh = () => {}) {
@@ -109,11 +112,10 @@ function peek(p: Post, posts: Post[], refresh = () => {}) {
   const extra = document.createElement("select");
   extra.multiple = true;
   extra.setAttribute("aria-label", "추가 연결 문서");
-  const more = (v: Record<string, string>): string[] =>
-    JSON.parse(v.more || "[]");
+  const selected = new Set(extraLinks(m));
   for (const x of posts)
     if (x !== p)
-      extra.add(new Option(x.Title, x.Title, false, more(m).includes(x.Title)));
+      extra.add(new Option(x.Title, x.Title, false, selected.has(x.Title)));
   extra.onchange = () => {
     m.more = JSON.stringify(Array.from(extra.selectedOptions, (o) => o.value));
     put(p.Title, m);
@@ -122,18 +124,8 @@ function peek(p: Post, posts: Post[], refresh = () => {}) {
   const roll = document.createElement("p");
   box.append("추가 연결 문서", extra, roll);
   function paintLinks() {
-    const linked = posts.filter(
-      (x) =>
-        x.Title === m.relation ||
-        more(m).includes(x.Title) ||
-        meta(x.Title).relation === p.Title ||
-        more(meta(x.Title)).includes(p.Title),
-    );
-    roll.textContent =
-      "연결 문서 완료 " +
-      linked.filter((x) => meta(x.Title).status === "완료").length +
-      " / " +
-      linked.length;
+    const { linked, done } = relationships(posts, p, m, meta);
+    roll.textContent = "연결 문서 완료 " + done + " / " + linked.length;
     box.querySelectorAll("details").forEach((row) => row.remove());
     for (const [label, group] of [
       ["내 연결", linked],
@@ -332,7 +324,10 @@ export function space(main: HTMLElement, posts: Post[]) {
       await sync();
     }),
     btn("노트 가져오기", async () => {
-      (await import("./studio-tools")).importNotes();
+      (await import("./modules/M/importer")).importNotes(posts, () => {
+        mode = "초안";
+        draw();
+      });
     }),
     btn("백업 및 복원", () => backup(posts)),
     btn("알림 센터", () => alerts(posts)),
@@ -614,65 +609,7 @@ export function space(main: HTMLElement, posts: Post[]) {
       return;
     }
     if (mode === "캔버스") {
-      grid.className = "boardArea";
-      const sheet = document.createElement("div");
-      grid.append(sheet);
-      const positions = JSON.parse(localStorage.osPositions || "{}");
-      sheet.style.height =
-        Math.max(800, Math.ceil(posts.length / 4) * 165 + 100) + "px";
-      list.forEach((x) => {
-        const r = card(x),
-          id = posts.indexOf(x.p),
-          key = "p:" + x.p.Title,
-          grip = btn("⠿", () => {});
-        grip.setAttribute("aria-label", "이동 · 방향키 사용");
-        grip.className = "grip";
-        r.prepend(grip);
-        sheet.append(r);
-        const move = (left: number, top: number) => {
-          const a = Math.max(0, Math.min(840, left)),
-            b = Math.max(0, Math.min(parseInt(sheet.style.height) - 155, top));
-          r.style.left = a + "px";
-          r.style.top = b + "px";
-          positions[key] = [a, b];
-        };
-        const [a, b] = positions[key] || [
-          (id % 4) * 270 + 12,
-          Math.floor(id / 4) * 165 + 12,
-        ];
-        move(a, b);
-        const save = () =>
-          (localStorage.osPositions = JSON.stringify(positions));
-        grip.onpointerdown = (e) => {
-          const dx = e.clientX - r.offsetLeft,
-            dy = e.clientY - r.offsetTop;
-          sheet.append(r);
-          grip.setPointerCapture(e.pointerId);
-          grip.onpointermove = (v) => move(v.clientX - dx, v.clientY - dy);
-        };
-        grip.onlostpointercapture = () => {
-          grip.onpointermove = null;
-          save();
-        };
-        grip.onkeydown = (e) => {
-          if (e.key.startsWith("Arrow")) {
-            e.preventDefault();
-            move(
-              r.offsetLeft +
-                (e.key === "ArrowRight" ? 15 : e.key === "ArrowLeft" ? -15 : 0),
-              r.offsetTop +
-                (e.key === "ArrowDown" ? 15 : e.key === "ArrowUp" ? -15 : 0),
-            );
-            save();
-          }
-        };
-      });
-      grid.before(
-        btn("배치 초기화", () => {
-          localStorage.removeItem("osPositions");
-          draw();
-        }),
-      );
+      canvas(grid, posts, list, card, references, draw, toast);
       return;
     }
     grid.className =
@@ -953,6 +890,78 @@ export function writerPlus(
     chooser("템플릿", actions);
   };
   const toolsList: Action[] = [
+    [
+      "동기화 블록",
+      () => {
+        const snapshot = area.value;
+        const options: Action[] = [];
+        const targets: string[] = [];
+        for (const issue of syncedSections(snapshot, posts)) {
+          const replace = (text: string) => {
+            if (area.value !== snapshot)
+              return toast("본문이 바뀌었습니다. 다시 확인하세요.");
+            insert(text, issue.index, issue.index + issue.raw.length);
+            const after = area.value;
+            toast("동기화 블록 변경", () => {
+              if (area.value === after)
+                insert(issue.raw, issue.index, issue.index + text.length);
+            });
+          };
+          const line = snapshot.slice(0, issue.index).split("\n").length;
+          const label = line + "행 · " + issue.raw;
+          options.push([
+            "참조 변경 · " + label,
+            () => {
+              if (!targets.length) return toast("교체 가능한 문단이 없습니다.");
+              chooser(
+                "교체할 문단",
+                targets.map((name) => [name, () => replace(name)]),
+              );
+            },
+          ]);
+          if (issue.body !== null)
+            options.push([
+              "원문 복사 후 동기화 해제 · " + label,
+              () => {
+                if (
+                  confirm(
+                    "현재 문단을 본문에 복사하고 이 참조의 동기화를 해제할까요?",
+                  )
+                )
+                  replace(issue.body!);
+              },
+            ]);
+          options.push([
+            (issue.body === null ? "끊긴 참조 제거" : "참조 제거") +
+              " · " +
+              label,
+            () => {
+              if (confirm("원본은 유지하고 이 참조만 지울까요?")) replace("");
+            },
+          ]);
+        }
+        const self = parse(snapshot).title;
+        for (const p of posts) {
+          if (p.Title === self || /[,|#\[\]\n]/.test(p.Title)) continue;
+          const counts = new Map<string, number>();
+          for (const title of sections(p.body))
+            counts.set(title, (counts.get(title) || 0) + 1);
+          for (const [title, count] of counts) {
+            if (!title || /[|\]\n]/.test(title) || count !== 1) continue;
+            targets.push("![[" + p.Title + "#" + title + "]]");
+            options.push([
+              p.Title + " › " + title,
+              () => {
+                if (area.value === snapshot)
+                  insert("\n![[" + p.Title + "#" + title + "]]\n");
+              },
+            ]);
+          }
+        }
+        if (!options.length) return toast("참조할 수 있는 문단이 없습니다.");
+        chooser("동기화 블록", options, "문서·문단 검색 또는 끊긴 참조 제거");
+      },
+    ],
     ["＋ 컴포넌트", browse],
     ["새 초안", () => (location.hash = newDraft())],
     [

@@ -1,3 +1,6 @@
+import { recipes } from "./modules/N/recipes";
+import { sharing } from "./modules/N/sharing";
+import { reviewPanel, saveChanged } from "./modules/N/reviews";
 import { btn, modal, toast } from "./blocks";
 import { client, currentMember, account } from "./cloud";
 import { url } from "./wiki";
@@ -76,7 +79,11 @@ export async function documents(titles: string[]) {
 }
 export async function publicProfile(host: HTMLElement, alias: string) {
   const [p, r] = await Promise.all([
-    client.from("public_profiles").select("*").eq("alias", alias).maybeSingle(),
+    client
+      .from("public_profiles")
+      .select("nickname,bio,picture")
+      .eq("alias", alias)
+      .maybeSingle(),
     client
       .from("wiki_revisions")
       .select("title,revision,summary,edited_at", { count: "exact" })
@@ -117,7 +124,7 @@ export async function editProfile() {
   }
   const { data } = await client
     .from("public_profiles")
-    .select("*")
+    .select("nickname,bio,picture")
     .eq("alias", alias)
     .maybeSingle();
   const d = modal("공개 프로필", "side");
@@ -191,10 +198,102 @@ export async function editProfile() {
     }),
   );
 }
+function publicReviews(owner: string) {
+  const panel = document.createElement("details");
+  const summary = document.createElement("summary");
+  summary.textContent = "내 공개 문장 검토와 편집 요청";
+  const list = document.createElement("div");
+  const status = document.createElement("output");
+  const refresh = btn("새로고침", () => void load(0));
+  const more = btn("더 보기", () => void load(list.childElementCount));
+  more.hidden = true;
+  panel.append(summary, refresh, status, list, more);
+  let alias: string | undefined;
+  let loaded = false;
+  const active = () => panel.isConnected && currentMember()?.id === owner;
+  async function load(offset: number) {
+    if (refresh.disabled || !active()) return;
+    refresh.disabled = more.disabled = true;
+    status.value = "조회 중…";
+    try {
+      if (!alias) {
+        const identity = await client.rpc("portal_identity");
+        if (identity.error || !identity.data) throw Error();
+        alias = identity.data;
+      }
+      if (!active()) return;
+      const { data, error } = await client
+        .from("wiki_posts")
+        .select("id,subject,closed,created_at")
+        .eq("author", alias)
+        .is("parent", null)
+        .or(
+          "category.eq.requests,and(category.eq.talk,subject.like.*] 문장 검토)",
+        )
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .range(offset, offset + 20);
+      if (!active()) return;
+      if (error || !data) throw Error();
+      if (!offset) list.replaceChildren();
+      for (const row of data.slice(0, 20)) {
+        const line = document.createElement("p");
+        const link = document.createElement("a");
+        link.href = "#thread/" + url(row.id);
+        link.textContent = row.subject;
+        line.append(
+          row.created_at.slice(0, 10),
+          row.closed ? " · 종료 · " : " · 진행 중 · ",
+          link,
+        );
+        list.append(line);
+      }
+      more.hidden = data.length <= 20;
+      loaded = true;
+      status.value = list.childElementCount
+        ? ""
+        : "공개한 검토나 편집 요청이 없습니다.";
+    } catch {
+      status.value = "조회 실패 · 다시 시도하세요.";
+    } finally {
+      refresh.disabled = more.disabled = false;
+    }
+  }
+  panel.ontoggle = () => {
+    if (panel.open && !loaded) void load(0);
+  };
+  return panel;
+}
+
+let activeSync: HTMLDialogElement | undefined;
 export async function sync() {
-  if (!currentMember()) return account();
+  const owner = currentMember()?.id;
+  if (!owner) return account();
+  if (activeSync?.open) return;
   const d = modal("작업공간 동기화", "side");
+  activeSync = d;
+  d.addEventListener(
+    "close",
+    () => {
+      if (activeSync === d) activeSync = undefined;
+    },
+    { once: true },
+  );
+  d.append(
+    recipes(),
+    sharing(async (params) => {
+      if (!d.open || currentMember()?.id !== owner) throw Error();
+      const response = await client.rpc("notebook", params);
+      if (!d.open || currentMember()?.id !== owner) throw Error();
+      return response;
+    }),
+    publicReviews(owner),
+  );
   const { data, error } = await client.rpc("member_settings", { task: "read" });
+  if (!d.open || currentMember()?.id !== owner) {
+    d.close();
+    return;
+  }
   if (error) {
     d.append("계정 상태를 확인하세요.");
     return;
@@ -202,6 +301,7 @@ export async function sync() {
   const allowed = (k: string) =>
     ["stars", "springWatch"].includes(k) ||
     /^(draft:|base:draft:|os:meta:|osNotes:|os:board:)/.test(k);
+  let saving = false;
   const keys = Object.keys(localStorage).filter(allowed);
   const remote = Object.entries(data.data || {})
     .sort(
@@ -217,32 +317,50 @@ export async function sync() {
       "건 (v" +
       data.version +
       "). 공유 기기라면 다른 사람의 초안이 없는지 확인하세요. 최대 500 KB.",
+    reviewPanel(keys),
     btn("계정 사본 덮어쓰기", async () => {
+      if (saving || currentMember()?.id !== owner) return;
       if (!confirm("이 기기의 기록으로 계정 사본 전체를 교체할까요?")) return;
-      const res = await client.rpc("member_settings", {
-        task: "save",
-        expected: data.version,
-        data: Object.fromEntries(keys.map((k) => [k, localStorage.getItem(k)])),
-      });
-      if (res.error) {
-        toast("다른 기기에서 변경됐거나 용량을 초과했습니다.");
-        return;
+      saving = true;
+      try {
+        const local: Record<string, string> = {};
+        for (const k of Object.keys(localStorage).filter(allowed)) {
+          const value = localStorage.getItem(k);
+          if (value !== null) local[k] = value;
+        }
+        const result = await saveChanged(local, data.data || {}, () =>
+          client.rpc("member_settings", {
+            task: "save",
+            expected: data.version,
+            data: local,
+          }),
+        );
+        if (result === "failed")
+          return toast("다른 기기에서 변경됐거나 용량을 초과했습니다.");
+        d.close();
+        toast(
+          result === "same" ? "불러온 사본과 동일합니다." : "동기화했습니다.",
+        );
+      } catch {
+        toast("기기 저장소와 연결 상태를 확인하세요.");
+      } finally {
+        saving = false;
       }
-      d.close();
-      toast("동기화했습니다.");
     }),
     btn("없는 항목만 가져오기", () => {
-      const added: string[] = [];
+      if (saving || currentMember()?.id !== owner) return;
+      const added = new Map<string, string>();
       try {
         for (const [k, value] of remote)
           if (localStorage.getItem(k) === null) {
-            if (k.startsWith("base:") && !added.includes(k.slice(5))) continue;
+            if (k.startsWith("base:") && !added.has(k.slice(5))) continue;
             localStorage.setItem(k, String(value));
-            added.push(k);
+            added.set(k, String(value));
           }
         location.reload();
       } catch {
-        for (const k of added) localStorage.removeItem(k);
+        for (const [k, value] of added)
+          if (localStorage.getItem(k) === value) localStorage.removeItem(k);
         toast("저장 공간이 부족합니다.");
       }
     }),

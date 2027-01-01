@@ -1,3 +1,6 @@
+import { positionLookup, readSource } from "./modules/C/source";
+import { diagnostics } from "./modules/C/edit";
+import { complete, rearrange } from "./modules/C/panels";
 import { changes, reconcile } from "./merge";
 import { diffLines } from "diff";
 import { btn, lead, modal, note, sheetRow, toast } from "./blocks";
@@ -57,8 +60,19 @@ export function workshop(
     }
   };
   area.addEventListener("input", track);
-  const apply = (text: string, pos: number) => {
+  let current: { id: string; rev: number; body: string } | undefined;
+  let imported: ReturnType<typeof readSource> | undefined,
+    filename = "",
+    sequence = 0;
+  const detachSource = () => {
+    sequence++;
+    current = undefined;
+    imported = undefined;
+    filename = "";
+  };
+  const apply = (text: string, pos: number, replacing = false) => {
     const before = area.value;
+    if (before === text) return;
     checkpoint(key, before);
     area.value = text;
     area.setSelectionRange(pos, pos);
@@ -66,12 +80,55 @@ export function workshop(
     update();
     toast("초안을 수정했습니다.", () => {
       if (area.value === text) {
+        if (replacing) detachSource();
         area.value = before;
         baseline = before;
         update();
       }
     });
   };
+  const picker = tools.parentElement?.querySelector<HTMLInputElement>(
+    'input[type=file][accept=".ispr"]',
+  );
+  const save = tools.parentElement?.querySelector<HTMLButtonElement>("#save");
+  if (picker && save) {
+    const defaultSave = save.onclick;
+    picker.onchange = async () => {
+      const file = picker.files?.[0];
+      picker.value = "";
+      if (!file || !confirm("현재 초안을 교체할까요?")) return;
+      const before = area.value,
+        request = ++sequence;
+      try {
+        const doc = readSource(await file.arrayBuffer());
+        if (request !== sequence || !area.isConnected) return;
+        if (area.value !== before)
+          return toast("읽는 동안 초안이 변경되었습니다. 다시 선택하세요.");
+        detachSource();
+        imported = doc;
+        filename =
+          file.name.replace(/(?:\/|\\)/g, "_").replace(/\.ispr$/i, "") +
+          ".ispr";
+        apply(doc.value, 0, true);
+      } catch {
+        toast("UTF-8 형식의 .ispr 파일을 선택하세요.");
+      }
+    };
+    save.onclick = function (e) {
+      if (!imported) return defaultSave?.call(save, e);
+      const a = document.createElement("a");
+      a.download = filename;
+      a.href = URL.createObjectURL(new Blob([imported.serialize(area.value)]));
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    };
+  }
+  area.addEventListener("keydown", (e) => {
+    if (e.ctrlKey && e.code === "Space" && !e.isComposing && !e.repeat) {
+      e.preventDefault();
+      complete(area, apply);
+    }
+  });
   function arrange() {
     const d = modal("문단 구성", "side"),
       list = document.createElement("div");
@@ -192,7 +249,8 @@ export function workshop(
     const d = modal("게시 전 검사", "side"),
       text = area.value,
       p = parse(text);
-    const issues: { msg: string; at: number }[] = [];
+    const issues: { msg: string; at: number; end?: number; fix?: string }[] =
+      [];
     const warn = (msg: string, at = 0) =>
       issues.push({ msg, at: Math.max(0, at) });
     if (!p.title) warn("문서 제목 누락");
@@ -203,12 +261,17 @@ export function workshop(
     const known = new Set(posts.flatMap((x) => [x.Title, ...x.aliases]));
     for (const link of new Set(references(p)))
       if (!known.has(link) && p.title !== link)
-        warn("없는 문서 · " + link, text.indexOf(link));
-    if ((p.body.match(/^```/gm) || []).length % 2)
-      warn("닫히지 않은 코드 블록", text.lastIndexOf("```"));
+        warn(
+          "없는 문서 · " + link,
+          text.length - p.body.length + Math.max(0, p.body.indexOf(link)),
+        );
+    const offset = text.length - p.body.length;
+    for (const { start, end, message, fix } of diagnostics(p.body))
+      issues.push({ msg: message, at: start + offset, end: end + offset, fix });
+    const sections = headings(text);
     let depth = 0;
     const seen = new Set<string>();
-    for (const h of headings(text)) {
+    for (const h of sections) {
       if (depth && h.depth > depth + 1)
         warn("문단 단계 건너뜀 · " + h.title, h.at);
       if (seen.has(h.title)) warn("중복 문단 · " + h.title, h.at);
@@ -217,28 +280,34 @@ export function workshop(
     }
     d.append(
       note(
-        "검사 결과 " +
-          issues.length +
-          "건 · " +
-          headings(text).length +
-          "개 문단",
+        "검사 결과 " + issues.length + "건 · " + sections.length + "개 문단",
       ),
     );
     const list = document.createElement("div");
     list.className = "sheetList";
     d.append(list);
     if (!issues.length) list.append(empty("고칠 부분이 없습니다."));
-    for (const { msg, at } of issues.slice(0, 100)) {
+    const locate = positionLookup(text);
+    for (const { msg, at, end, fix } of issues.slice(0, 100)) {
       list.append(
-        btn(text.slice(0, at).split("\n").length + "행 · " + msg, () => {
+        btn(locate(at) + " · " + msg, () => {
           d.close();
           area.focus();
-          area.setSelectionRange(at, at);
+          area.setSelectionRange(at, end ?? at);
         }),
       );
+      if (fix && end !== undefined)
+        list.append(
+          btn("닫기 기호 추가 · " + fix.trim(), () => {
+            if (area.value !== text)
+              return toast("원문이 바뀌었습니다. 다시 검사하세요.");
+            d.close();
+            apply(text.slice(0, end) + fix + text.slice(end), end + fix.length);
+            area.focus();
+          }),
+        );
     }
   }
-  let current: { id: string; rev: number; body: string } | undefined;
   async function notebooks() {
     const { client, currentMember, account } = await import("./cloud");
     if (!currentMember()) {
@@ -273,9 +342,17 @@ export function workshop(
       }
       return data;
     };
+    let version = 0;
+    const reload = btn("새로고침", refresh);
+    const comparing = new Set<string>();
+    let saving = false;
     async function refresh() {
-      const rows = await call("list");
-      if (!rows) return;
+      const id = ++version;
+      reload.disabled = true;
+      const rows = await call("list").finally(() => {
+        if (id === version) reload.disabled = false;
+      });
+      if (!rows || id !== version || !d.open) return;
       list.replaceChildren();
       for (const row of rows) {
         const entry = sheetRow(
@@ -288,8 +365,12 @@ export function workshop(
           wrap = entry.lastElementChild!;
         wrap.append(
           btn("비교 및 열기", async () => {
-            const data = await call("read", { book: row.id });
-            if (!data) return;
+            if (comparing.has(row.id)) return;
+            comparing.add(row.id);
+            const data = await call("read", { book: row.id }).finally(() =>
+              comparing.delete(row.id),
+            );
+            if (!data || !d.open || id !== version) return;
             const preview = modal("현재 초안과 비교", "side");
             const pre = document.createElement("pre");
             pre.className = "sheetCode";
@@ -317,8 +398,9 @@ export function workshop(
                     toast("현재 초안이 변경되었습니다. 다시 비교하세요.");
                     return;
                   }
-                  apply(data.body, 0);
+                  detachSource();
                   current = data;
+                  apply(data.body, 0, true);
                   preview.close();
                   d.close();
                 }),
@@ -330,12 +412,18 @@ export function workshop(
         if (row.id === current?.id)
           wrap.append(
             btn("현재 내용 저장", async () => {
-              if (!current || current.id !== row.id) return;
+              if (saving || !current || current.id !== row.id) return;
+              saving = true;
               const base = current,
                 mine = area.value;
               try {
                 for (let i = 0; i < 3; i++) {
-                  const latest = await call("read", { book: row.id });
+                  // The server checks expected revision and membership atomically.
+                  // A known base can go straight to a conditional write.
+                  const latest =
+                    i === 0 && base.rev === row.rev && mine !== base.body
+                      ? base
+                      : await call("read", { book: row.id });
                   if (!latest) return;
                   const body = await reconcile(base.body, mine, latest.body);
                   if (
@@ -371,6 +459,8 @@ export function workshop(
                   "동시에 여러 편집이 있었습니다. 다시 저장하세요.";
               } catch {
                 out.textContent = "변경 범위 또는 연결을 확인하세요.";
+              } finally {
+                saving = false;
               }
             }),
           );
@@ -435,7 +525,7 @@ export function workshop(
           }
         }),
       ),
-      btn("새로고침", refresh),
+      reload,
     );
     await refresh();
   }
@@ -471,6 +561,8 @@ export function workshop(
       );
     }),
     btn("문단 구성", arrange),
+    btn("블록 이동", () => rearrange(area, apply)),
+    btn("문법 자동완성", () => complete(area, apply)),
     btn("게시 전 검사", review),
     btn("초안 내보내기", () => {
       const link = document.createElement("a");

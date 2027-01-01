@@ -124,8 +124,12 @@ export async function memberTest(browser, base) {
     if (path === "/rest/v1/wiki_archive") return r.fulfill({ json: [] });
     if (path.startsWith("/storage/v1/object/wiki-media/"))
       return r.fulfill({ json: { Key: path } });
+    if (path === "/rest/v1/rpc/wiki_media_usage")
+      return r.fulfill({json:{canUpload:true,remainingUploads:10,objects:0,usedBytes:0}});
     if (path === "/rest/v1/rpc/publish_changes") {
       const payload = request.postDataJSON();
+      if (payload.expected < row.revision)
+        return r.fulfill({status:409,json:{code:"23505",message:"STALE_REVISION"}});
       assert.equal(payload.expected, row.revision);
       assert.equal(payload.source, undefined);
       assert.equal(payload.edits.length, 1);
@@ -289,7 +293,7 @@ export async function memberTest(browser, base) {
     ).setFiles({
       name: "example.png",
       mimeType: "image/png",
-      buffer: Buffer.from("test"),
+      buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=", "base64"),
     });
     page.once("dialog", (d) => d.accept());
     await page.getByText("첨부 공개 업로드", { exact: true }).click();
@@ -393,6 +397,14 @@ export async function memberTest(browser, base) {
     adminSession = true;
     await page.goto(base + "#admin");
     await page.getByText("관리자 로그인", { exact: true }).click();
+    assert.equal(
+      await dialog.getByRole("button", { name: "회원가입" }).count(),
+      0,
+    );
+    assert.equal(
+      await dialog.locator("[name=password]").getAttribute("autocomplete"),
+      "current-password",
+    );
     assert.equal(await dialog.locator(".googleLogin").count(), 0);
     await dialog.locator("[type=email]").fill("test@example.invalid");
     await dialog.locator("[type=password]:enabled").fill("test-only-password");
@@ -593,6 +605,14 @@ export async function memberTest(browser, base) {
     await page.goto(base + "#account");
     await page.getByText("봄 모임", { exact: true }).waitFor();
     await page.getByText("가입 중", { exact: true }).waitFor();
+    assert.equal(await page.innerText("[data-alias]"), "member");
+    await page.locator(".accountProtection summary").click();
+    await page.getByText("기본 정보 다운로드", { exact: true }).waitFor();
+    page.once("dialog", (dialog) => dialog.accept());
+    await page.getByRole("button", { name: "다른 세션 로그아웃" }).click();
+    await page
+      .getByText("다른 세션의 갱신을 중단했습니다.", { exact: true })
+      .waitFor();
     assert.equal(await page.innerText("[data-alias]"), "member");
     await page.route("https://api.crossref.org/**", (r) =>
       r.fulfill({

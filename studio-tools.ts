@@ -1,104 +1,8 @@
 import { btn, modal, toast } from "./blocks";
 import { parse, url } from "./wiki";
-import { marked } from "marked";
-import clean from "dompurify";
 import type { Doc } from "./portal";
 
-export function visual(
-  area: HTMLTextAreaElement,
-  apply: (s: string, i: number) => void,
-) {
-  const text = area.value,
-    body = parse(text).body;
-  const a =
-    area.selectionStart === area.selectionEnd
-      ? text.length - body.length
-      : area.selectionStart;
-  const b =
-    area.selectionStart === area.selectionEnd ? text.length : area.selectionEnd;
-  const d = modal("시각 편집", "wideStudio");
-  const canvas = document.createElement("div");
-  canvas.className = "visualSheet";
-  canvas.contentEditable = "true";
-  canvas.setAttribute("role", "textbox");
-  canvas.innerHTML = clean.sanitize(
-    marked.parse(text.slice(a, b), { async: false }),
-    {
-      ALLOWED_TAGS: [
-        "p",
-        "br",
-        "strong",
-        "b",
-        "i",
-        "em",
-        "ul",
-        "li",
-        "ol",
-        "h1",
-        "h2",
-        "h3",
-        "h4",
-        "blockquote",
-        "pre",
-        "code",
-        "a",
-      ],
-      ALLOWED_ATTR: ["href"],
-    },
-  );
-  canvas.onpaste = (e) => {
-    e.preventDefault();
-    document.execCommand(
-      "insertText",
-      false,
-      e.clipboardData?.getData("text/plain") || "",
-    );
-  };
-  canvas.ondrop = (e) => e.preventDefault();
-  const bar = document.createElement("div");
-  bar.className = "sbar";
-  for (const [name, cmd, value] of [
-    ["굵게", "bold"],
-    ["기울임", "italic"],
-    ["제목", "formatBlock", "h2"],
-    ["본문", "formatBlock", "p"],
-    ["목록", "insertUnorderedList"],
-    ["인용", "formatBlock", "blockquote"],
-    ["실행 취소", "undo"],
-  ]) {
-    const action = btn(name, () => {
-      canvas.focus();
-      document.execCommand(cmd, false, value);
-    });
-    action.onmousedown = (e) => e.preventDefault();
-    bar.append(action);
-  }
-  d.append(
-    "선택 영역 또는 본문 전체를 Markdown으로 변환합니다. 위키 전용 문법과 표는 변형될 수 있어 적용 전 원문을 확인하세요.",
-    bar,
-    canvas,
-    btn("변환 결과 확인", async () => {
-      const { default: Turndown } = await import("turndown");
-      const result = new Turndown({
-        headingStyle: "atx",
-        codeBlockStyle: "fenced",
-      }).turndown(canvas.innerHTML);
-      const preview = modal("변환된 Markdown", "side"),
-        pre = document.createElement("pre");
-      pre.textContent = result;
-      preview.append(
-        pre,
-        btn("원문에 적용", () => {
-          if (area.value !== text)
-            return toast("원문이 바뀌어 다시 열어야 합니다.");
-          apply(text.slice(0, a) + result + text.slice(b), a);
-          preview.close();
-          d.close();
-        }),
-      );
-    }),
-  );
-}
+export { visual } from "./modules/C/visual";
 export function combine(
   area: HTMLTextAreaElement,
   posts: Doc[],
@@ -187,8 +91,9 @@ export function importNotes() {
     try {
       for (const f of files) {
         const raw = (await f.text()).replace(/\r\n/g, "\n");
+        const title = parse(raw).title;
         const name =
-          parse(raw).title ||
+          title ||
           (f.webkitRelativePath || f.name)
             .replace(/\.[^.]+$/, "")
             .replace(/ [a-f0-9]{32}$/i, "");
@@ -202,7 +107,7 @@ export function importNotes() {
           continue;
         localStorage.setItem(
           "draft:" + name,
-          parse(raw).title ? raw : "---\ntitle: " + name + "\n---\n" + raw,
+          title ? raw : "---\ntitle: " + name + "\n---\n" + raw,
         );
         count++;
       }

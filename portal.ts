@@ -88,6 +88,8 @@ export function shell() {
   document.body.append(dock);
 }
 const special = [
+  ["알림센터", "notifications"],
+  ["언어 및 지역", "language"],
   ["공개 저장소", "projects"],
   ["INAZINA 가이드", "inazina"],
   ["문서 구독", "watch"],

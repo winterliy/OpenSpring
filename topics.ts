@@ -1,7 +1,30 @@
 import { client, currentMember } from "./cloud";
 import { url } from "./wiki";
 import { toast } from "./blocks";
+const interval = 60_000;
+let expires = 0;
+let snapshot: Promise<{ topic: string }[] | null> | undefined;
+let activeRefresh: (() => Promise<void>) | undefined;
+let dispose: (() => void) | undefined;
+const pending = new Map<string, Promise<void>>();
+
+function ranking() {
+  if (!snapshot || Date.now() >= expires) {
+    expires = Date.now() + interval;
+    snapshot = (async () => {
+      try {
+        const { data, error } = await client.rpc("hot_topics");
+        return error ? null : data;
+      } catch {
+        return null;
+      }
+    })();
+  }
+  return snapshot;
+}
+
 export function trends() {
+  dispose?.();
   const panel = document.querySelector<HTMLElement>("main .trendBox");
   if (!panel) return;
   panel.innerHTML =
@@ -18,10 +41,17 @@ export function trends() {
     );
   };
   const toggle = panel.querySelector("input")!;
-  const key = "os:trends:" + currentMember()?.id;
+  const owner = currentMember()?.id;
+  const key = "os:trends:" + owner;
   toggle.checked = !!currentMember() && localStorage.getItem(key) === "on";
+  function syncConsent(event: StorageEvent) {
+    if (!owner || currentMember()?.id !== owner) return;
+    if (event.key !== null && event.key !== key) return;
+    toggle.checked = localStorage.getItem(key) === "on";
+  }
+  window.addEventListener("storage", syncConsent);
   toggle.onchange = async () => {
-    if (!currentMember()) {
+    if (!owner || currentMember()?.id !== owner) {
       toggle.checked = false;
       toast("로그인 후 참여하세요.");
       return;
@@ -29,8 +59,23 @@ export function trends() {
     if (toggle.checked) localStorage.setItem(key, "on");
     else {
       localStorage.removeItem(key);
-      const { error } = await client.rpc("topic_vote", { topic_name: null });
-      if (error) toast("참여는 중지됐지만 이전 기록 삭제에 실패했습니다.");
+      toggle.disabled = true;
+      await Promise.all(pending.values());
+      if (owner !== currentMember()?.id) {
+        toggle.disabled = false;
+        toast("계정이 변경되어 이전 기록을 삭제하지 못했습니다.");
+        return;
+      }
+      try {
+        const { error } = await client.rpc("topic_vote", { topic_name: null });
+        if (error) throw error;
+      } catch {
+        toast("참여는 중지됐지만 이전 기록 삭제에 실패했습니다.");
+      } finally {
+        toggle.disabled = false;
+        snapshot = undefined;
+        void activeRefresh?.();
+      }
     }
   };
   const list = panel.querySelector("ol")!;
@@ -45,10 +90,17 @@ export function trends() {
     now.replaceChildren(rank, links[index].cloneNode(true));
     index++;
   }
+  let stopped = false;
   async function refresh() {
+    clearTimeout(timer);
+    if (stopped || document.hidden) return;
     if (!panel?.isConnected) return;
-    const { data, error } = await client.rpc("hot_topics");
-    if (!panel?.isConnected) return;
+    const request = ranking();
+    const data = await request;
+    if (stopped || !panel?.isConnected || document.hidden || request !== snapshot) return;
+    const error = !data;
+    // Short retry window on transient failures, keeping successful rankings for a minute.
+    if (error) expires = Math.min(expires, Date.now() + 10_000);
     list.replaceChildren();
     for (const row of data || []) {
       const a = document.createElement("a"),
@@ -68,12 +120,12 @@ export function trends() {
       index = 0;
       rotate();
     }
-    timer = window.setTimeout(refresh, 60000);
+    clearTimeout(timer);
+    timer = window.setTimeout(refresh, Math.max(1000, expires - Date.now()));
   }
   const rotation = setInterval(() => {
     if (!panel?.isConnected) {
-      clearInterval(rotation);
-      clearTimeout(timer);
+      stop();
       return;
     }
     if (
@@ -85,14 +137,35 @@ export function trends() {
       return;
     rotate();
   }, 5000);
+  function stop() {
+    stopped = true;
+    clearInterval(rotation);
+    clearTimeout(timer);
+    document.removeEventListener("visibilitychange", refresh);
+    window.removeEventListener("storage", syncConsent);
+    if (dispose === stop) {
+      dispose = undefined;
+      activeRefresh = undefined;
+    }
+  }
+  dispose = stop;
+  activeRefresh = refresh;
+  document.addEventListener("visibilitychange", refresh);
   void refresh();
 }
 export function vote(title: string) {
-  if (
-    currentMember() &&
-    localStorage.getItem("os:trends:" + currentMember()?.id) === "on"
-  )
-    void client.rpc("topic_vote", { topic_name: title }).then(({ error }) => {
+  const id = currentMember()?.id;
+  if (!id || localStorage.getItem("os:trends:" + id) !== "on") return;
+  const key = JSON.stringify([id, title]);
+  if (pending.has(key)) return;
+  const task = (async () => {
+    try {
+      const { error } = await client.rpc("topic_vote", { topic_name: title });
       if (error) toast("검색 집계에 실패했습니다.");
-    });
+    } catch {
+      toast("검색 집계에 실패했습니다.");
+    }
+  })();
+  pending.set(key, task);
+  void task.finally(() => pending.delete(key));
 }
