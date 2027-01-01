@@ -1,3 +1,4 @@
+import { prepareCorpus } from "./modules/AG/lexical";
 import { webPage } from "./modules/AG/page";
 import { findTitles, catalog, bulkNames } from "./bulk";
 import { answer } from "./answers";
@@ -84,6 +85,7 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
     b: norm(p.body),
     cats: p.cats.map(norm),
   }));
+  const rerank = prepareCorpus(posts.map(p=>({title:[p.Title,...p.aliases].join(" "),body:p.body})));
   const direct = resolveTitles(docs, norm);
   const history = () => JSON.parse(localStorage.osQueries || "[]") as string[];
   suggestBox(
@@ -328,8 +330,9 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
         initials: /^[ㄱ-ㅎ]+$/.test(term),
       };
     });
+    const lexical = order === "score" && query && ["title","body","all"].includes(scope) ? rerank(query,scope) : [];
     const ranked = docs
-      .map((doc) => {
+      .map((doc,i) => {
         const { p, t, b, cats, repo, desc } = doc;
         const titleScore = titleMatch(
           doc,
@@ -408,7 +411,8 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
             ? 80
             : 0) +
           titleScore +
-          (scores.get(p.Title) || 0);
+          (lexical[i] ?? 0) +
+          (scope === "all" ? scores.get(p.Title) || 0 : 0);
         return {
           p,
           score,

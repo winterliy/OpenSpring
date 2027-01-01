@@ -1,5 +1,5 @@
 export type ResultPage = {
-  items: { title: string; url: string }[];
+  items: { title: string; url: string; entity?: string }[];
   more: boolean;
 };
 type Provider = (page: number) => Promise<ResultPage>;
@@ -25,7 +25,12 @@ function button(text: string, action: () => void) {
 }
 
 // No automatic requests. Each source owns its in-flight state and retry cursor.
-export function provider(host: HTMLElement, name: string, request: Provider) {
+export function provider(
+  host: HTMLElement,
+  name: string,
+  request: Provider,
+  preview?: (row: HTMLElement, address: URL) => void,
+) {
   const output = document.createElement("div");
   output.setAttribute("aria-live", "polite");
   output.setAttribute("aria-label", name);
@@ -68,6 +73,15 @@ export function provider(host: HTMLElement, name: string, request: Provider) {
         link.target = "_blank";
         link.textContent = item.title;
         row.append(link);
+        if (item.entity && /^Q[1-9]\d*$/.test(item.entity)) {
+          const source = document.createElement("a");
+          source.href = "https://www.wikidata.org/wiki/" + item.entity;
+          source.rel = "noopener noreferrer";
+          source.target = "_blank";
+          source.textContent = "출처 ↗";
+          row.append(" ", source);
+        }
+        preview?.(row, address);
         list.append(row);
       }
       output.replaceChildren(

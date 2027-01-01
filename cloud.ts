@@ -1,3 +1,4 @@
+import { disablePush, pushOwner } from "./modules/AB/client";
 import { publishRevision } from "./modules/B/publish";
 import { names as hubNames } from "./catalog";
 import { profile } from "./my";
@@ -107,7 +108,7 @@ export function takeRecovery() {
         return;
       }
       await auth.signOut();
-      await client.auth.signOut({ scope: "local" });
+      await signOutLocal();
       d.close();
       toast(
         signup
@@ -139,6 +140,21 @@ function refreshAccount() {
   });
   profile();
 }
+export async function signOutLocal() {
+  const uid = currentMember()?.id;
+  if (uid && pushOwner() === uid) {
+    try {
+      await Promise.race([
+        disablePush(uid, client),
+        new Promise((resolve) => setTimeout(resolve, 2000)),
+      ]);
+    } catch {
+      toast("푸시 해제를 확인할 수 없습니다. 브라우저 알림 권한을 확인하세요.");
+    }
+  }
+  return client.auth.signOut({ scope: "local" });
+}
+
 export async function mountAccount() {
   const button = btn("로그인", () => account(location.hash === "#admin"));
   button.dataset.account = "";
@@ -146,6 +162,10 @@ export async function mountAccount() {
   client.auth.onAuthStateChange((event, session) => {
     const previous = user?.id;
     user = session?.user || null;
+    if (previous && previous !== user?.id && pushOwner() === previous)
+      void disablePush(previous).catch(() =>
+        toast("브라우저 알림 권한을 확인하세요."),
+      );
     if (
       [
         "#admin",

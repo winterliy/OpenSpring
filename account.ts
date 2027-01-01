@@ -12,7 +12,7 @@ import {
   Bell,
 } from "lucide";
 import { btn, toast } from "./blocks";
-import { account, client, currentMember } from "./cloud";
+import { account, client, currentMember, signOutLocal } from "./cloud";
 import { openSettings } from "./settings";
 import { avatar, type Room, spaceTabs } from "./spaces";
 import { esc } from "./wiki";
@@ -60,7 +60,7 @@ export async function accountPage(main: HTMLElement) {
     }),
     btn("설정", openSettings),
     btn("로그아웃", async () => {
-      if ((await client.auth.signOut({ scope: "local" })).error)
+      if ((await signOutLocal()).error)
         toast("로그아웃에 실패했습니다.");
       else location.hash = "";
     }),

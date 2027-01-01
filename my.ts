@@ -13,7 +13,7 @@ import {
 import { shareCopy, manageCopies } from "./modules/O/sharing";
 import { keepName } from "./catalog";
 import { personalNames } from "./catalog";
-import { client, account, currentMember } from "./cloud";
+import { client, account, currentMember, signOutLocal } from "./cloud";
 import { btn, modal, toast } from "./blocks";
 import { esc } from "./wiki";
 import {
@@ -63,7 +63,7 @@ export function profile() {
     .querySelectorAll<HTMLButtonElement>(".initial,.myName")
     .forEach((b) => (b.onclick = () => account()));
   box.querySelector<HTMLButtonElement>(".signOut")!.onclick = async () => {
-    if ((await client.auth.signOut({ scope: "local" })).error)
+    if ((await signOutLocal()).error)
       toast("다시 시도하세요.");
   };
   const apps = box.querySelector(".myApps")!;

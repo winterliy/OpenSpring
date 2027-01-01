@@ -63,6 +63,56 @@
   ],
   "bank": [
     {
+      "title": "유로 환율 · 1 EUR · ECB 기준환율",
+      "value": "1,406.06원",
+      "asOf": "2026-12-31",
+      "source": "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml",
+      "terms": "https://www.ecb.europa.eu/services/disclaimer/html/index.en.html",
+      "redistribution": true,
+      "reviewedAt": "2027-01-01",
+      "validUntil": "2027-07-01"
+    },
+    {
+      "title": "미국 달러 환율 · 1 USD · ECB 기준환율로 환산",
+      "value": "1,328.35원",
+      "asOf": "2026-12-31",
+      "source": "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml",
+      "terms": "https://www.ecb.europa.eu/services/disclaimer/html/index.en.html",
+      "redistribution": true,
+      "reviewedAt": "2027-01-01",
+      "validUntil": "2027-07-01"
+    },
+    {
+      "title": "일본 엔 환율 · 100 JPY · ECB 기준환율로 환산",
+      "value": "816.95원",
+      "asOf": "2026-12-31",
+      "source": "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml",
+      "terms": "https://www.ecb.europa.eu/services/disclaimer/html/index.en.html",
+      "redistribution": true,
+      "reviewedAt": "2027-01-01",
+      "validUntil": "2027-07-01"
+    },
+    {
+      "title": "중국 위안 환율 · 1 CNY · ECB 기준환율로 환산",
+      "value": "199.26원",
+      "asOf": "2026-12-31",
+      "source": "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml",
+      "terms": "https://www.ecb.europa.eu/services/disclaimer/html/index.en.html",
+      "redistribution": true,
+      "reviewedAt": "2027-01-01",
+      "validUntil": "2027-07-01"
+    },
+    {
+      "title": "유로존 중앙은행 예금금리 · ECB",
+      "value": "2.75 %",
+      "asOf": "2027-01-01",
+      "source": "https://www.ecb.europa.eu/stats/policy_and_exchange_rates/key_ecb_interest_rates/html/index.en.html",
+      "terms": "https://www.ecb.europa.eu/services/disclaimer/html/index.en.html",
+      "redistribution": true,
+      "reviewedAt": "2027-01-01",
+      "validUntil": "2027-07-01"
+    },
+    {
       "title": "한국 대출금리 · IMF IFS · World Bank CC BY 4.0",
       "value": "4.193 %",
       "asOf": "2025-12-31",

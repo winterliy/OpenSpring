@@ -1,7 +1,13 @@
 import { client, currentMember } from "../../cloud";
 import { createInbox, createFeed } from "./notifications.mjs";
 import { mountInbox } from "./panel.mjs";
-import { pushControls } from "./push.mjs";
+import {
+  disablePush,
+  enablePush,
+  pushChannels,
+  pushOwner,
+  supported,
+} from "./client";
 
 const topics = new Map([
   ["mail", "메일"],
@@ -11,22 +17,6 @@ const topics = new Map([
   ["comment", "댓글"],
   ["signal", "활동"],
 ]);
-
-type PushConfig = {
-  registration: ServiceWorkerRegistration;
-  applicationServerKey: Uint8Array;
-  save: (
-    user: string,
-    sub: PushSubscriptionJSON,
-    channels: string[],
-  ) => Promise<void>;
-  remove: (user: string, endpoint?: string) => Promise<void>;
-};
-let push: PushConfig | undefined;
-// MAIN supplies authenticated, device-scoped callbacks after configuring its worker.
-export function configurePush(config?: PushConfig) {
-  push = config;
-}
 
 export function mount(
   host: HTMLElement,
@@ -145,51 +135,54 @@ export function mount(
   refresh.onclick = () => void update();
   let previous = channels().join(",");
   let closed = false;
-  const config = push;
   let revoke: (() => Promise<void>) | undefined;
-  if (config && config.registration.pushManager) {
-    const controls = pushControls({
-      ...config,
-      save: async (sub: PushSubscriptionJSON) => {
-        if (closed || !active() || !channels().length) throw Error();
-        const selection = channels();
-        await config.save(uid, sub, selection);
-        if (
-          closed ||
-          !active() ||
-          selection.some((t) => !channels().includes(t))
-        ) {
-          await config.remove(uid, sub.endpoint);
-          throw Error("알림 설정이 변경되었습니다.");
-        }
-      },
-      remove: (endpoint?: string) => config.remove(uid, endpoint),
-    });
-    const toggle = async (enable: boolean) => {
-      if (!active()) return;
-      if (enable && !channels().length) {
-        note.textContent = "먼저 주제를 구독하세요.";
+  if (supported()) {
+    const section = document.createElement("section");
+    const result = document.createElement("output");
+    result.setAttribute("role", "status");
+    const register = document.createElement("button"),
+      remove = document.createElement("button");
+    register.type = remove.type = "button";
+    register.textContent = "푸시 등록·갱신";
+    remove.textContent = "푸시 해제";
+    section.append(
+      "메일·쪽지·대화 중 구독한 주제를 이 기기로 받습니다. 등록하면 기기별 푸시 주소와 선택한 주제를 서버에 저장합니다. 브라우저 푸시 서비스에는 메시지 내용과 발신자를 보내지 않습니다. 주제를 추가하면 다시 등록하세요. ",
+      register,
+      remove,
+      result,
+    );
+    root.append(section);
+    const change = async (enable: boolean) => {
+      if (!active() || closed || register.disabled) return;
+      if (enable && !pushChannels(channels()).length) {
+        result.textContent = "먼저 메일, 쪽지 또는 대화를 구독하세요.";
         return;
       }
+      register.disabled = remove.disabled = true;
+      result.textContent = "기기 설정 중…";
       try {
-        if (enable) await controls.enable();
-        else await controls.disable();
-        note.textContent = enable
-          ? "푸시를 등록했습니다."
-          : "푸시를 해제했습니다.";
+        if (enable) {
+          await enablePush(client, uid, () => !closed && active(), channels);
+          result.textContent = "이 기기에서 푸시를 받습니다.";
+        } else {
+          await disablePush(uid, client);
+          result.textContent = "이 기기에서 푸시를 받지 않습니다.";
+        }
       } catch {
-        note.textContent = "푸시 설정 실패. 권한을 확인하고 다시 시도하세요.";
+        result.textContent = enable
+          ? "등록에 실패했습니다. 알림 권한과 서버 연결을 확인하세요."
+          : "기기와 서버의 해제 상태를 모두 확인하지 못했습니다.";
+      } finally {
+        register.disabled = remove.disabled = false;
       }
     };
-    revoke = () => toggle(false);
-    for (const enable of [true, false]) {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.textContent = enable ? "푸시 등록" : "푸시 해제";
-      b.onclick = () => toggle(enable);
-      root.append(b);
-    }
-  } else if ("Notification" in window && window.isSecureContext) {
+    register.onclick = () => void change(true);
+    revoke = () => change(false);
+    remove.onclick = () => void change(false);
+    if (pushOwner() === uid)
+      result.textContent = "이 기기에 등록한 기록이 있습니다.";
+  }
+  if ("Notification" in window && window.isSecureContext) {
     note.textContent =
       "알림센터를 열어 둔 동안만 1분마다 확인합니다. 다른 화면으로 이동하면 종료됩니다.";
     stopWatch();
@@ -229,12 +222,12 @@ export function mount(
   const off = inbox.watch(() => {
     const next = channels().join(",");
     if (next === previous) return;
-    const removed = previous
-      .split(",")
-      .some((v) => v && !channels().includes(v));
+    const removed = pushChannels(previous.split(",")).some(
+      (v) => !channels().includes(v),
+    );
     previous = next;
     if (!next) stopWatch();
-    if (removed && revoke) void revoke();
+    if (removed && revoke && pushOwner() === uid) void revoke();
     status.textContent = next
       ? "구독한 시점부터 알림을 받습니다."
       : "알림 수신이 꺼져 있습니다.";

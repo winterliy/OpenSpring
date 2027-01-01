@@ -1,3 +1,5 @@
+import { domestic } from "./domestic.ts";
+import { entur } from "./entur.ts";
 import { maxTimetableBytes, routeKey, timetable, timetableHeader, type Timetable } from "./timetable.ts";
 // Public read-only endpoint, no credentials. GET ?mode=...&from=...&to=...&date=YYYY-MM-DD
 // JSON { services: [{ name, departure, arrival, status? }] }, times as local display strings.
@@ -106,7 +108,9 @@ export function transit(
       " 예매와 결제는 중지되어 있습니다.";
   }
   source();
+  const releaseDomestic = domestic(host,mode);
   host.append(panel);
+  const release = entur(host,mode);
   const cache = new Map<string, { at: number; rows: string[] }>();
   let controller: AbortController | undefined;
   function reset() {
@@ -231,6 +235,8 @@ export function transit(
   };
   return () => {
     detach();
+    releaseDomestic();
+    release();
     cache.clear();
     panel.remove();
   };
