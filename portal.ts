@@ -1,3 +1,4 @@
+import { weather, toolsNav } from "./services";
 import {
   createElement,
   Menu,
@@ -60,7 +61,7 @@ export function shell() {
   document.querySelector("header")!.innerHTML =
     '<div class="top"><a aria-label="전체 메뉴" href="#special">' +
     icon(Menu) +
-    '</a><a class="brand" href="#">OpenSpring</a><a aria-label="저장 문서" href="#stars">' +
+    '</a><a class="brand" href="#">OpenSpring</a><a href="#help" class="help">고객센터</a><a aria-label="저장 문서" href="#stars">' +
     icon(Bookmark) +
     '</a><button id="theme" aria-label="테마 전환">' +
     icon(Moon) +
@@ -234,10 +235,9 @@ export function portal(
       default:
         return false;
     }
-    main.innerHTML = panel(
-      special.find((x) => x[1] === mode)?.[0] || "특수 기능",
-      content,
-    );
+    main.innerHTML =
+      toolsNav +
+      panel(special.find((x) => x[1] === mode)?.[0] || "특수 기능", content);
     document.getElementById("clearRead")?.addEventListener("click", () => {
       localStorage.removeItem("readOS");
       portal(main, mode, posts, cards);
@@ -264,6 +264,9 @@ export function portal(
     '/pulls">편집 요청</a>　│　<a href="' +
     repo +
     '">GitHub</a></div></div>' +
+    '<div class="panel" id="weather"></div><div class="panel">' +
+    toolsNav +
+    "</div>" +
     panel("최근 변경", table(posts.slice(0, 5))) +
     panel(
       "최근 본 문서",
@@ -284,6 +287,7 @@ export function portal(
     '</div></div><footer>OpenSpring　·　nO Springs attached　·　<a href="' +
     repo +
     '">GitHub</a></footer>';
+  weather(main.querySelector("#weather")!);
   let current = 0,
     page = 0,
     list = false;

@@ -1,3 +1,4 @@
+import { services } from "./services";
 import { diffLines } from "diff";
 import { shell, portal, remember, revisions, references } from "./portal";
 
@@ -86,6 +87,7 @@ function route() {
   window.scrollTo(0, 0);
   input.value = mode === "search" ? q : "";
   document.title = (q ? q + " · " : "") + "OpenSpring";
+  if (services(main, mode)) return;
   if (mode === "history" && lookup(q)) {
     revisions(main, lookup(q)!);
     return;

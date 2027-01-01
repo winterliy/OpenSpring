@@ -526,3 +526,107 @@ main {
     display: none;
   }
 }
+.top .help {
+  font-size: 13px;
+  color: var(--muted);
+}
+.weatherTop,
+.weatherNow,
+.days,
+.equation,
+.utilities {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.weatherTop b {
+  margin-right: auto;
+  font-size: 18px;
+}
+.weatherTop select,
+.equation select,
+.equation input {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  padding: 6px 10px;
+  border-radius: 8px;
+  font: inherit;
+  color: inherit;
+}
+.weatherNow {
+  margin-top: 10px;
+  font-weight: 600;
+}
+.weatherNow svg {
+  width: 45px;
+  height: 45px;
+  color: #ffa51e;
+}
+.weatherNow strong {
+  font-size: 34px;
+  letter-spacing: -1px;
+  margin-left: auto;
+}
+.days,
+.utilities {
+  justify-content: space-between;
+}
+.days {
+  padding: 14px 0;
+  margin: 12px 0;
+  border-block: 1px solid var(--line);
+  text-align: center;
+  gap: 3px;
+  font-size: 14px;
+}
+.days div {
+  flex: 1;
+}
+.days b {
+  display: block;
+}
+.days div + div {
+  border-left: 1px solid var(--line);
+}
+.utilities {
+  flex-wrap: wrap;
+  margin: 0 auto;
+  max-width: 660px;
+  gap: 10px;
+  font-size: 14px;
+}
+main > .utilities {
+  margin: 24px auto;
+}
+.service {
+  max-width: 660px;
+  padding: 26px;
+}
+.equation {
+  flex-wrap: wrap;
+}
+.equation input {
+  width: 34%;
+}
+.service output {
+  display: block;
+  padding: 14px;
+  background: var(--bg);
+  margin-top: 16px;
+  font-size: 24px;
+}
+@media (max-width: 400px) {
+  .top {
+    gap: 10px;
+  }
+  .top .brand {
+    font-size: 17px;
+  }
+  .service {
+    padding: 14px;
+  }
+  .days small,
+  .days {
+    font-size: 12px;
+  }
+}

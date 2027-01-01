@@ -101,6 +101,57 @@ try {
   await page.click('[href="#writer"]');
   await page.getByText("변경 비교", { exact: true }).click();
   await page.waitForSelector("dialog .added");
+  await page.keyboard.press("Escape");
+  await page.click(".top .help");
+  await page.waitForSelector(".service .row");
+  const links = await page
+    .locator(".service .row")
+    .evaluateAll((as) => as.map((a) => a.href));
+  assert.equal(links.length, 4);
+  for (const href of links) {
+    const u = new URL(href);
+    assert.equal(
+      u.origin + u.pathname,
+      "https://github.com/winterliy/OpenSpring/issues/new",
+    );
+    assert.ok(u.searchParams.get("body").includes("###"));
+  }
+  await page.click('.utilities [href="#units"]');
+  await page.selectOption('[aria-label="종류"]', "넓이");
+  await page.fill(".service input", "100");
+  assert.equal(await page.innerText(".service output"), "= 30.25 평");
+  await page.click('.utilities [href="#calc"]');
+  await page.selectOption('[aria-label="연산"]', "÷");
+  assert.equal(await page.innerText(".service output"), "= 4");
+  await page.click('.utilities [href="#clock"]');
+  await page.waitForSelector(".service .row");
+  assert.equal(await page.locator(".service .row").count(), 8);
+  await page.route("https://api.open-meteo.com/**", (r) =>
+    r.fulfill({
+      json: {
+        current: {
+          temperature_2m: 17,
+          weather_code: 0,
+          relative_humidity_2m: 60,
+          apparent_temperature: 16,
+          time: "2027-01-01T12:00",
+        },
+        daily: {
+          temperature_2m_min: [1, 2, 3],
+          temperature_2m_max: [4, 5, 6],
+          time: ["2027-01-01", "2027-01-02", "2027-01-03"],
+          precipitation_probability_max: [0, 10, 20],
+        },
+      },
+    }),
+  );
+  await page.click('.utilities [href="#weather"]');
+  await page.selectOption('[aria-label="날씨 지역"]', "제주");
+  await page.waitForSelector(".weatherNow strong");
+  await page.waitForFunction(
+    () => document.querySelector(".weatherNow strong")?.textContent === "17°",
+  );
+  assert.equal(await page.locator(".days div").count(), 3);
   console.log("OK");
 } finally {
   await browser.close();
