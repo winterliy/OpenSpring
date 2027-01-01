@@ -1,8 +1,11 @@
+import { transform } from "sucrase";
 import variant from "@jitl/quickjs-singlefile-cjs-release-sync";
 import { newQuickJSWASMModuleFromVariant } from "quickjs-emscripten-core";
 
-self.onmessage = async ({ data: { source } }) => {
+self.onmessage = async ({ data: { source, language } }) => {
   try {
+    if (language === "typescript")
+      source = transform(source, { transforms: ["typescript"] }).code;
     const module = await newQuickJSWASMModuleFromVariant(variant);
     const vm = module.newContext();
     vm.runtime.setMemoryLimit(16 * 1024 * 1024);

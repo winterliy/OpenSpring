@@ -123,7 +123,11 @@ export function references(p: Pick<Doc, "body">) {
     src.matchAll(
       /\[\[([^|\]#\n]+)|\[include\(([^,)]+)|^#(?:redirect|넘겨주기) +(.+)/gim,
     ),
-    (m) => (m[1] || m[2] || m[3]).trim(),
+    (m) =>
+      (m[1] || m[2] || m[3])
+        .trim()
+        .replace(/^\[\[(.+)\]\]$/, "$1")
+        .split(/[|#]/)[0],
   ).filter((t) => !/^(분류:|파일:|https?:)/.test(t));
 }
 export function portal(

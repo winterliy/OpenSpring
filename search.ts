@@ -1,3 +1,4 @@
+import { vote } from "./topics";
 import { names as serviceNames } from "./catalog";
 import repositories from "./repositories.json";
 import MiniSearch from "minisearch";
@@ -143,7 +144,7 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
       ["external", "외부 검색"],
     ];
     host.innerHTML = `<nav class="scopes" aria-label="분야별 검색"><div class="scopeRail">
-      ${tab("all", "통합")}
+      ${tab("all", "통합")}${tab("web", "웹")}
       ${outbound("AI", "https://chatgpt.com/?q=")}
       <a href="#dictionary/${term}">어학사전</a>
       ${tab("news", "뉴스")}
@@ -272,6 +273,13 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
         `<a href="#${scope}">${kind} 둘러보기 →</a>`;
       return;
     }
+
+    if (scope === "web") {
+      await external(host, q, true);
+      return;
+    }
+    if (scope === "all" && num === "1" && posts.some((p) => p.Title === q))
+      vote(q);
 
     if (scope === "external") {
       await external(host, q);
@@ -515,7 +523,7 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
     );
     const tools = host.querySelector<HTMLDetailsElement>(".searchTools")!;
     tools.open = matchMedia("(min-width:1500px)").matches;
-    if (scope === "all" && page === 1 && q && localStorage.osExternal !== "off")
+    if (scope === "all" && page === 1 && q)
       void external(host.querySelector(".columnsOS>div")!, q);
     host.querySelector<HTMLButtonElement>("#forgetQ")!.onclick = () => {
       localStorage.removeItem("osQueries");
@@ -523,7 +531,7 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
     };
   };
 }
-async function external(host: HTMLElement, q: string) {
+async function external(host: HTMLElement, q: string, onlyWeb = false) {
   if (!q) return;
   const stream = host.querySelector<HTMLElement>(".resultStream");
   const native = Array.from(stream?.querySelectorAll(".card") || []);
@@ -549,25 +557,60 @@ async function external(host: HTMLElement, q: string) {
   host.append(section);
   const link = (target: string, title: string) =>
     `<a target="_blank" rel="noopener noreferrer" href="${esc(target)}">${esc(title)} ↗</a>`;
+  void load(
+    "OpenSpring 웹",
+    "./web-index.json",
+    (items: { url: string; title: string; summary: string }[]) => {
+      const words = q.trim().toLowerCase().split(/\s+/);
+      return items
+        .filter(
+          (x) =>
+            x.url.startsWith("https://") &&
+            words.every((w) =>
+              (x.title + " " + x.summary + " " + x.url)
+                .toLowerCase()
+                .includes(w),
+            ),
+        )
+        .sort(
+          (a, b) =>
+            Number(norm(b.title).includes(norm(q))) -
+            Number(norm(a.title).includes(norm(q))),
+        )
+        .slice(0, onlyWeb ? 30 : 3)
+        .map(
+          (x) =>
+            "<article>" +
+            link(x.url, x.title) +
+            "<p>" +
+            esc(x.summary) +
+            "</p></article>",
+        )
+        .join("");
+    },
+  );
+  if (onlyWeb || (stream && localStorage.osExternal === "off")) return;
   const term = url(q);
-  section.innerHTML =
+  section.insertAdjacentHTML(
+    "afterbegin",
     (stream ? "<nav>" : "<h2>외부 자료</h2><nav>") +
-    [
-      ["Google", "https://www.google.com/search?q="],
-      ["Google 학술검색", "https://scholar.google.com/scholar?q="],
-      ["KOSIS", "https://kosis.kr/search/search.do?query="],
-      ["네이버", "https://search.naver.com/search.naver?query="],
-    ]
-      .map(([label, path]) => link(path + term, label))
-      .join(" ") +
-    "</nav>";
+      [
+        ["Google", "https://www.google.com/search?q="],
+        ["Google 학술검색", "https://scholar.google.com/scholar?q="],
+        ["KOSIS", "https://kosis.kr/search/search.do?query="],
+        ["네이버", "https://search.naver.com/search.naver?query="],
+      ]
+        .map(([label, path]) => link(path + term, label))
+        .join(" ") +
+      "</nav>",
+  );
   if (q.length > 100 || /@|\d[\d -]{7,}\d|https?:\/\//i.test(q)) {
     section.append("긴 문장과 연락처, URL은 자동 조회하지 않습니다.");
     return;
   }
   section.insertAdjacentHTML(
     "beforeend",
-    "<small>검색어는 Crossref와 위키백과에 전송됩니다. 상단 설정에서 자동 조회를 끌 수 있습니다.</small>",
+    "<small>검색어는 Crossref, Open Library와 위키백과에 전송됩니다. 상단 설정에서 자동 조회를 끌 수 있습니다.</small>",
   );
   async function load(
     title: string,
@@ -608,6 +651,23 @@ async function external(host: HTMLElement, q: string) {
       out.textContent = "자료를 불러오지 못했습니다. 잠시 후 다시 시도하세요.";
     }
   }
+  void load(
+    "Open Library",
+    "https://openlibrary.org/search.json?limit=3&fields=key,title,first_publish_year&q=" +
+      term,
+    (data) =>
+      data.docs
+        .filter((x: any) => /^\/works\/OL\d+W$/.test(x.key))
+        .map(
+          (x: any) =>
+            "<article>" +
+            link("https://openlibrary.org" + x.key, x.title) +
+            " " +
+            esc(String(x.first_publish_year || "")) +
+            "</article>",
+        )
+        .join(""),
+  );
   const metrics: [RegExp, string, string][] = [
     [/1인당|per capita/i, "NY.GDP.PCAP.CD", "1인당 GDP (미 달러)"],
     [/인구|population/i, "SP.POP.TOTL", "총인구 (명)"],

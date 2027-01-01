@@ -46,22 +46,42 @@ export async function render(
   let budget = 32;
   function expand(s: string, stack: string[] = []): string {
     return s.replace(
-      /^```[^\n]*\n[\s\S]*?^```|^\[include\((.+?)\)\]$/gm,
-      (full, t) => {
+      /^```[^\n]*\n[\s\S]*?^```|^\[include\((.+?)\)\]$|^!\[\[([^\]#|\n]+)(?:#([^\]|\n]+))?\]\]$/gm,
+      (full, t, embedded, section) => {
+        if (embedded) t = embedded;
         if (!t) return full;
         const [name, ...params] = t.split(",").map((x: string) => x.trim());
         const p = lookup(name);
-        const args = new Map(
+        const args = new Map<string, string>(
           params.map((x: string) => [
             x.split("=")[0],
             x.slice(x.indexOf("=") + 1),
           ]),
         );
         t = name;
+        let body = p?.body || "";
+        if (section && p) {
+          const headings = Array.from(
+            (body as string).matchAll(
+              /^\x60{3}[^\n]*\n[\s\S]*?^\x60{3}|^(#{1,6}|={1,6})#?[ \t]+(.+)$/gm,
+            ),
+          ).filter((m) => m[1]);
+          const index = headings.findIndex(
+            (m) => m[2].replace(/\s+#?=+$/, "").trim() === section,
+          );
+          if (index < 0) return "⚠ 문단 없음 " + esc(section);
+          const start = headings[index];
+          body = body.slice(
+            start.index,
+            headings
+              .slice(index + 1)
+              .find((m) => m[1].length <= start[1].length)?.index,
+          );
+        }
         return !p || stack.includes(t) || --budget < 0
           ? "⚠ 포함 오류 " + esc(t)
           : expand(
-              p.body.replace(
+              String(body).replace(
                 /@([^@=\n]+)(?:=([^@\n]*))?@/g,
                 (_: string, k: string, d: string) => args.get(k) ?? d ?? "",
               ),
@@ -134,6 +154,10 @@ export async function render(
     .replace(/\{\{\{([+-][1-5]) (.*?)\}\}\}/g, '<font size="$1">$2</font>')
     .replace(/^\[(?:목차|toc|각주|footnote)\]$/gim, "")
     .replace(
+      /^(={1,6})# (.+?) #\1$/gm,
+      (_, a, t) => "#".repeat(a.length) + ' <span class="osClosed"></span>' + t,
+    )
+    .replace(
       /^(=+)\s+(.+?)\s+\1$/gm,
       (_, a, t) => "#".repeat(Math.min(6, a.length)) + " " + t,
     )
@@ -172,12 +196,14 @@ export async function render(
         "</span>",
     )
     .replace(
-      /\[\[([^|\]#\n]+)#(\d+)(?:\|([^\]]+))?\]\]/g,
+      /\[\[([^|\]#\n]+)#([^|\]\n]+)(?:\|([^\]]+))?\]\]/g,
       (_, name, section, label) =>
         '<a class="wiki" href="#w/' +
         url(name) +
         "/" +
-        Math.max(0, Number(section) - 1) +
+        (/^\d+$/.test(section)
+          ? Math.max(0, Number(section) - 1)
+          : url(section)) +
         '" title="' +
         esc(name) +
         '">' +
@@ -235,7 +261,7 @@ export async function render(
           .map((cell: string) => {
             let attrs = "";
             const text = cell.replace(
-              /^(?:<(?:-\d+|\|\d+|:|\(|\)|#\w+|bgcolor=#\w+|width=\d+%?)>)+/,
+              /^(?:<(?:-\d+|\|\d+|:|\(|\)|#\w+|(?:table|row|col)?bgcolor=#\w+|(?:table)?width=\d+%?)>)+/,
               (part) => {
                 for (const [, tag] of part.matchAll(/<([^>]+)>/g)) {
                   if (/^-\d+$/.test(tag))
@@ -253,6 +279,18 @@ export async function render(
                       '"';
                   if (/^(bgcolor=)?#[0-9a-f]{3,6}$/i.test(tag))
                     attrs += ' bgcolor="' + tag.replace("bgcolor=", "") + '"';
+                  if (
+                    /^(?:table|row|col)bgcolor=#(?:[a-f0-9]{3}|[a-f0-9]{6})$|^tablewidth=\d{1,4}%?$/i.test(
+                      tag,
+                    )
+                  )
+                    attrs +=
+                      ' class="os-' +
+                      tag
+                        .replace("=", "-")
+                        .replace("#", "")
+                        .replace("%", "pct") +
+                      '"';
                   if (tag.startsWith("width="))
                     attrs += ' width="' + tag.slice(6) + '"';
                 }
@@ -283,16 +321,93 @@ export async function render(
       ALLOW_DATA_ATTR: false,
     },
   );
+  for (const cell of root.querySelectorAll<HTMLTableCellElement>(
+    "td[class^='os-']",
+  )) {
+    const table = cell.closest("table");
+    if (!table) continue;
+    const match = /^os-(table|row|col)bgcolor-([a-f0-9]{3}|[a-f0-9]{6})$/i.exec(
+      cell.className,
+    );
+    if (match) {
+      const color = "#" + match[2];
+      if (match[1] === "table") table.style.backgroundColor = color;
+      else if (match[1] === "row")
+        cell.parentElement!.style.backgroundColor = color;
+      else
+        for (const row of table.rows)
+          row.cells[cell.cellIndex]?.style.setProperty(
+            "background-color",
+            color,
+          );
+    }
+    const width = /^os-tablewidth-(\d{1,4})(pct)?$/.exec(cell.className);
+    if (width) table.style.width = width[1] + (width[2] ? "%" : "px");
+  }
   enhance(root);
   if (notes.length)
     root.insertAdjacentHTML(
       "beforeend",
-      "<hr><ol>" +
+      '<hr class="noteBoundary"><ol>' +
         notes
           .map((n, i) => '<li id="note' + (i + 1) + '">' + esc(n) + "</li>")
           .join("") +
         "</ol>",
     );
+  function fold(parent: Element) {
+    const levels: number[] = [];
+    for (const item of Array.from(parent.children) as HTMLElement[]) {
+      if (item.matches(".noteBoundary")) levels.length = 0;
+      if (item.matches("h1,h2,h3,h4,h5,h6")) {
+        const depth = Number(item.tagName[1]);
+        while (levels.length && levels[levels.length - 1] >= depth)
+          levels.pop();
+        item.hidden = !!levels.length;
+        item.setAttribute(
+          "aria-expanded",
+          String(!item.classList.contains("closed")),
+        );
+        if (item.classList.contains("closed")) levels.push(depth);
+      } else if (levels.length || item.hasAttribute("data-folded")) {
+        item.hidden = !!levels.length;
+        item.toggleAttribute("data-folded", item.hidden);
+      }
+    }
+  }
+  const parents = new Set<Element>();
+  function reveal(target: Element) {
+    for (const parent of parents)
+      if (parent.contains(target)) {
+        for (
+          let n = target.previousElementSibling;
+          n;
+          n = n.previousElementSibling
+        )
+          if (n.matches("h1,h2,h3,h4,h5,h6")) n.classList.remove("closed");
+        fold(parent);
+      }
+    target.scrollIntoView();
+  }
+  root
+    .querySelectorAll<HTMLAnchorElement>('sup a[href^="#note"]')
+    .forEach((ref, i) => {
+      if (!/^#note\d+$/.test(ref.hash)) return;
+      const note = root.querySelector(ref.hash);
+      if (!note) return;
+      ref.id = "ref" + i;
+      const back = document.createElement("a");
+      back.href = "#" + ref.id;
+      back.textContent = " ↩" + (i + 1);
+      back.onclick = (e) => {
+        e.preventDefault();
+        reveal(ref.closest("p,li") || ref);
+      };
+      ref.onclick = (e) => {
+        e.preventDefault();
+        reveal(note);
+      };
+      note.append(back);
+    });
   const toc = document.createElement("details");
   toc.open = true;
   toc.innerHTML = "<summary>목차</summary>";
@@ -303,22 +418,28 @@ export async function render(
     counts[depth - 1] = (counts[depth - 1] || 0) + 1;
     const num = counts.filter(Boolean).join(".") + ". ";
     h.id = "section" + i;
+    h.setAttribute("data-number", "s-" + num.slice(0, -2));
+    h.setAttribute("data-title", h.textContent || "");
+    if (h.querySelector(".osClosed")) h.classList.add("closed");
+    parents.add(h.parentElement!);
+    h.addEventListener("reveal", () => reveal(h));
     h.prepend(num);
     const a = document.createElement("a");
     a.textContent = h.textContent;
     a.href = "#" + h.id;
     a.style.paddingLeft = (depth - 1) * 12 + "px";
     toc.append(a);
-    h.addEventListener("click", () => {
-      const hide = h.classList.toggle("closed");
-      for (
-        let n = h.nextElementSibling;
-        n && !/^H[1-6]$/.test(n.tagName);
-        n = n.nextElementSibling
-      )
-        (n as HTMLElement).hidden = hide;
+    a.onclick = (e) => {
+      e.preventDefault();
+      reveal(h);
+    };
+    h.addEventListener("click", (e) => {
+      if ((e.target as Element).closest("a,button")) return;
+      h.classList.toggle("closed");
+      fold(h.parentElement!);
     });
   });
+  parents.forEach(fold);
   if (counts.length) root.prepend(toc);
   root.querySelectorAll<HTMLAnchorElement>('a[href^="#anchor/"]').forEach(
     (a) =>

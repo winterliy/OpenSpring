@@ -11,7 +11,7 @@ const languages = new Map([
   ["run-js", "JavaScript · 실행"],
   ["run-sql", "SQL · 실행"],
   ["python", "Python"],
-  ["typescript", "TypeScript"],
+  ["typescript", "TypeScript · 실행"],
   ["go", "Go"],
   ["php", "PHP"],
   ["cpp", "C++"],
@@ -99,7 +99,7 @@ export function codebox(
     if (active !== title.value) drafts.set(active, editor.value);
     active = title.value;
     sql = active === "run-sql";
-    const canRun = sql || active === "run-js";
+    const canRun = active === "typescript" || sql || active === "run-js";
     run.hidden = !canRun;
     editor.value = drafts.get(active) ?? seed(active);
     editor.rows = Math.max(
@@ -195,7 +195,11 @@ export function codebox(
           result.append(table, values.length + "행");
         }
       };
-      worker.postMessage({ source: editor.value, rows: rows?.() });
+      worker.postMessage({
+        language: active,
+        source: editor.value,
+        rows: rows?.(),
+      });
     } catch (e) {
       finish();
       result.textContent = String(e);

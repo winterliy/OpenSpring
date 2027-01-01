@@ -5,6 +5,7 @@ export async function memberTest(browser, base) {
   page.setDefaultTimeout(9000);
   const title = "봄 실습",
     source = "---\ntitle: 봄 실습\ncategory: [위키]\n---\n# 기록\n단풍과 봄비";
+  let recovered = false;
   let adminSession = false;
   let row,
     conflict = true;
@@ -136,6 +137,19 @@ export async function memberTest(browser, base) {
               },
             ],
       });
+    if (path === "/rest/v1/rpc/hot_topics") return r.fulfill({ json: [] });
+    if (path === "/auth/v1/recover") {
+      assert.equal(
+        new URL(request.url()).searchParams.get("redirect_to"),
+        base,
+      );
+      assert.ok(request.postDataJSON().code_challenge);
+      return r.fulfill({ json: {} });
+    }
+    if (path === "/auth/v1/user" && request.method() === "PUT") {
+      recovered = request.postDataJSON().password === "test-new-password";
+      return r.fulfill({ json: { id: "test", email: "test@example.invalid" } });
+    }
     if (path === "/auth/v1/token")
       return r.fulfill({
         json: {
@@ -169,6 +183,40 @@ export async function memberTest(browser, base) {
     return r.abort();
   });
   try {
+    await page.goto(base + "#writer");
+    await page.fill(
+      ".editor>textarea",
+      "==# 첫째 #==\n가\n=== 하위 ===\n나\n== 둘째 ==\n다[*a 각주]",
+    );
+    await page.waitForSelector(".editor article h2.closed");
+    assert.equal(await page.locator(".editor article h3").isVisible(), false);
+    await page.locator(".editor article h2").first().click();
+    await page.waitForSelector(".editor article h3");
+    await page.locator(".editor article sup a").click();
+    assert.equal(new URL(page.url()).hash, "#writer");
+    await page.getByRole("button", { name: "문단 구성", exact: true }).click();
+    await page.locator('dialog button[title="아래로 이동"]').first().click();
+    assert.match(await page.inputValue(".editor>textarea"), /^== 둘째 ==/);
+    await page
+      .locator("dialog[open]")
+      .getByText("닫기", { exact: true })
+      .click();
+    await page.getByRole("button", { name: "사이트에 게시" }).click();
+    await page.locator("dialog [type=email]").fill("test@example.invalid");
+    await page.getByText("비밀번호 찾기", { exact: true }).click();
+    await page.getByText(/등록된 주소라면/).waitFor();
+    await page.goto(base + "?code=mock-recovery");
+    await page.waitForSelector("dialog.member input[type=password]");
+    assert.equal(new URL(page.url()).search, "");
+    for (const field of await page
+      .locator("dialog.member input[type=password]")
+      .all())
+      await field.fill("test-new-password");
+    await page.getByText("변경 후 로그아웃").click();
+    await page.locator("dialog.member[open]").waitFor({ state: "hidden" });
+    assert.ok(recovered);
+    await page.goto(base + "#search/INAZINA/web");
+    await page.locator(".outsideResults article a").first().waitFor();
     await page.goto(base + "#writer");
     await page.fill(".editor>textarea", source);
     const publish = page.getByRole("button", { name: "사이트에 게시" });
