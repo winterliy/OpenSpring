@@ -42,6 +42,10 @@ export function writerAssets(options: {
       : undefined,
   );
   return {
+    names() {
+      guard();
+      return store.names();
+    },
     async send(batch: readonly (readonly [string, File])[]) {
       guard();
       if (busy) throw Error("BUSY");

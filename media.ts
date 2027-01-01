@@ -21,6 +21,7 @@ function modal(content: HTMLElement) {
   document.body.append(d);
   d.onclose = () => d.remove();
   d.showModal();
+  return d;
 }
 function frame(src: string, title: string, player = false) {
   const f = document.createElement("iframe");
@@ -247,13 +248,15 @@ export function attach(
       return;
     const bucket = client.storage.from("wiki-media");
     const member = currentMember()!.id;
-    upload.disabled = true;
+    upload.disabled = versions.disabled = true;
     try {
       status.value = "업로드 중…";
       const { writerAssets } = await import("./modules/AA/writer");
       const assets = writerAssets({
-        member, current: () => currentMember()?.id ?? null,
-        bucket, storage: localStorage,
+        member,
+        current: () => currentMember()?.id ?? null,
+        bucket,
+        storage: localStorage,
         rpc: { rpc: async (name) => await client.rpc(name) },
       });
       const { replacements } = await assets.send(batch);
@@ -267,11 +270,141 @@ export function attach(
     } catch {
       status.value = "업로드 실패 · 형식, 계정과 일일 한도를 확인하세요.";
     } finally {
-      upload.disabled = false;
+      upload.disabled = versions.disabled = false;
+    }
+  });
+  const versions = button("첨부 이력", async () => {
+    const { client, currentMember, account, wikiHistory } =
+      await import("./cloud");
+    const member = currentMember()?.id;
+    if (!member) return account();
+    const panel = document.createElement("section");
+    const dialog = modal(panel);
+    const { data } = client.auth.onAuthStateChange((_event, session) => {
+      if (session?.user.id !== member) dialog.close();
+    });
+    dialog.addEventListener(
+      "close",
+      () => {
+        data.subscription.unsubscribe();
+        window.removeEventListener("hashchange", close);
+      },
+      { once: true },
+    );
+    function close() {
+      dialog.close();
+    }
+    window.addEventListener("hashchange", close);
+    panel.textContent = "첨부 이력을 확인하고 있습니다.";
+    try {
+      const [{ writerAssets }, { parse }] = await Promise.all([
+        import("./modules/AA/writer"),
+        import("./wiki"),
+      ]);
+      if (!dialog.open || currentMember()?.id !== member) return;
+      const openStore = () =>
+        writerAssets({
+          member,
+          current: () => currentMember()?.id ?? null,
+          bucket: client.storage.from("wiki-media"),
+          storage: localStorage,
+        });
+      const files = openStore().names();
+      if (!files.length) {
+        panel.textContent =
+          "이 브라우저에서 이 계정으로 올린 첨부 이력이 없습니다.";
+        return;
+      }
+      const name = document.createElement("select");
+      name.setAttribute("aria-label", "첨부 파일명");
+      for (const file of files) name.add(new Option(file, file));
+      const notice = document.createElement("p");
+      notice.textContent =
+        "이 브라우저의 내 업로드 기록입니다. 목록에서 삭제해도 공개 파일과 기존 문서의 링크는 유지됩니다.";
+      const scope = document.createElement("p");
+      const list = document.createElement("ol");
+      const title = parse(area.value).title;
+      let history: Awaited<ReturnType<typeof wikiHistory>> = [];
+      scope.textContent = "현재 초안의 참조만 표시합니다.";
+      function draw() {
+        if (!dialog.open || currentMember()?.id !== member) return;
+        const store = openStore();
+        store.index(title, [{ Hash: "초안", Text: area.value }, ...history]);
+        const filename = name.value;
+        const rows = store.history(filename);
+        list.replaceChildren();
+        for (const { revision, asset } of rows) {
+          const item = document.createElement("li");
+          item.textContent = "v" + revision + " · ";
+          if (!asset) item.append("목록에서 삭제됨");
+          else {
+            const refs = store
+              .references(asset.url)
+              .map((key) => JSON.parse(key)[2]);
+            const link = document.createElement("a");
+            link.href = asset.url;
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            link.textContent = "공개 파일 열기";
+            item.append(
+              link,
+              " · 참조 " + (refs.join(", ") || "표시 범위 내 없음"),
+            );
+            if (revision === rows.length)
+              item.append(
+                button("목록에서 삭제", async () => {
+                  if (
+                    !confirm(
+                      filename +
+                        "을 이 브라우저의 목록에서 삭제할까요? 공개 파일은 그대로 유지됩니다.",
+                    )
+                  )
+                    return;
+                  try {
+                    await openStore().remove(filename, revision);
+                    if (openStore().history(filename).at(-1)?.asset !== null)
+                      throw Error();
+                    draw();
+                  } catch {
+                    if (dialog.open)
+                      scope.textContent =
+                        "이력을 변경하지 못했습니다. 창을 닫고 다시 확인하세요.";
+                  }
+                }),
+              );
+          }
+          list.append(item);
+        }
+      }
+      name.onchange = draw;
+      panel.replaceChildren(notice, name, scope, list);
+      draw();
+      if (title) {
+        const scan = button("이 문서의 이전 판 참조 확인", async () => {
+          scan.disabled = true;
+          try {
+            history = await wikiHistory(title);
+            scope.textContent =
+              "현재 초안과 불러온 이전 판 " +
+              history.length +
+              "건의 참조입니다.";
+            draw();
+          } catch {
+            scope.textContent =
+              "이전 판을 불러오지 못했습니다. 현재 초안의 참조만 표시합니다.";
+            scan.disabled = false;
+          }
+        });
+        name.after(scan);
+      }
+    } catch {
+      panel.textContent =
+        "첨부 이력을 열지 못했습니다. 로그인과 브라우저 저장소 설정을 확인하세요.";
     }
   });
   info.append(
     upload,
+    versions,
     " 파일당 10MB · 하루 10개 · 업로드 전에는 이 탭에서만 표시됩니다. ",
     status,
   );

@@ -425,10 +425,12 @@ try {
   const repoLinks = await page
     .locator(".repoList h2 a")
     .evaluateAll((as) => as.map((a) => a.hash));
-  assert.equal(new Set(repoLinks).size, 19);
+  assert.equal(new Set(repoLinks).size, 20);
+  assert.ok(repoLinks.filter(link=>link.startsWith("#w/")).length >= 19);
   await page.selectOption('[aria-label="주 언어"]', "Kotlin");
   assert.equal(await page.locator(".repoList h2 a").count(), 7);
   for (const hash of repoLinks) {
+    if (hash === "#search/winterliy.github.io") continue;
     await openHash(hash.slice(1));
     const t = decodeURIComponent(hash.slice(3));
     await page.waitForFunction(

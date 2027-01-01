@@ -1,3 +1,5 @@
+import { citationPages } from "./modules/J/citations";
+import { provider } from "./modules/J/providers";
 import { media } from "./media";
 import { esc, url } from "./wiki";
 import { btn } from "./blocks";
@@ -62,11 +64,22 @@ export function youtube(
       nav.append(a);
     }
   area.append(nav);
+  if (
+    term &&
+    term.length <= 100 &&
+    !/@|\d[\d -]{7,}\d|https?:\/\//i.test(term)
+  ) {
+    provider(
+      area,
+      "한국어 위키백과 인용 YouTube 영상",
+      citationPages(term, true),
+    );
+  }
   const key = import.meta.env.VITE_YOUTUBE_API_KEY;
   if (!key || !term) {
     const note = document.createElement("p");
     note.textContent = !key
-      ? "실시간 검색은 API 키 설정 후 사용할 수 있습니다. 위의 YouTube 링크에서 전체 영상을 검색하세요."
+      ? "API 키 없이 위키백과 문서가 인용한 영상을 찾을 수 있습니다. 전체 검색은 YouTube에서 확인하세요."
       : "검색어를 입력하면 YouTube 실시간 검색을 사용할 수 있습니다.";
     area.append(note);
     return;

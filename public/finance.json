@@ -1,0 +1,158 @@
+{
+  "stocks": [
+    {
+      "title": "한국 상장기업 시가총액 / GDP · WFE · World Bank CC BY 4.0",
+      "value": "146.495 %",
+      "asOf": "2025-12-31",
+      "source": "https://data.worldbank.org/indicator/CM.MKT.LCAP.GD.ZS",
+      "terms": "https://data.worldbank.org/indicator/CM.MKT.LCAP.GD.ZS",
+      "redistribution": true,
+      "reviewedAt": "2027-01-01",
+      "validUntil": "2027-07-01"
+    },
+    {
+      "title": "한국 상장기업 시가총액 / GDP · WFE · World Bank CC BY 4.0",
+      "value": "82.811 %",
+      "asOf": "2024-12-31",
+      "source": "https://data.worldbank.org/indicator/CM.MKT.LCAP.GD.ZS",
+      "terms": "https://data.worldbank.org/indicator/CM.MKT.LCAP.GD.ZS",
+      "redistribution": true,
+      "reviewedAt": "2027-01-01",
+      "validUntil": "2027-07-01"
+    },
+    {
+      "title": "한국 상장기업 시가총액 / GDP · WFE · World Bank CC BY 4.0",
+      "value": "106.727 %",
+      "asOf": "2023-12-31",
+      "source": "https://data.worldbank.org/indicator/CM.MKT.LCAP.GD.ZS",
+      "terms": "https://data.worldbank.org/indicator/CM.MKT.LCAP.GD.ZS",
+      "redistribution": true,
+      "reviewedAt": "2027-01-01",
+      "validUntil": "2027-07-01"
+    },
+    {
+      "title": "한국 상장기업 시가총액 / GDP · WFE · World Bank CC BY 4.0",
+      "value": "91.222 %",
+      "asOf": "2022-12-31",
+      "source": "https://data.worldbank.org/indicator/CM.MKT.LCAP.GD.ZS",
+      "terms": "https://data.worldbank.org/indicator/CM.MKT.LCAP.GD.ZS",
+      "redistribution": true,
+      "reviewedAt": "2027-01-01",
+      "validUntil": "2027-07-01"
+    },
+    {
+      "title": "한국 상장기업 시가총액 / GDP · WFE · World Bank CC BY 4.0",
+      "value": "114.135 %",
+      "asOf": "2021-12-31",
+      "source": "https://data.worldbank.org/indicator/CM.MKT.LCAP.GD.ZS",
+      "terms": "https://data.worldbank.org/indicator/CM.MKT.LCAP.GD.ZS",
+      "redistribution": true,
+      "reviewedAt": "2027-01-01",
+      "validUntil": "2027-07-01"
+    },
+    {
+      "title": "한국 상장기업 시가총액 / GDP · WFE · World Bank CC BY 4.0",
+      "value": "124.776 %",
+      "asOf": "2020-12-31",
+      "source": "https://data.worldbank.org/indicator/CM.MKT.LCAP.GD.ZS",
+      "terms": "https://data.worldbank.org/indicator/CM.MKT.LCAP.GD.ZS",
+      "redistribution": true,
+      "reviewedAt": "2027-01-01",
+      "validUntil": "2027-07-01"
+    }
+  ],
+  "bank": [
+    {
+      "title": "한국 대출금리 · IMF IFS · World Bank CC BY 4.0",
+      "value": "4.193 %",
+      "asOf": "2025-12-31",
+      "source": "https://data.worldbank.org/indicator/FR.INR.LEND",
+      "terms": "https://data.worldbank.org/indicator/FR.INR.LEND",
+      "redistribution": true,
+      "reviewedAt": "2027-01-01",
+      "validUntil": "2027-07-01"
+    },
+    {
+      "title": "한국 대출금리 · IMF IFS · World Bank CC BY 4.0",
+      "value": "4.727 %",
+      "asOf": "2024-12-31",
+      "source": "https://data.worldbank.org/indicator/FR.INR.LEND",
+      "terms": "https://data.worldbank.org/indicator/FR.INR.LEND",
+      "redistribution": true,
+      "reviewedAt": "2027-01-01",
+      "validUntil": "2027-07-01"
+    },
+    {
+      "title": "한국 대출금리 · IMF IFS · World Bank CC BY 4.0",
+      "value": "5.189 %",
+      "asOf": "2023-12-31",
+      "source": "https://data.worldbank.org/indicator/FR.INR.LEND",
+      "terms": "https://data.worldbank.org/indicator/FR.INR.LEND",
+      "redistribution": true,
+      "reviewedAt": "2027-01-01",
+      "validUntil": "2027-07-01"
+    },
+    {
+      "title": "한국 대출금리 · IMF IFS · World Bank CC BY 4.0",
+      "value": "4.293 %",
+      "asOf": "2022-12-31",
+      "source": "https://data.worldbank.org/indicator/FR.INR.LEND",
+      "terms": "https://data.worldbank.org/indicator/FR.INR.LEND",
+      "redistribution": true,
+      "reviewedAt": "2027-01-01",
+      "validUntil": "2027-07-01"
+    },
+    {
+      "title": "한국 대출금리 · IMF IFS · World Bank CC BY 4.0",
+      "value": "2.884 %",
+      "asOf": "2021-12-31",
+      "source": "https://data.worldbank.org/indicator/FR.INR.LEND",
+      "terms": "https://data.worldbank.org/indicator/FR.INR.LEND",
+      "redistribution": true,
+      "reviewedAt": "2027-01-01",
+      "validUntil": "2027-07-01"
+    },
+    {
+      "title": "한국 대출금리 · IMF IFS · World Bank CC BY 4.0",
+      "value": "2.802 %",
+      "asOf": "2020-12-31",
+      "source": "https://data.worldbank.org/indicator/FR.INR.LEND",
+      "terms": "https://data.worldbank.org/indicator/FR.INR.LEND",
+      "redistribution": true,
+      "reviewedAt": "2027-01-01",
+      "validUntil": "2027-07-01"
+    }
+  ],
+  "realty": [
+    {
+      "title": "한국 도시 토지 면적 · CIESIN LECZ (가격 정보 제외) · World Bank CC BY 4.0",
+      "value": "12,473.408 km²",
+      "asOf": "2015-12-31",
+      "source": "https://data.worldbank.org/indicator/AG.LND.TOTL.UR.K2",
+      "terms": "https://data.worldbank.org/indicator/AG.LND.TOTL.UR.K2",
+      "redistribution": true,
+      "reviewedAt": "2027-01-01",
+      "validUntil": "2027-07-01"
+    },
+    {
+      "title": "한국 도시 토지 면적 · CIESIN LECZ (가격 정보 제외) · World Bank CC BY 4.0",
+      "value": "10,324.508 km²",
+      "asOf": "2000-12-31",
+      "source": "https://data.worldbank.org/indicator/AG.LND.TOTL.UR.K2",
+      "terms": "https://data.worldbank.org/indicator/AG.LND.TOTL.UR.K2",
+      "redistribution": true,
+      "reviewedAt": "2027-01-01",
+      "validUntil": "2027-07-01"
+    },
+    {
+      "title": "한국 도시 토지 면적 · CIESIN LECZ (가격 정보 제외) · World Bank CC BY 4.0",
+      "value": "8,036.644 km²",
+      "asOf": "1990-12-31",
+      "source": "https://data.worldbank.org/indicator/AG.LND.TOTL.UR.K2",
+      "terms": "https://data.worldbank.org/indicator/AG.LND.TOTL.UR.K2",
+      "redistribution": true,
+      "reviewedAt": "2027-01-01",
+      "validUntil": "2027-07-01"
+    }
+  ]
+}
