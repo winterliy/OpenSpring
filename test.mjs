@@ -1,4 +1,5 @@
 import "./scripts/merge-test.mjs";
+import "./scripts/relevance-test.mjs";
 import { memberTest } from "./scripts/member-test.mjs";
 import { runnerTest } from "./scripts/runner-test.mjs";
 import { studioTest } from "./scripts/studio-test.mjs";
@@ -193,6 +194,14 @@ try {
   await page.locator("#trendList a").first().click();
   await page.waitForSelector(".resultStream");
   await page.evaluate(() => (localStorage.osExternal = "off"));
+  await openHash("search/OpenSpring에서는/title");
+  await page.locator('.resultStream a.card[href="#w/OpenSpring"]').waitFor();
+  await page.getByText("역링크순", { exact: true }).click();
+  await page
+    .locator(".resultStream a.card small")
+    .filter({ hasText: /역링크 [0-9]+개/ })
+    .first()
+    .waitFor();
   await openHash("search/12*7");
   await page.getByText("84", { exact: true }).first().waitFor();
   await openHash("search/3km m");
@@ -201,7 +210,30 @@ try {
   await page.waitForSelector('.instant [aria-label="도시"]');
   await openHash("search/제주 날씨");
   await page.waitForSelector(".instant .weatherNow");
+  let requests = 0;
+  const webIndex = "**/web-index.json";
+  await page.route(webIndex, (route) =>
+    ++requests === 1
+      ? route.fulfill({ status: 503 })
+      : route.fulfill({
+          json: [
+            {
+              title: "서울 자료",
+              url: "https://example.org/",
+              summary: "서울",
+            },
+          ],
+        }),
+  );
   await openHash("search/서울/web");
+  await page.getByRole("button", { name: "OpenSpring 웹 다시 시도" }).click();
+  await page
+    .locator(".outsideResults a")
+    .filter({ hasText: "서울 자료" })
+    .first()
+    .waitFor();
+  assert.equal(requests, 2);
+  await page.unroute(webIndex);
   await page.locator(".searchPages a").getByText("다음").click();
   await page.locator(".searchPages a").getByText("이전").waitFor();
   assert.match(page.url(), /web\/score\/2$/);
