@@ -1,7 +1,32 @@
 import { addon } from "./addons";
 import { media, enhance } from "./media";
-import { marked } from "marked";
+import { Marked } from "marked";
 import clean from "dompurify";
+// Parse --text-- at the Markdown inline stage so code, escapes and link URLs stay literal.
+const marked = new Marked({
+  extensions: [
+    {
+      name: "namuStrike",
+      level: "inline",
+      start(src) {
+        return src.indexOf("--");
+      },
+      tokenizer(src) {
+        const match =
+          /^--(?![-\s])((?:\\[^\n]|[^\\\n-]|-(?!-))+?)(?<!\s)--(?!-)/.exec(src);
+        if (!match) return;
+        return {
+          type: "namuStrike",
+          raw: match[0],
+          tokens: this.lexer.inlineTokens(match[1]),
+        };
+      },
+      renderer(token) {
+        return "<del>" + this.parser.parseInline(token.tokens!) + "</del>";
+      },
+    },
+  ],
+});
 export const esc = (s: string) =>
   s
     .replaceAll("&", "&amp;")

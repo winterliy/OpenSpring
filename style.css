@@ -68,6 +68,25 @@ a:hover {
   outline: 2px solid var(--title);
   outline-offset: 2px;
 }
+.skipMain {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 1000;
+  padding: 12px 20px;
+  background: var(--paper);
+  color: var(--title);
+  font-weight: 700;
+  border-radius: 8px;
+  box-shadow: var(--lift);
+  transform: translateY(calc(-100% - 24px));
+}
+.skipMain:focus {
+  transform: none;
+}
+#mainContent:focus-visible {
+  outline-offset: -2px;
+}
 h1,
 h2,
 h3,

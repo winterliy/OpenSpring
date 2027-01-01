@@ -7,8 +7,18 @@
     OpenSpring
   </title>
   <body>
+    <a class="skipMain" href="#mainContent">본문 바로가기</a>
     <header></header>
-    <main></main>
+    <main id="mainContent" tabindex="-1"></main>
+    <script>
+      // 해시를 바꾸면 라우터가 현재 문서를 교체하므로 포커스만 이동한다.
+      document.querySelector(".skipMain").addEventListener("click", (event) => {
+        event.preventDefault();
+        const content = document.getElementById("mainContent");
+        content.focus({ preventScroll: true });
+        content.scrollIntoView({ block: "start" });
+      });
+    </script>
     <script type="module" src="/main.ts"></script>
   </body>
 </html>

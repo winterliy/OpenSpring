@@ -19,6 +19,9 @@ jobs:
         with:
           node-version: 24
       - run: npm ci
+      - run: node scripts/check-coordination.mjs
+      - run: node scripts/quality-test.mjs
+      - run: node scripts/wiki-inline-test.mjs
       - uses: actions/cache@v4
         with:
           path: .index-cache

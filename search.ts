@@ -8,7 +8,7 @@ import MiniSearch from "minisearch";
 import Hangul from "hangul-js";
 import { esc, url } from "./wiki";
 import { suggestBox } from "./suggest";
-import { linkStats } from "./relevance";
+import { linkStats, queryTokens } from "./relevance";
 import { references, type Doc } from "./portal";
 
 const norm = (s: string) =>
@@ -271,12 +271,8 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
     }
     const idx = await index;
     if (!host.isConnected) return;
-    const tokens = Array.from(q.matchAll(/(-?)"([^"]+)"|(-?)(\S+)/g), (m) => ({
-      negative: !!(m[1] || m[3]),
-      phrase: !!m[2],
-      raw: m[2] || m[4].replace(/^\+(?=.)/, ""),
-      required: !m[2] && m[4].startsWith("+"),
-    })).slice(0, 30);
+    const tokens = queryTokens(q, scope, stats.root);
+    const queryRoot = tokens.length === 1 ? tokens[0].root : "";
     const query = tokens
       .filter(
         (t) =>
@@ -301,18 +297,6 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
       corrected !== q && docs.some((d) => d.t.includes(norm(corrected)))
         ? corrected
         : "";
-    const roots = new Map(
-      tokens
-        .filter(
-          (t) =>
-            !t.negative &&
-            !t.required &&
-            !t.phrase &&
-            !t.raw.includes(":") &&
-            ["all", "title"].includes(scope),
-        )
-        .map((t) => [t.raw, stats.root(t.raw)]),
-    );
     const ranked = docs
       .map(({ p, t, b, cats }) => {
         const repo = repositories.find((r) => r.title === p.Title);
@@ -326,7 +310,7 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
                 : scope === "cat"
                   ? cats
                   : [...t, b, ...cats, norm(p.desc)];
-        const matches = tokens.every(({ negative, phrase, raw }) => {
+        const matches = tokens.every(({ negative, phrase, raw, root }) => {
           const f =
             !phrase &&
             raw.match(/^(분류|제목|본문|category|title|언어|lang):(.+)$/);
@@ -354,7 +338,6 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
                   x.includes(norm(term)) ||
                   (/^[ㄱ-ㅎ]+$/.test(term) && initial(x).includes(term)),
               );
-          const root = roots.get(raw);
           return (ok || (!!root && t.includes(root))) !== negative;
         });
         const fuzzy =
@@ -374,7 +357,7 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
         const inbound = stats.counts.get(p.Title) || 0;
         const score =
           Math.min(12, 3 * Math.log2(1 + inbound)) +
-          (t.includes(roots.get(q) || "") && roots.get(q) ? 250 : 0) +
+          (queryRoot && t.includes(queryRoot) ? 250 : 0) +
           (matches ? 100 : 0) +
           (query &&
           t.some((x) => x.startsWith(norm(query))) &&
@@ -418,7 +401,7 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
       page = scope === "all" ? requested : Math.min(requested, pages);
     const terms = tokens
       .filter((t) => !t.negative)
-      .flatMap((t) => [t.raw.split(":").pop()!, roots.get(t.raw) || ""])
+      .flatMap((t) => [t.raw.split(":").pop()!, t.root])
       .filter(Boolean);
     const highlight = (s: string) => markTerms(s, terms);
     const cards = ranked
