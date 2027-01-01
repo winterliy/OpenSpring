@@ -1,10 +1,5 @@
 [
   {
-    "url": "https://winterliy.github.io/INAZINA/",
-    "title": "INAZINA Team · Discord 봇 Inazina",
-    "summary": "INAZINA 팀 — Discord 봇 Inazina를 만들고 운영하는 팀입니다. 공식 규칙과 문서를 안내합니다."
-  },
-  {
     "url": "https://winterliy.github.io/INAZINA/help/",
     "title": "명령어 도움말 · INAZINA",
     "summary": "이 문서는 INAZINA의 명령어와 나루(웹)의 기능을 글로 풀어 설명합니다."
@@ -35,9 +30,9 @@
     "summary": "이 규칙은 회사의 운영진(관리자 권한을 가진 사람)이 지켜야 할 기준을 정함을 목적으로 한다. 이용자에게 운영진이 어떤 원칙으로 일하는지 알리기 위하여 공개한다."
   },
   {
-    "url": "https://go.dev/doc/",
-    "title": "Documentation - The Go Programming Language",
-    "summary": "DocumentationGetting StartedUsing and understanding GoReferences"
+    "url": "https://winterliy.github.io/INAZINA/",
+    "title": "INAZINA Team · Discord 봇 Inazina",
+    "summary": "INAZINA 팀 — Discord 봇 Inazina를 만들고 운영하는 팀입니다. 공식 규칙과 문서를 안내합니다."
   },
   {
     "url": "https://go.dev/doc/devel/release",
@@ -105,9 +100,119 @@
     "summary": "Contribution GuideBecoming a contributorBefore contributing codeSending a change via Gerrit"
   },
   {
-    "url": "https://www.python.org/about/",
-    "title": "About Python™ | Python.org",
-    "summary": "The official home of the Python Programming Language"
+    "url": "https://go.dev/doc/",
+    "title": "Documentation - The Go Programming Language",
+    "summary": "DocumentationGetting StartedUsing and understanding GoReferences"
+  },
+  {
+    "url": "https://go.dev/doc/tutorial/database-access",
+    "title": "Tutorial: Accessing a relational database - The Go Programming Language",
+    "summary": "Tutorial: Accessing a relational databasePrerequisitesCreate a folder for your codeSet up a database"
+  },
+  {
+    "url": "https://go.dev/doc/database/open-handle",
+    "title": "Opening a database handle - The Go Programming Language",
+    "summary": "Opening a database handle"
+  },
+  {
+    "url": "https://go.dev/doc/database/change-data",
+    "title": "Executing SQL statements that don't return data - The Go Programming Language",
+    "summary": "Executing SQL statements that don't return data"
+  },
+  {
+    "url": "https://go.dev/doc/database/querying",
+    "title": "Querying for data - The Go Programming Language",
+    "summary": "Querying for data"
+  },
+  {
+    "url": "https://go.dev/doc/database/prepared-statements",
+    "title": "Using prepared statements - The Go Programming Language",
+    "summary": "Using prepared statements"
+  },
+  {
+    "url": "https://go.dev/doc/database/execute-transactions",
+    "title": "Executing transactions - The Go Programming Language",
+    "summary": "Executing transactions"
+  },
+  {
+    "url": "https://go.dev/doc/database/cancel-operations",
+    "title": "Canceling in-progress operations - The Go Programming Language",
+    "summary": "Canceling in-progress operations"
+  },
+  {
+    "url": "https://go.dev/doc/database/manage-connections",
+    "title": "Managing connections - The Go Programming Language",
+    "summary": "Managing connections"
+  },
+  {
+    "url": "https://go.dev/doc/database/sql-injection",
+    "title": "Avoiding SQL injection risk - The Go Programming Language",
+    "summary": "Avoiding SQL injection risk"
+  },
+  {
+    "url": "https://go.dev/doc/modules/developing",
+    "title": "Developing and publishing modules - The Go Programming Language",
+    "summary": "Developing and publishing modulesWorkflow for developing and publishing modulesDesign and developmentDecentralized publishing"
+  },
+  {
+    "url": "https://go.dev/doc/modules/release-workflow",
+    "title": "Module release and versioning workflow - The Go Programming Language",
+    "summary": "Module release and versioning workflowCommon workflow stepsCoding against an unpublished modulePublishing pre-release versions"
+  },
+  {
+    "url": "https://go.dev/doc/modules/managing-source",
+    "title": "Managing module source - The Go Programming Language",
+    "summary": "Managing module sourceHow Go tools find your published moduleOrganizing code in the repositoryChoosing repository scope"
+  },
+  {
+    "url": "https://go.dev/doc/modules/layout",
+    "title": "Organizing a Go module - The Go Programming Language",
+    "summary": "Organizing a Go module"
+  },
+  {
+    "url": "https://go.dev/doc/modules/major-version",
+    "title": "Developing a major version update - The Go Programming Language",
+    "summary": "Developing a major version updateConsiderations for a major version updateBranching for a major release"
+  },
+  {
+    "url": "https://go.dev/doc/modules/publishing",
+    "title": "Publishing a module - The Go Programming Language",
+    "summary": "Publishing a modulePublishing steps"
+  },
+  {
+    "url": "https://go.dev/doc/modules/version-numbers",
+    "title": "Module version numbering - The Go Programming Language",
+    "summary": "Module version numberingIn developmentPre-release versionMinor version"
+  },
+  {
+    "url": "https://go.dev/doc/tutorial/json",
+    "title": "Tutorial: Working with JSON - The Go Programming Language",
+    "summary": "Tutorial: Working with JSONEncodingDecodingGeneric JSON with any"
+  },
+  {
+    "url": "https://go.dev/doc/comment",
+    "title": "Go Doc Comments - The Go Programming Language",
+    "summary": "Go Doc CommentsPackagesCommandsTypes"
+  },
+  {
+    "url": "https://go.dev/doc/gdb",
+    "title": "Debugging Go Code with GDB - The Go Programming Language",
+    "summary": "Debugging Go Code with GDBIntroductionTutorial"
+  },
+  {
+    "url": "https://go.dev/doc/asm",
+    "title": "A Quick Guide to Go's Assembler - The Go Programming Language",
+    "summary": "A Quick Guide to Go's AssemblerA Quick Guide to Go's AssemblerArchitecture-specific details"
+  },
+  {
+    "url": "https://go.dev/doc/tutorial/",
+    "title": "Tutorials - The Go Programming Language",
+    "summary": "Tutorials"
+  },
+  {
+    "url": "https://go.dev/doc/tutorial/getting-started",
+    "title": "Tutorial: Get started with Go - The Go Programming Language",
+    "summary": "Tutorial: Get started with GoPrerequisitesInstall GoWrite some code"
   },
   {
     "url": "https://www.python.org/about/apps/",
@@ -140,9 +245,9 @@
     "summary": "The official home of the Python Programming Language"
   },
   {
-    "url": "https://doc.rust-lang.org/book/",
-    "title": "The Rust Programming Language - The Rust Programming Language",
-    "summary": "Keyboard shortcutsThe Rust Programming LanguageThe Rust Programming Language"
+    "url": "https://www.python.org/about/",
+    "title": "About Python™ | Python.org",
+    "summary": "The official home of the Python Programming Language"
   },
   {
     "url": "https://doc.rust-lang.org/book/ch01-01-installation.html",
@@ -255,9 +360,9 @@
     "summary": "Keyboard shortcutsThe Rust Programming LanguageClosures"
   },
   {
-    "url": "https://ko.react.dev/learn",
-    "title": "빠르게 시작하기 – React",
-    "summary": "빠르게 시작하기컴포넌트 생성 및 중첩하기 JSX로 마크업 작성하기 스타일 추가하기"
+    "url": "https://doc.rust-lang.org/book/",
+    "title": "The Rust Programming Language - The Rust Programming Language",
+    "summary": "Keyboard shortcutsThe Rust Programming LanguageThe Rust Programming Language"
   },
   {
     "url": "https://ko.react.dev/learn/tutorial-tic-tac-toe",
@@ -375,9 +480,144 @@
     "summary": "리스트 렌더링배열을 데이터로 렌더링하기 배열의 항목들을 필터링하기 key를 사용해서 리스트 항목을 순서대로 유지하기"
   },
   {
-    "url": "https://www.postgresql.org/docs/current/",
-    "title": "PostgreSQL: Documentation: 19: PostgreSQL 19.0 Documentation",
-    "summary": "PostgreSQL 19.0 DocumentationSubmit correction"
+    "url": "https://ko.react.dev/learn",
+    "title": "빠르게 시작하기 – React",
+    "summary": "빠르게 시작하기컴포넌트 생성 및 중첩하기 JSX로 마크업 작성하기 스타일 추가하기"
+  },
+  {
+    "url": "https://ko.react.dev/learn/keeping-components-pure",
+    "title": "컴포넌트를 순수하게 유지하기 – React",
+    "summary": "컴포넌트를 순수하게 유지하기순수성: 수식으로서의 컴포넌트 사이드 이펙트: 의도하지(않은) 결과 사이드 이펙트를 일으킬 수 있는 지점"
+  },
+  {
+    "url": "https://ko.react.dev/learn/understanding-your-ui-as-a-tree",
+    "title": "트리로서 UI 이해하기 – React",
+    "summary": "트리로서 UI 이해하기트리로서의 UI 렌더 트리 모듈 의존성 트리"
+  },
+  {
+    "url": "https://ko.react.dev/learn/adding-interactivity",
+    "title": "상호작용 추가하기 – React",
+    "summary": "상호작용 추가하기이벤트에 대한 응답 이 주제를 배울 준비가 되셨나요?State: 컴포넌트의 메모리"
+  },
+  {
+    "url": "https://ko.react.dev/learn/responding-to-events",
+    "title": "이벤트에 응답하기 – React",
+    "summary": "이벤트에 응답하기이벤트 핸들러 추가하기 이벤트 전파 이벤트 핸들러가 사이드 이펙트를 가질 수도 있나요?"
+  },
+  {
+    "url": "https://ko.react.dev/learn/state-a-components-memory",
+    "title": "State: 컴포넌트의 기억 저장소 – React",
+    "summary": "State: 컴포넌트의 기억 저장소일반 변수로 충분하지 않은 경우 state 변수 추가하기 컴포넌트에 여러 state 변수 지정하기"
+  },
+  {
+    "url": "https://ko.react.dev/learn/render-and-commit",
+    "title": "렌더링 그리고 커밋 – React",
+    "summary": "렌더링 그리고 커밋1단계: 렌더링 트리거 2단계: React 컴포넌트 렌더링 3단계: React가 DOM에 변경 사항을 커밋"
+  },
+  {
+    "url": "https://ko.react.dev/learn/state-as-a-snapshot",
+    "title": "스냅샷으로서의 State – React",
+    "summary": "스냅샷으로서의 Statestate를 설정하면 렌더링이 동작합니다 렌더링은 그 시점의 스냅샷을 찍습니다. 시간 경과에 따른 State"
+  },
+  {
+    "url": "https://ko.react.dev/learn/queueing-a-series-of-state-updates",
+    "title": "state 업데이트 큐 – React",
+    "summary": "state 업데이트 큐React state batches 업데이트 다음 렌더링 전에 동일한 state 변수를 여러 번 업데이트하기 요약"
+  },
+  {
+    "url": "https://ko.react.dev/learn/updating-objects-in-state",
+    "title": "객체 State 업데이트하기 – React",
+    "summary": "객체 State 업데이트하기변경이란? State를 읽기 전용인 것처럼 다루세요 전개 문법으로 객체 복사하기"
+  },
+  {
+    "url": "https://ko.react.dev/learn/updating-arrays-in-state",
+    "title": "배열 State 업데이트하기 – React",
+    "summary": "배열 State 업데이트하기변경하지 않고 배열 업데이트하기 배열 내부의 객체 업데이트하기 요약"
+  },
+  {
+    "url": "https://ko.react.dev/learn/managing-state",
+    "title": "State 관리하기 – React",
+    "summary": "State 관리하기State를 사용해 input 다루기 이 주제를 배울 준비가 되셨나요?State 구조 선택하기"
+  },
+  {
+    "url": "https://ko.react.dev/learn/reacting-to-input-with-state",
+    "title": "State를 사용해 Input 다루기 – React",
+    "summary": "State를 사용해 Input 다루기선언형 UI와 명령형 UI 비교 UI를 선언적인 방식으로 생각하기 첫 번째: 컴포넌트의 다양한 시각적 state 확인하기"
+  },
+  {
+    "url": "https://ko.react.dev/learn/choosing-the-state-structure",
+    "title": "State 구조 선택하기 – React",
+    "summary": "State 구조 선택하기State 구조화 원칙 연관된 state 그룹화하기 State의 모순 피하기"
+  },
+  {
+    "url": "https://ko.react.dev/learn/sharing-state-between-components",
+    "title": "컴포넌트 간 State 공유하기 – React",
+    "summary": "컴포넌트 간 State 공유하기State 끌어올리기 예시 각 state의 단일 진리의 원천 요약"
+  },
+  {
+    "url": "https://ko.react.dev/learn/preserving-and-resetting-state",
+    "title": "State를 보존하고 초기화하기 – React",
+    "summary": "State를 보존하고 초기화하기State는 렌더트리의 위치에 연결 됩니다. 같은 자리의 같은 컴포넌트는 State를 보존합니다 같은 위치의 다른 컴포넌트는 State를 초기화합니다"
+  },
+  {
+    "url": "https://ko.react.dev/learn/extracting-state-logic-into-a-reducer",
+    "title": "State 로직을 Reducer로 작성하기 – React",
+    "summary": "State 로직을 Reducer로 작성하기Reducer를 사용하여 State 로직 통합하기 useState와 useReducer 비교하기 Reducer 잘 작성하기"
+  },
+  {
+    "url": "https://ko.react.dev/learn/passing-data-deeply-with-context",
+    "title": "Context를 사용해 데이터를 깊게 전달하기 – React",
+    "summary": "Context를 사용해 데이터를 깊게 전달하기Props 전달하기의 문제점 Context: Props 전달하기의 대안 같은 컴포넌트에서 context를 사용하며 제공하기"
+  },
+  {
+    "url": "https://ko.react.dev/learn/scaling-up-with-reducer-and-context",
+    "title": "Reducer와 Context로 앱 확장하기 – React",
+    "summary": "Reducer와 Context로 앱 확장하기Reducer와 context를 결합하기 하나의 파일로 합치기 요약"
+  },
+  {
+    "url": "https://ko.react.dev/learn/escape-hatches",
+    "title": "탈출구 – React",
+    "summary": "탈출구Ref로 값 참조하기 이 주제를 배울 준비가 되셨나요?Ref로 DOM 조작하기"
+  },
+  {
+    "url": "https://ko.react.dev/learn/referencing-values-with-refs",
+    "title": "Ref로 값 참조하기 – React",
+    "summary": "Ref로 값 참조하기컴포넌트에 Ref를 추가하기 예시: 스톱워치 작성하기 Ref와 State의 차이"
+  },
+  {
+    "url": "https://ko.react.dev/learn/manipulating-the-dom-with-refs",
+    "title": "Ref로 DOM 조작하기 – React",
+    "summary": "Ref로 DOM 조작하기ref로 노드 가져오기 다른 컴포넌트의 DOM 노드 접근하기 React가 ref를 부여할 때"
+  },
+  {
+    "url": "https://ko.react.dev/learn/synchronizing-with-effects",
+    "title": "Effect로 동기화하기 – React",
+    "summary": "Effect로 동기화하기Effect란 무엇이고 이벤트와는 어떻게 다른가요? Effect가 필요 없을지도 모릅니다 Effect를 작성하는 법"
+  },
+  {
+    "url": "https://ko.react.dev/learn/you-might-not-need-an-effect",
+    "title": "Effect가 필요하지 않은 경우 – React",
+    "summary": "Effect가 필요하지 않은 경우불필요한 Effect를 제거하는 방법 요약챌린지 도전하기"
+  },
+  {
+    "url": "https://ko.react.dev/learn/lifecycle-of-reactive-effects",
+    "title": "React Effect의 생명주기 – React",
+    "summary": "React Effect의 생명주기effect의 생명주기 반응형 값에 “반응”하는 effect 요약"
+  },
+  {
+    "url": "https://ko.react.dev/learn/separating-events-from-effects",
+    "title": "Effect에서 이벤트 분리하기 – React",
+    "summary": "Effect에서 이벤트 분리하기이벤트 핸들러와 Effect 중에 선택하기 반응형 값과 반응형 로직 Effect에서 비반응형 로직 추출하기"
+  },
+  {
+    "url": "https://ko.react.dev/learn/removing-effect-dependencies",
+    "title": "Effect의 의존성 제거하기 – React",
+    "summary": "Effect의 의존성 제거하기의존성은 코드와 일치해야 합니다 불필요한 의존성 제거하기 요약"
+  },
+  {
+    "url": "https://ko.react.dev/learn/reusing-logic-with-custom-hooks",
+    "title": "커스텀 Hook으로 로직 재사용하기 – React",
+    "summary": "커스텀 Hook으로 로직 재사용하기커스텀 Hook: 컴포넌트간 로직 공유하기 Hook 사이에 상호작용하는 값 전달하기 언제 커스텀 Hook을 사용해야 하는지"
   },
   {
     "url": "https://www.postgresql.org/docs/current/index.html",
@@ -495,9 +735,204 @@
     "summary": "Chapter 13. Concurrency ControlSubmit correction"
   },
   {
-    "url": "https://www.typescriptlang.org/docs/",
-    "title": "TypeScript: The starting point for learning TypeScript",
-    "summary": "TypeScript documentation, handbook, references, and learning resources."
+    "url": "https://www.postgresql.org/docs/current/",
+    "title": "PostgreSQL: Documentation: 19: PostgreSQL 19.0 Documentation",
+    "summary": "PostgreSQL 19.0 DocumentationSubmit correction"
+  },
+  {
+    "url": "https://www.postgresql.org/docs/current/performance-tips.html",
+    "title": "PostgreSQL: Documentation: 19: Chapter 14. Performance Tips",
+    "summary": "Chapter 14. Performance TipsSubmit correction"
+  },
+  {
+    "url": "https://www.postgresql.org/docs/current/parallel-query.html",
+    "title": "PostgreSQL: Documentation: 19: Chapter 15. Parallel Query",
+    "summary": "Chapter 15. Parallel QuerySubmit correction"
+  },
+  {
+    "url": "https://www.postgresql.org/docs/current/admin.html",
+    "title": "PostgreSQL: Documentation: 19: Part III. Server Administration",
+    "summary": "Part III. Server AdministrationSubmit correction"
+  },
+  {
+    "url": "https://www.postgresql.org/docs/current/install-binaries.html",
+    "title": "PostgreSQL: Documentation: 19: Chapter 16. Installation from Binaries",
+    "summary": "Chapter 16. Installation from BinariesSubmit correction"
+  },
+  {
+    "url": "https://www.postgresql.org/docs/current/installation.html",
+    "title": "PostgreSQL: Documentation: 19: Chapter 17. Installation from Source Code",
+    "summary": "Chapter 17. Installation from Source CodeSubmit correction"
+  },
+  {
+    "url": "https://www.postgresql.org/docs/current/runtime.html",
+    "title": "PostgreSQL: Documentation: 19: Chapter 18. Server Setup and Operation",
+    "summary": "Chapter 18. Server Setup and OperationSubmit correction"
+  },
+  {
+    "url": "https://www.postgresql.org/docs/current/runtime-config.html",
+    "title": "PostgreSQL: Documentation: 19: Chapter 19. Server Configuration",
+    "summary": "Chapter 19. Server ConfigurationSubmit correction"
+  },
+  {
+    "url": "https://www.postgresql.org/docs/current/client-authentication.html",
+    "title": "PostgreSQL: Documentation: 19: Chapter 20. Client Authentication",
+    "summary": "Chapter 20. Client AuthenticationSubmit correction"
+  },
+  {
+    "url": "https://www.postgresql.org/docs/current/user-manag.html",
+    "title": "PostgreSQL: Documentation: 19: Chapter 21. Database Roles",
+    "summary": "Chapter 21. Database RolesSubmit correction"
+  },
+  {
+    "url": "https://www.postgresql.org/docs/current/managing-databases.html",
+    "title": "PostgreSQL: Documentation: 19: Chapter 22. Managing Databases",
+    "summary": "Chapter 22. Managing DatabasesSubmit correction"
+  },
+  {
+    "url": "https://www.postgresql.org/docs/current/charset.html",
+    "title": "PostgreSQL: Documentation: 19: Chapter 23. Localization",
+    "summary": "Chapter 23. LocalizationSubmit correction"
+  },
+  {
+    "url": "https://www.postgresql.org/docs/current/maintenance.html",
+    "title": "PostgreSQL: Documentation: 19: Chapter 24. Routine Database Maintenance Tasks",
+    "summary": "Chapter 24. Routine Database Maintenance TasksSubmit correction"
+  },
+  {
+    "url": "https://www.postgresql.org/docs/current/backup.html",
+    "title": "PostgreSQL: Documentation: 19: Chapter 25. Backup and Restore",
+    "summary": "Chapter 25. Backup and RestoreSubmit correction"
+  },
+  {
+    "url": "https://www.postgresql.org/docs/current/high-availability.html",
+    "title": "PostgreSQL: Documentation: 19: Chapter 26. High Availability, Load Balancing, and Replication",
+    "summary": "Chapter 26. High Availability, Load Balancing, and ReplicationSubmit correction"
+  },
+  {
+    "url": "https://www.postgresql.org/docs/current/monitoring.html",
+    "title": "PostgreSQL: Documentation: 19: Chapter 27. Monitoring Database Activity",
+    "summary": "Chapter 27. Monitoring Database ActivitySubmit correction"
+  },
+  {
+    "url": "https://www.postgresql.org/docs/current/wal.html",
+    "title": "PostgreSQL: Documentation: 19: Chapter 28. Reliability and the Write-Ahead Log",
+    "summary": "Chapter 28. Reliability and the Write-Ahead LogSubmit correction"
+  },
+  {
+    "url": "https://www.postgresql.org/docs/current/logical-replication.html",
+    "title": "PostgreSQL: Documentation: 19: Chapter 29. Logical Replication",
+    "summary": "Chapter 29. Logical ReplicationSubmit correction"
+  },
+  {
+    "url": "https://www.postgresql.org/docs/current/jit.html",
+    "title": "PostgreSQL: Documentation: 19: Chapter 30. Just-in-Time Compilation (JIT)",
+    "summary": "Chapter 30. Just-in-Time Compilation (JIT)Submit correction"
+  },
+  {
+    "url": "https://www.postgresql.org/docs/current/regress.html",
+    "title": "PostgreSQL: Documentation: 19: Chapter 31. Regression Tests",
+    "summary": "Chapter 31. Regression TestsSubmit correction"
+  },
+  {
+    "url": "https://www.postgresql.org/docs/current/client-interfaces.html",
+    "title": "PostgreSQL: Documentation: 19: Part IV. Client Interfaces",
+    "summary": "Part IV. Client InterfacesSubmit correction"
+  },
+  {
+    "url": "https://www.postgresql.org/docs/current/libpq.html",
+    "title": "PostgreSQL: Documentation: 19: Chapter 32. libpq — C Library",
+    "summary": "Chapter 32. libpq — C LibrarySubmit correction"
+  },
+  {
+    "url": "https://www.postgresql.org/docs/current/largeobjects.html",
+    "title": "PostgreSQL: Documentation: 19: Chapter 33. Large Objects",
+    "summary": "Chapter 33. Large ObjectsSubmit correction"
+  },
+  {
+    "url": "https://www.postgresql.org/docs/current/ecpg.html",
+    "title": "PostgreSQL: Documentation: 19: Chapter 34. ECPG — Embedded SQL in C",
+    "summary": "Chapter 34. ECPG — Embedded SQL in CSubmit correction"
+  },
+  {
+    "url": "https://www.postgresql.org/docs/current/information-schema.html",
+    "title": "PostgreSQL: Documentation: 19: Chapter 35. The Information Schema",
+    "summary": "Chapter 35. The Information SchemaSubmit correction"
+  },
+  {
+    "url": "https://www.postgresql.org/docs/current/server-programming.html",
+    "title": "PostgreSQL: Documentation: 19: Part V. Server Programming",
+    "summary": "Part V. Server ProgrammingSubmit correction"
+  },
+  {
+    "url": "https://www.postgresql.org/docs/current/extend.html",
+    "title": "PostgreSQL: Documentation: 19: Chapter 36. Extending SQL",
+    "summary": "Chapter 36. Extending SQLSubmit correction"
+  },
+  {
+    "url": "https://www.postgresql.org/docs/current/triggers.html",
+    "title": "PostgreSQL: Documentation: 19: Chapter 37. Triggers",
+    "summary": "Chapter 37. TriggersSubmit correction"
+  },
+  {
+    "url": "https://www.postgresql.org/docs/current/event-triggers.html",
+    "title": "PostgreSQL: Documentation: 19: Chapter 38. Event Triggers",
+    "summary": "Chapter 38. Event TriggersSubmit correction"
+  },
+  {
+    "url": "https://www.postgresql.org/docs/current/rules.html",
+    "title": "PostgreSQL: Documentation: 19: Chapter 39. The Rule System",
+    "summary": "Chapter 39. The Rule SystemSubmit correction"
+  },
+  {
+    "url": "https://www.postgresql.org/docs/current/xplang.html",
+    "title": "PostgreSQL: Documentation: 19: Chapter 40. Procedural Languages",
+    "summary": "Chapter 40. Procedural LanguagesSubmit correction"
+  },
+  {
+    "url": "https://www.postgresql.org/docs/current/plpgsql.html",
+    "title": "PostgreSQL: Documentation: 19: Chapter 41. PL/pgSQL — SQL Procedural Language",
+    "summary": "Chapter 41. PL/pgSQL — SQL Procedural LanguageSubmit correction"
+  },
+  {
+    "url": "https://www.postgresql.org/docs/current/pltcl.html",
+    "title": "PostgreSQL: Documentation: 19: Chapter 42. PL/Tcl — Tcl Procedural Language",
+    "summary": "Chapter 42. PL/Tcl — Tcl Procedural LanguageSubmit correction"
+  },
+  {
+    "url": "https://www.postgresql.org/docs/current/plperl.html",
+    "title": "PostgreSQL: Documentation: 19: Chapter 43. PL/Perl — Perl Procedural Language",
+    "summary": "Chapter 43. PL/Perl — Perl Procedural LanguageSubmit correction"
+  },
+  {
+    "url": "https://www.postgresql.org/docs/current/plpython.html",
+    "title": "PostgreSQL: Documentation: 19: Chapter 44. PL/Python — Python Procedural Language",
+    "summary": "Chapter 44. PL/Python — Python Procedural LanguageSubmit correction"
+  },
+  {
+    "url": "https://www.postgresql.org/docs/current/spi.html",
+    "title": "PostgreSQL: Documentation: 19: Chapter 45. Server Programming Interface",
+    "summary": "Chapter 45. Server Programming InterfaceSubmit correction"
+  },
+  {
+    "url": "https://www.postgresql.org/docs/current/bgworker.html",
+    "title": "PostgreSQL: Documentation: 19: Chapter 46. Background Worker Processes",
+    "summary": "Chapter 46. Background Worker ProcessesSubmit correction"
+  },
+  {
+    "url": "https://www.postgresql.org/docs/current/logicaldecoding.html",
+    "title": "PostgreSQL: Documentation: 19: Chapter 47. Logical Decoding",
+    "summary": "Chapter 47. Logical DecodingSubmit correction"
+  },
+  {
+    "url": "https://www.postgresql.org/docs/current/replication-origins.html",
+    "title": "PostgreSQL: Documentation: 19: Chapter 48. Replication Progress Tracking",
+    "summary": "Chapter 48. Replication Progress TrackingSubmit correction"
+  },
+  {
+    "url": "https://www.postgresql.org/docs/current/archive-modules.html",
+    "title": "PostgreSQL: Documentation: 19: Chapter 49. Archive Modules",
+    "summary": "Chapter 49. Archive ModulesSubmit correction"
   },
   {
     "url": "https://www.typescriptlang.org/docs/handbook/intro.html",
@@ -613,5 +1048,205 @@
     "url": "https://www.typescriptlang.org/docs/handbook/decorators.html",
     "title": "TypeScript: Documentation - Decorators",
     "summary": "TypeScript Decorators overview"
+  },
+  {
+    "url": "https://www.typescriptlang.org/docs/",
+    "title": "TypeScript: The starting point for learning TypeScript",
+    "summary": "TypeScript documentation, handbook, references, and learning resources."
+  },
+  {
+    "url": "https://www.typescriptlang.org/docs/handbook/declaration-merging.html",
+    "title": "TypeScript: Documentation - Declaration Merging",
+    "summary": "How merging namespaces and interfaces works"
+  },
+  {
+    "url": "https://www.typescriptlang.org/docs/handbook/enums.html",
+    "title": "TypeScript: Handbook - Enums",
+    "summary": "How TypeScript enums work"
+  },
+  {
+    "url": "https://www.typescriptlang.org/docs/handbook/iterators-and-generators.html",
+    "title": "TypeScript: Documentation - Iterators and Generators",
+    "summary": "How Iterators and Generators work in TypeScript"
+  },
+  {
+    "url": "https://www.typescriptlang.org/docs/handbook/jsx.html",
+    "title": "TypeScript: Documentation - JSX",
+    "summary": "Using JSX with TypeScript"
+  },
+  {
+    "url": "https://www.typescriptlang.org/docs/handbook/mixins.html",
+    "title": "TypeScript: Documentation - Mixins",
+    "summary": "Using the mixin pattern with TypeScript"
+  },
+  {
+    "url": "https://www.typescriptlang.org/docs/handbook/namespaces.html",
+    "title": "TypeScript: Documentation - Namespaces",
+    "summary": "How TypeScript namespaces work"
+  },
+  {
+    "url": "https://www.typescriptlang.org/docs/handbook/namespaces-and-modules.html",
+    "title": "TypeScript: Documentation - Namespaces and Modules",
+    "summary": "How to organize code in TypeScript via modules or namespaces"
+  },
+  {
+    "url": "https://www.typescriptlang.org/docs/handbook/symbols.html",
+    "title": "TypeScript: Documentation - Symbols",
+    "summary": "Using the JavaScript Symbol primitive in TypeScript"
+  },
+  {
+    "url": "https://www.typescriptlang.org/docs/handbook/triple-slash-directives.html",
+    "title": "TypeScript: Documentation - Triple-Slash Directives",
+    "summary": "How to use triple slash directives in TypeScript"
+  },
+  {
+    "url": "https://www.typescriptlang.org/docs/handbook/type-compatibility.html",
+    "title": "TypeScript: Documentation - Type Compatibility",
+    "summary": "How type-checking works in TypeScript"
+  },
+  {
+    "url": "https://www.typescriptlang.org/docs/handbook/type-inference.html",
+    "title": "TypeScript: Documentation - Type Inference",
+    "summary": "How code flow analysis works in TypeScript"
+  },
+  {
+    "url": "https://www.typescriptlang.org/docs/handbook/variable-declarations.html",
+    "title": "TypeScript: Documentation - Variable Declaration",
+    "summary": "How TypeScript handles variable declaration"
+  },
+  {
+    "url": "https://www.typescriptlang.org/docs/handbook/modules/introduction.html",
+    "title": "TypeScript: Documentation - Modules - Introduction",
+    "summary": "How TypeScript models JavaScript modules"
+  },
+  {
+    "url": "https://www.typescriptlang.org/docs/handbook/modules/theory.html",
+    "title": "TypeScript: Documentation - Modules - Theory",
+    "summary": "How TypeScript models JavaScript modules"
+  },
+  {
+    "url": "https://www.typescriptlang.org/docs/handbook/modules/guides/choosing-compiler-options.html",
+    "title": "TypeScript: Documentation - Modules - Choosing Compiler Options",
+    "summary": "How to choose compiler options that reflect your module environment"
+  },
+  {
+    "url": "https://www.typescriptlang.org/docs/handbook/modules/reference.html",
+    "title": "TypeScript: Documentation - Modules - Reference",
+    "summary": "Module syntax and compiler options reference"
+  },
+  {
+    "url": "https://www.typescriptlang.org/docs/handbook/modules/appendices/esm-cjs-interop.html",
+    "title": "TypeScript: Documentation - Modules - ESM/CJS Interoperability",
+    "summary": "A detailed look at interoperability between ES modules and CommonJS modules"
+  },
+  {
+    "url": "https://www.typescriptlang.org/docs/handbook/content-mappers/introduction.html",
+    "title": "TypeScript: Documentation - Content mappers",
+    "summary": "How TypeScript supports specialized file types by mapping them to TypeScript code"
+  },
+  {
+    "url": "https://www.typescriptlang.org/docs/handbook/content-mappers/implementation.html",
+    "title": "TypeScript: Documentation - Implementing content mappers",
+    "summary": "How to implement a TypeScript content mapper and companion editor extension"
+  },
+  {
+    "url": "https://www.typescriptlang.org/docs/handbook/asp-net-core.html",
+    "title": "TypeScript: Documentation - ASP.NET Core",
+    "summary": "Using TypeScript in ASP.NET Core"
+  },
+  {
+    "url": "https://www.typescriptlang.org/docs/handbook/gulp.html",
+    "title": "TypeScript: Documentation - Gulp",
+    "summary": "Using TypeScript with Gulp"
+  },
+  {
+    "url": "https://www.typescriptlang.org/docs/handbook/dom-manipulation.html",
+    "title": "TypeScript: Documentation - DOM Manipulation",
+    "summary": "Using the DOM with TypeScript"
+  },
+  {
+    "url": "https://www.typescriptlang.org/docs/handbook/migrating-from-javascript.html",
+    "title": "TypeScript: Documentation - Migrating from JavaScript",
+    "summary": "How to migrate from JavaScript to TypeScript"
+  },
+  {
+    "url": "https://www.typescriptlang.org/docs/handbook/babel-with-typescript.html",
+    "title": "TypeScript: Documentation - Using Babel with TypeScript",
+    "summary": "How to create a hybrid Babel + TypeScript project"
+  },
+  {
+    "url": "https://www.typescriptlang.org/docs/handbook/declaration-files/introduction.html",
+    "title": "TypeScript: Documentation - Introduction",
+    "summary": "How to write a high-quality TypeScript Declaration (d.ts) file"
+  },
+  {
+    "url": "https://www.typescriptlang.org/docs/handbook/declaration-files/by-example.html",
+    "title": "TypeScript: Documentation - Declaration Reference",
+    "summary": "How to create a d.ts file for a module"
+  },
+  {
+    "url": "https://www.typescriptlang.org/docs/handbook/declaration-files/library-structures.html",
+    "title": "TypeScript: Documentation - Library Structures",
+    "summary": "How to structure your d.ts files"
+  },
+  {
+    "url": "https://www.typescriptlang.org/docs/handbook/declaration-files/templates/module-d-ts.html",
+    "title": "TypeScript: Documentation - Modules .d.ts",
+    "summary": "Modules .d.tsComparing JavaScript to an example DTSCommon CommonJS PatternsHandling Many Consuming Import"
+  },
+  {
+    "url": "https://www.typescriptlang.org/docs/handbook/declaration-files/templates/module-plugin-d-ts.html",
+    "title": "TypeScript: Documentation - Module: Plugin",
+    "summary": "Module: PluginThe Impact of ES6 on Module PluginsOn this pageIs this page helpful?"
+  },
+  {
+    "url": "https://www.typescriptlang.org/docs/handbook/declaration-files/templates/module-class-d-ts.html",
+    "title": "TypeScript: Documentation - Module: Class",
+    "summary": "Module: ClassOn this pageIs this page helpful?"
+  },
+  {
+    "url": "https://www.typescriptlang.org/docs/handbook/declaration-files/templates/module-function-d-ts.html",
+    "title": "TypeScript: Documentation - Module: Function",
+    "summary": "Module: FunctionOn this pageIs this page helpful?"
+  },
+  {
+    "url": "https://www.typescriptlang.org/docs/handbook/declaration-files/templates/global-d-ts.html",
+    "title": "TypeScript: Documentation - Global .d.ts",
+    "summary": "Global .d.tsGlobal LibrariesIdentifying a Global Library from CodeExamples of Global Libraries"
+  },
+  {
+    "url": "https://www.typescriptlang.org/docs/handbook/declaration-files/templates/global-modifying-module-d-ts.html",
+    "title": "TypeScript: Documentation - Global: Modifying Module",
+    "summary": "Global: Modifying ModuleGlobal-modifying ModulesIdentifying global-modifying modulesOn this page"
+  },
+  {
+    "url": "https://www.typescriptlang.org/docs/handbook/declaration-files/do-s-and-don-ts.html",
+    "title": "TypeScript: Documentation - Do's and Don'ts",
+    "summary": "Recommendations for writing d.ts files"
+  },
+  {
+    "url": "https://www.typescriptlang.org/docs/handbook/declaration-files/deep-dive.html",
+    "title": "TypeScript: Documentation - Deep Dive",
+    "summary": "How do d.ts files work, a deep dive"
+  },
+  {
+    "url": "https://www.typescriptlang.org/docs/handbook/declaration-files/publishing.html",
+    "title": "TypeScript: Documentation - Publishing",
+    "summary": "How to get your d.ts files to users"
+  },
+  {
+    "url": "https://www.typescriptlang.org/docs/handbook/declaration-files/consumption.html",
+    "title": "TypeScript: Documentation - Consumption",
+    "summary": "How to download d.ts files for your project"
+  },
+  {
+    "url": "https://www.typescriptlang.org/docs/handbook/intro-to-js-ts.html",
+    "title": "TypeScript: Documentation - JS Projects Utilizing TypeScript",
+    "summary": "How to add type checking to JavaScript files using TypeScript"
+  },
+  {
+    "url": "https://www.typescriptlang.org/docs/handbook/type-checking-javascript-files.html",
+    "title": "TypeScript: Documentation - Type Checking JavaScript Files",
+    "summary": "How to add type checking to JavaScript files using TypeScript"
   }
 ]

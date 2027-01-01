@@ -1,3 +1,4 @@
+import { streamingEnabled } from "./limits";
 import { client } from "./cloud";
 import { btn, toast } from "./blocks";
 
@@ -7,6 +8,7 @@ export function studio(
   entry: { author: string; id: string },
   me: string,
 ) {
+  if (!streamingEnabled) return;
   if (!me) {
     host.insertAdjacentHTML(
       "beforeend",

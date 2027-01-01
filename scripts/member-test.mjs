@@ -450,15 +450,18 @@ export async function memberTest(browser, base) {
       .waitFor();
     assert.equal(letters[0].channel, "response");
     await page.goto(base + "#mail");
-    await page
-      .locator(".serviceHub input[type=file]")
-      .setInputFiles({
-        name: "sample.eml",
-        mimeType: "message/rfc822",
-        buffer: Buffer.from(
-          "From: guest@example.invalid\r\nSubject: Sample\r\n\r\nLocal mail body",
-        ),
-      });
+    await page.getByText("메일 파일 열기", { exact: true }).waitFor();
+    assert.equal(
+      await page.locator(".serviceHub a[href^='mailto:']").count(),
+      0,
+    );
+    await page.locator(".serviceHub input[type=file]").setInputFiles({
+      name: "sample.eml",
+      mimeType: "message/rfc822",
+      buffer: Buffer.from(
+        "From: guest@example.invalid\r\nSubject: Sample\r\n\r\nLocal mail body",
+      ),
+    });
     await page.locator("dialog pre").getByText("Local mail body").waitFor();
     await page.keyboard.press("Escape");
     await page
@@ -485,6 +488,38 @@ export async function memberTest(browser, base) {
       await page.locator(".serviceHub input").inputValue(),
       "회원-test",
     );
+    for (const [mode, button] of [
+      ["live", "방송 소개 등록"],
+      ["shop", "쇼핑 등록"],
+    ]) {
+      await page.goto(base + "#" + mode);
+      await page.getByText(button, { exact: true }).click();
+      assert.equal(await dialog.locator("[name=resource]").count(), 0);
+      await page.keyboard.press("Escape");
+      const id = crypto.randomUUID();
+      entries.push({
+        id,
+        kind: mode,
+        author: "회원-test",
+        title: "이전 자료",
+        created_at: new Date().toISOString(),
+        body: "1000원\n소개",
+        resource:
+          mode === "live"
+            ? "https://example.invalid/stream.m3u8"
+            : "https://buy.stripe.com/example",
+      });
+      await page.goto(base + "#" + mode + "/" + id);
+      await page.locator(".entryBody").waitFor();
+      assert.equal(
+        await page
+          .locator(".serviceHub video,.serviceHub a[href*='stripe.com']")
+          .count(),
+        0,
+      );
+      if (mode === "live")
+        assert.ok(await page.getByText("방송 시작 중지됨").isDisabled());
+    }
     await page.goto(base + "#market");
     await page.getByText("중고거래 등록", { exact: true }).click();
     await dialog.locator("input").first().fill("키보드");

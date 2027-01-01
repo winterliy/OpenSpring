@@ -19,9 +19,16 @@ jobs:
         with:
           node-version: 24
       - run: npm ci
+      - uses: actions/cache@v4
+        with:
+          path: .index-cache
+          key: web-index-v1-${{ github.run_id }}
+          restore-keys: web-index-v1-
       - if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         run: node scripts/crawl.mjs
         continue-on-error: true
+      - if: github.event_name != 'schedule' && github.event_name != 'workflow_dispatch'
+        run: node scripts/crawl.mjs --restore
       - run: npm run build
       - run: npm test
       - uses: actions/upload-pages-artifact@v3

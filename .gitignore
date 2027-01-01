@@ -7,3 +7,6 @@ public/revisions/
 public/search-index.json
 public/changes.json
 .legacy/
+
+.index-cache/
+public/web/
