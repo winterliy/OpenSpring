@@ -1173,3 +1173,27 @@ video.hubMedia.clip {
   gap: 8px;
   margin: 16px 0;
 }
+.studio.serviceExtension details + section,
+.studio.serviceExtension section + details {
+  margin-top: 28px;
+}
+.studio.serviceExtension details > .sbar {
+  align-items: end;
+  gap: 12px;
+}
+.studio.serviceExtension details > .sbar > label {
+  display: grid;
+  flex: 0 1 200px;
+  gap: 6px;
+  color: var(--title);
+  font-size: 14px;
+  font-weight: 600;
+}
+.studio[data-panel="notifications"] div > section {
+  margin: 16px 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.studio[data-panel="notifications"] div > section button {
+  margin: 10px 8px 0 0;
+}

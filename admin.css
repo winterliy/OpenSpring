@@ -481,3 +481,26 @@ body[data-mode="admin"] main {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+/* 탈퇴 신청 검토 */
+.adminView section > article.panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin: 0;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  box-shadow: none;
+  background: none;
+  font-size: 15px;
+}
+.adminView section:has(> article.panel) {
+  max-width: none;
+  margin: 12px 0 0;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  background: none;
+}
