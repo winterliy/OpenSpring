@@ -34,6 +34,9 @@ jobs:
         continue-on-error: true
       - if: github.event_name != 'schedule' && github.event_name != 'workflow_dispatch'
         run: node scripts/crawl.mjs --restore
+      - if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: node scripts/indicators.mjs
+        continue-on-error: true
       - run: npm run build
         env:
           VITE_INAZINA_WORKSPACE_PATH: ${{ vars.VITE_INAZINA_WORKSPACE_PATH }}
@@ -43,6 +46,7 @@ jobs:
           VITE_YOUTUBE_API_KEY: ${{ vars.VITE_YOUTUBE_API_KEY }}
       - run: npm test
       - run: node scripts/service-panels-test.mjs
+      - run: node scripts/review-test.mjs
       - uses: actions/upload-pages-artifact@v3
         if: github.event_name != 'pull_request'
         with:

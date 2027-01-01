@@ -10,3 +10,5 @@ public/changes.json
 
 .index-cache/
 public/web/
+
+supabase/.temp/

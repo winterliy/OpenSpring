@@ -94,7 +94,17 @@ export function mount(
       return { events, cursor: data[0]?.created_at ?? cursor };
     },
   );
-  async function update() {
+  let monitor: number | undefined;
+  let alert: Notification | undefined;
+  const toggleWatch = document.createElement("button");
+  function stopWatch() {
+    window.clearInterval(monitor);
+    monitor = undefined;
+    alert?.close();
+    toggleWatch.textContent = "이 화면에서 알림 켜기";
+    toggleWatch.setAttribute("aria-pressed", "false");
+  }
+  async function update(background = false) {
     if (refresh.disabled || !active()) return;
     if (!channels().length) {
       status.textContent = "수신할 주제를 선택하세요.";
@@ -104,6 +114,25 @@ export function mount(
     status.textContent = "확인 중…";
     try {
       const changed = await feed.refresh();
+      if (
+        background &&
+        changed &&
+        monitor !== undefined &&
+        active() &&
+        channels().length &&
+        Notification.permission === "granted"
+      ) {
+        alert?.close();
+        try {
+          alert = new Notification("OpenSpring", {
+            body: "새 알림이 있습니다.",
+            tag: "openspring-inbox",
+          });
+        } catch {
+          stopWatch();
+          note.textContent = "이 기기에서는 알림함을 직접 확인하세요.";
+        }
+      }
       status.textContent = changed
         ? "알림을 갱신했습니다."
         : "새 알림이 없습니다.";
@@ -113,7 +142,7 @@ export function mount(
       refresh.disabled = false;
     }
   }
-  refresh.onclick = update;
+  refresh.onclick = () => void update();
   let previous = channels().join(",");
   let closed = false;
   const config = push;
@@ -160,8 +189,43 @@ export function mount(
       b.onclick = () => toggle(enable);
       root.append(b);
     }
-  } else
-    note.textContent = "브라우저 푸시 연결 전입니다. 알림함에서 확인하세요.";
+  } else if ("Notification" in window && window.isSecureContext) {
+    note.textContent =
+      "알림센터를 열어 둔 동안만 1분마다 확인합니다. 다른 화면으로 이동하면 종료됩니다.";
+    stopWatch();
+    toggleWatch.type = "button";
+    toggleWatch.onclick = async () => {
+      if (monitor !== undefined) return stopWatch();
+      if (!channels().length) {
+        status.textContent = "먼저 주제를 구독하세요.";
+        return;
+      }
+      toggleWatch.disabled = true;
+      try {
+        if ((await Notification.requestPermission()) !== "granted") {
+          status.textContent = "알림 권한이 없습니다.";
+          return;
+        }
+        if (!active() || closed || !channels().length) return;
+        toggleWatch.textContent = "이 화면 알림 끄기";
+        toggleWatch.setAttribute("aria-pressed", "true");
+        monitor = window.setInterval(() => {
+          if (
+            !active() ||
+            !channels().length ||
+            Notification.permission !== "granted"
+          )
+            return stopWatch();
+          void update(true);
+        }, 60000);
+      } catch {
+        status.textContent = "알림 권한을 확인하세요.";
+      } finally {
+        toggleWatch.disabled = false;
+      }
+    };
+    root.append(toggleWatch);
+  } else note.textContent = "이 브라우저에서는 알림함을 직접 확인하세요.";
   const off = inbox.watch(() => {
     const next = channels().join(",");
     if (next === previous) return;
@@ -169,6 +233,7 @@ export function mount(
       .split(",")
       .some((v) => v && !channels().includes(v));
     previous = next;
+    if (!next) stopWatch();
     if (removed && revoke) void revoke();
     status.textContent = next
       ? "구독한 시점부터 알림을 받습니다."
@@ -177,6 +242,7 @@ export function mount(
   function cleanup() {
     if (closed) return;
     closed = true;
+    stopWatch();
     feed.stop();
     off();
     unmount();

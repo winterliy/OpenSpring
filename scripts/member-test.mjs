@@ -302,6 +302,12 @@ export async function memberTest(browser, base) {
         .querySelector(".editor>textarea")
         .value.includes("/storage/v1/object/public/wiki-media/"),
     );
+    await page.getByText("첨부 이력", {exact:true}).click();
+    await page.locator("dialog[open]").getByText(/현재 초안의 참조/).waitFor();
+    page.once("dialog", d=>d.accept());
+    await page.getByText("목록에서 삭제", {exact:true}).click();
+    await page.getByText(/목록에서 삭제됨/).waitFor();
+    await page.keyboard.press("Escape");
     await page.fill(".editor>textarea", source);
     await publish.click();
     await dialog.locator("input").fill("테스트 편집");
@@ -484,6 +490,20 @@ export async function memberTest(browser, base) {
       .getByText(/책 한 권/)
       .waitFor();
     assert.equal(letters[0].channel, "response");
+    await page.goto(base + "#notifications");
+    await page.evaluate(() => Object.defineProperty(window, "Notification", {
+      configurable:true,
+      value:class {
+        static permission="granted";
+        static async requestPermission(){return this.permission}
+      },
+    }));
+    await page.getByRole("button",{name:"메일 구독",exact:true}).click();
+    await page.getByRole("button",{name:"이 화면에서 알림 켜기"}).click();
+    await page.getByRole("button",{name:"이 화면 알림 끄기"}).waitFor();
+    await page.getByRole("button",{name:"메일 구독 중",exact:true}).click();
+    await page.getByRole("button",{name:"이 화면에서 알림 켜기"}).waitFor();
+    await page.evaluate(()=>Reflect.deleteProperty(window,"Notification"));
     await page.goto(base + "#mail");
     await page.getByText("메일 파일 열기", { exact: true }).waitFor();
     assert.equal(

@@ -1,3 +1,4 @@
+import { translationPanel } from "./modules/W/info";
 import { planner, saveButton } from "./planner";
 import {
   names,
@@ -334,7 +335,9 @@ function translator(host: HTMLElement) {
     }))
       s.add(new Option(v, key));
   to.value = "en";
+  const translation = translationPanel(from, to, field, out);
   const swap = btn("", () => {
+    translation.clear();
     const a = from.value;
     from.value = to.value;
     to.value = a;
@@ -342,35 +345,7 @@ function translator(host: HTMLElement) {
   swap.setAttribute("aria-label", "언어 바꾸기");
   swap.innerHTML = createElement(ArrowLeftRight).outerHTML;
   host.querySelector("span")!.replaceWith(swap);
-  const run = btn("번역", async () => {
-    if (!field.value.trim()) return;
-    if (from.value === to.value) {
-      out.textContent = field.value;
-      return;
-    }
-    try {
-      out.textContent = "번역 준비 중…";
-      const api = (window as any).Translator;
-      const opts = { sourceLanguage: from.value, targetLanguage: to.value };
-      const status = await api.availability(opts);
-      if (
-        status === "downloadable" &&
-        !confirm("기기 번역 언어 팩을 다운로드할까요?")
-      ) {
-        out.textContent = "취소했습니다.";
-        return;
-      }
-      const model = await api.create(opts);
-      try {
-        out.textContent = await model.translate(field.value);
-      } finally {
-        model.destroy();
-      }
-    } catch {
-      out.textContent =
-        "이 브라우저 또는 언어 조합은 기기 번역을 지원하지 않습니다.";
-    }
-  });
+  const run = btn("번역", translation.run);
   run.className = "primary";
   host.querySelector(".sbar")!.append(
     run,
@@ -426,6 +401,12 @@ export async function hub(main: HTMLElement, mode: string, q: string) {
     guide.href = "#inazina";
     guide.textContent = "INAZINA 이용 안내";
     pane.append(a, document.createTextNode(" "), guide);
+    if (a.href !== destinations.works) {
+      const fallback = a.cloneNode(false) as HTMLAnchorElement;
+      fallback.href = destinations.works;
+      fallback.textContent = "연결이 안 될 때 INAZINA 공식 사이트 ↗";
+      pane.append(" ", fallback);
+    }
     return;
   }
   if (mode === "places") {

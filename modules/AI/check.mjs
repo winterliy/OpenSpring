@@ -5,7 +5,7 @@ import { directory } from "./directory.ts";
 import { showPage } from "./pages.ts";
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const repos = JSON.parse(read("../../repositories.json"));
-assert.equal(repos.length, 19);
+assert.equal(repos.length, 20);
 for (const key of ["slug", "title"]) {
   assert.equal(
     new Set(repos.map((r) => r[key].toLowerCase())).size,
@@ -27,7 +27,7 @@ for (let i = 0; i < 10; i++) {
 reads = 0;
 const search = directory(repos, docs);
 const buildReads = reads;
-for (let i = 0; i < 10; i++) assert.equal(search("", "").length, 19);
+for (let i = 0; i < 10; i++) assert.equal(search("", "").length, repos.length);
 assert.equal(reads, buildReads);
 assert.equal(search("", "Kotlin").length, 7);
 assert.equal(search(" 설명 INAZINA ", "")[0].title, "INAZINA (시뮬레이터)");
@@ -74,7 +74,7 @@ const sparse = directory(repos, [
   { Title: "OpenSpring", desc: "첫 설명" },
   { Title: "OpenSpring", desc: "후속" },
 ]);
-assert.equal(sparse("", "").filter((row) => !row.available).length, 18);
+assert.equal(sparse("", "").filter((row) => !row.available).length, repos.length - 1);
 assert.equal(sparse("첫 설명", "")[0].title, "OpenSpring");
 assert.equal(sparse("후속", "").length, 0);
 assert.equal(directory(repos, [])("openspring", "")[0].available, false);

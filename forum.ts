@@ -74,7 +74,7 @@ export function community(
   host: HTMLElement,
   mode: string,
   q: string,
-  room?: { id: string; write: boolean },
+  room?: { id: string; write: boolean; topicsSource?: "space_topics" | "wiki_posts" },
 ) {
   const box = document.createElement("section");
   box.className = room ? "studio forum" : "studio forum spacePage";
@@ -306,7 +306,7 @@ export function community(
   pane.append(head, form, list);
   list.textContent = "불러오는 중…";
   const query = client
-    .from("wiki_posts")
+    .from(room?.topicsSource ?? "wiki_posts")
     .select("id,author,subject,created_at,closed")
     .eq("category", category);
   if (room) query.eq("space_id", room.id);

@@ -142,6 +142,8 @@ function ui(key) {
     "url",
     "btn",
     "localVideos",
+    "provider",
+    "citationPages",
     "videoPage",
     source + "\nreturn youtube;",
   )(
@@ -150,6 +152,8 @@ function ui(key) {
     encodeURIComponent,
     (name, onclick) => ({ name, onclick }),
     localVideos,
+    () => {},
+    () => {},
     videoPage,
   );
   render(host, "유튜브 봄날", [], 1);

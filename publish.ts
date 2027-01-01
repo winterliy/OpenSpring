@@ -1,3 +1,7 @@
+import { episodeFields, readingControls } from "./modules/T/controls";
+import { episodeBook } from "./modules/T/public-episodes";
+import { productDescription, stockPanel } from "./modules/U/commerce";
+import { setNewsRows } from "./modules/W/news";
 import { appendTerms, reputation } from "./modules/R/knowledge";
 import {
   parseForm,
@@ -64,6 +68,7 @@ export async function publish(
     });
     await identity;
   }
+  if (kind === "news") setNewsRows([]);
   if (id) await identify();
   function edit(old?: Entry) {
     if (!currentMember()) return account();
@@ -85,6 +90,9 @@ export async function publish(
       price = f.querySelector<HTMLInputElement>("[name=price]"),
       msg = f.querySelector("output")!,
       submit = f.querySelector("button")!;
+    const episodeTitle = !old && (comic || kind === "novel")
+      ? episodeFields(f, title)
+      : () => title.value.trim();
     if (kind === "qa" || kind === "expert")
       body.placeholder =
         "[[용어]]를 입력하면 내부 문서와 지식백과 검색으로 연결됩니다.";
@@ -159,7 +167,9 @@ export async function publish(
         msg.value = "공개 .m3u8 재생 주소를 입력하세요.";
         return;
       }
+      let publicTitle: string;
       try {
+        publicTitle = episodeTitle();
         if (forms) parseForm(body.value);
         if (kind === "education") lesson(body.value);
       } catch (error) {
@@ -167,7 +177,7 @@ export async function publish(
         return;
       }
       const entry = {
-        title: title.value.trim(),
+        title: publicTitle,
         body: (price ? price.value + "원\n" : "") + body.value.trim(),
         resource: raw,
       };
@@ -224,9 +234,11 @@ export async function publish(
     (head || bar).append(add);
     list.append(empty("불러오는 중…"));
     host.append(bar, list);
-    const { data, error } = await client
-      .from("portal_entries")
-      .select("id,title,author,created_at,body")
+    const entries = client.from("portal_entries");
+    const rows = kind === "news"
+      ? entries.select("id,title,author,created_at,body,resource,updated_at")
+      : entries.select("id,title,author,created_at,body");
+    const { data, error } = await rows
       .eq("kind", kind)
       .order("created_at", { ascending: false })
       .limit(100);
@@ -234,6 +246,7 @@ export async function publish(
       list.replaceChildren(empty("목록을 불러오지 못했습니다."));
       return;
     }
+    if (kind === "news" && list.isConnected) setNewsRows(data as Entry[]);
     const draw = () => {
       list.replaceChildren();
       for (const r of data as Entry[]) {
@@ -252,7 +265,7 @@ export async function publish(
         a.className = product ? "product" : covers ? "cover" : "entryRow";
         const title = `<strong>${esc(r.title)}</strong>`,
           by = `<small>${esc(r.author)} · ${day(r.created_at)}</small>`,
-          excerpt = `<span>${esc(text.slice(0, 160))}</span>`;
+          excerpt = `<span>${esc((product ? productDescription(text) : text).slice(0, 160))}</span>`;
         a.innerHTML = product
           ? `${price ? "<b>" + price + "</b>" : ""}${title}${excerpt}${by}`
           : covers
@@ -417,8 +430,17 @@ export async function publish(
   }
   const text = document.createElement("p");
   text.className = "entryBody";
-  text.textContent = content;
-  if (!forms && !video) host.append(text);
+  text.textContent = product ? productDescription(content) : content;
+  const episode = comic || kind === "novel" ? document.createElement("section") : null;
+  if (episode) {
+    if (memberId && currentMember()?.id === memberId) {
+      const book = episodeBook(comic ? "webtoon" : "novel", r);
+      host.append(readingControls(book, memberId, episode));
+    }
+    host.append(episode);
+  }
+  if (!forms && !video) (episode ?? host).append(text);
+  if (product) stockPanel(host, { ...r, kind });
   if (kind === "education") {
     try {
       text.textContent = learn(
@@ -510,7 +532,7 @@ export async function publish(
         media.alt = r.title;
       }
       media.src = safe(path);
-      host.append(media);
+      (episode ?? host).append(media);
       if (again) host.append(again);
     }
   } else if (!product && kind !== "live" && safe(r.resource)) {

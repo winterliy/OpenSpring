@@ -1,3 +1,4 @@
+import { savedEpisodes } from "./public-episodes";
 import { createLibrary, portalEntry, type Kind } from "./library";
 
 export function serial(host: HTMLElement, kind: Kind, owner: string): void {
@@ -54,6 +55,21 @@ export function serial(host: HTMLElement, kind: Kind, owner: string): void {
   attempt(() => {
     const store = localStorage;
     const lib = createLibrary(store, owner);
+    const savedPublic = savedEpisodes(kind, lib.books());
+    if (savedPublic.length) {
+      const links = doc.createElement("nav");
+      links.setAttribute("aria-label", "공개 회차 이어읽기");
+      const heading = doc.createElement("h3");
+      heading.textContent = "공개 회차 이어읽기";
+      links.append(heading);
+      for (const item of savedPublic) {
+        const link = doc.createElement("a");
+        link.href = item.href;
+        link.textContent = item.label;
+        links.append(link, doc.createElement("br"));
+      }
+      root.before(links);
+    }
     const prefix =
       "os:reading:v1:" +
       encodeURIComponent(owner.trim().normalize("NFC")) +
