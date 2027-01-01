@@ -287,6 +287,16 @@ export async function memberTest(browser, base) {
     await page.route("https://api.worldbank.org/**", (r) =>
       r.fulfill({ json: [{}, [{ date: "2024", value: 123456 }]] }),
     );
+    await page.goto(base + "#search/봄");
+    await page.waitForSelector(".resultStream > .card + .mixedResult");
+    assert.equal(
+      await page.evaluate(
+        () =>
+          document.querySelector(".resultStream .card").clientWidth ===
+          document.querySelector(".resultStream").clientWidth,
+      ),
+      true,
+    );
     await page.goto(base + "#search/population");
     await page.getByText(/Population study/).waitFor();
     await page.getByText("123,456", { exact: true }).waitFor();

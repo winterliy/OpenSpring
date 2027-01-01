@@ -295,7 +295,7 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
         return (
           '<a class="card" href="#w/' +
           url(p.Title) +
-          '"><small>' +
+          '"><small>OpenSpring · ' +
           esc(p.cats.join(" · ")) +
           "</small><h3>" +
           highlight(p.Title) +
@@ -317,11 +317,11 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
     const exact = docs.find((d) => d.t.includes(norm(q)));
     host.insertAdjacentHTML(
       "beforeend",
-      '<div class="columnsOS"><div><h2>' +
+      '<div class="columnsOS resultsLayout"><div><h2>' +
         esc(q || "전체 문서") +
-        " · " +
+        " · 위키 " +
         ranked.length +
-        "건</h2><nav>" +
+        '건<span class="outsideCount"></span></h2><nav>' +
         [
           ["score", "관련도"],
           ["date", "최신순"],
@@ -342,8 +342,9 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
           : "") +
         "</nav>" +
         (alt ? "한영 변환 " + link(alt) : "") +
-        (cards ||
-          "<p>검색 결과가 없습니다. 단어를 줄이거나 검색 범위를 바꿔 보세요.</p>") +
+        '<div class="resultStream">' +
+        (cards || "<p>위키에서 일치하는 문서를 찾지 못했습니다.</p>") +
+        "</div>" +
         "<nav>" +
         (page > 1
           ? '<a href="' + href(scope, order, page - 1) + '">이전</a>'
@@ -354,7 +355,7 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
         (page < pages
           ? '<a href="' + href(scope, order, page + 1) + '">다음</a>'
           : "") +
-        '</nav></div><div class="panel"><h3>관련 분류</h3>' +
+        '</nav></div><details class="panel searchTools"><summary>관련 분류 · 최근 검색</summary><h3>관련 분류</h3>' +
         related
           .map(
             (c) =>
@@ -371,8 +372,10 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
         history().map(link).join("") +
         '</div><button id="forgetQ">검색 기록 지우기</button><hr><p>“정확한 문구”는 큰따옴표(")로 감싸세요. 제외는 -단어, 범위는 분류:문법, 제목:표, 본문:문서로 지정합니다.</p><a href="#writer/' +
         url(q) +
-        '">문서 작성하기 ↗</a></div></div>',
+        '">문서 작성하기 ↗</a></details></div>',
     );
+    const tools = host.querySelector<HTMLDetailsElement>(".searchTools")!;
+    tools.open = matchMedia("(min-width:1500px)").matches;
     if (scope === "all" && page === 1 && q && localStorage.osExternal !== "off")
       void external(host.querySelector(".columnsOS>div")!, q);
     host.querySelector<HTMLButtonElement>("#forgetQ")!.onclick = () => {
@@ -383,6 +386,25 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
 }
 async function external(host: HTMLElement, q: string) {
   if (!q) return;
+  const stream = host.querySelector<HTMLElement>(".resultStream");
+  const native = Array.from(stream?.querySelectorAll(".card") || []);
+  const sources: HTMLElement[][] = [];
+  function mix() {
+    if (!stream) return;
+    const external: HTMLElement[] = [];
+    for (let i = 0; i < Math.max(...sources.map((s) => s.length)); i++) {
+      for (const group of sources) if (group[i]) external.push(group[i]);
+    }
+    const count = host.querySelector(".outsideCount")!;
+    count.textContent = external.length
+      ? " · 외부 " + external.length + "건"
+      : "";
+    external.forEach((item, i) => {
+      const next = native[i + 1] || null;
+      if (!item.isConnected || item.nextElementSibling !== next)
+        stream.insertBefore(item, next);
+    });
+  }
   const section = document.createElement("section");
   section.className = "outsideResults";
   host.append(section);
@@ -390,7 +412,7 @@ async function external(host: HTMLElement, q: string) {
     `<a target="_blank" rel="noopener noreferrer" href="${esc(target)}">${esc(title)} ↗</a>`;
   const term = url(q);
   section.innerHTML =
-    "<h2>외부 자료</h2><nav>" +
+    (stream ? "<nav>" : "<h2>외부 자료</h2><nav>") +
     [
       ["Google", "https://www.google.com/search?q="],
       ["Google 학술검색", "https://scholar.google.com/scholar?q="],
@@ -413,6 +435,8 @@ async function external(host: HTMLElement, q: string) {
     path: string,
     render: (data: any) => string,
   ) {
+    const group: HTMLElement[] = [];
+    sources.push(group);
     const block = document.createElement("div");
     block.innerHTML = "<h3>" + title + "</h3><div role='status'>검색 중…</div>";
     section.append(block);
@@ -424,7 +448,23 @@ async function external(host: HTMLElement, q: string) {
         referrerPolicy: "no-referrer",
       });
       if (!res.ok) throw Error();
-      out.innerHTML = render(await res.json()) || "결과가 없습니다.";
+      const html = render(await res.json());
+      out.innerHTML = html || "결과가 없습니다.";
+      if (stream && html) {
+        const parts = title.startsWith("세계은행")
+          ? [out]
+          : Array.from(out.children);
+        for (const part of parts) {
+          const row = document.createElement("div");
+          row.className = "mixedResult";
+          const label = document.createElement("small");
+          label.textContent = title;
+          row.append(label, part);
+          group.push(row);
+        }
+        block.remove();
+        mix();
+      }
     } catch {
       out.textContent = "자료를 불러오지 못했습니다. 잠시 후 다시 시도하세요.";
     }
