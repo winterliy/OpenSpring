@@ -31,6 +31,20 @@ export function mount(host: HTMLElement, ctx: Context): void | (() => void) {
   const label =
     mode === "stocks" ? "증권" : mode === "bank" ? "은행·대출" : "부동산";
   box.append(node("h3", label + " 공개 자료"), status);
+  if (mode === "bank") {
+    const link = node("a", "한국은행 기준금리 추이 ↗");
+    link.href =
+      "https://www.bok.or.kr/portal/singl/baseRate/list.do?menuNo=200643";
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    box.append(
+      link,
+      node(
+        "p",
+        "ECB 환율은 기준일의 참고용 수치입니다. 달러·엔·위안은 같은 날 유로 기준환율에서 원화로 환산해 소수점 둘째 자리까지 반올림했습니다. 실제 거래에는 금융기관의 적용 환율과 수수료를 확인하세요.",
+      ),
+    );
+  }
   host.append(box);
   let active = true;
   void loadFinance(mode)

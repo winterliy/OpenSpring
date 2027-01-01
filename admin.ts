@@ -1,3 +1,4 @@
+import {closureQueue} from "./modules/AC/review";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   createElement,
@@ -41,6 +42,7 @@ type View =
   | "docs"
   | "people"
   | "log"
+  | "closure"
   | "reports"
   | "groups"
   | "damage";
@@ -78,6 +80,7 @@ const views: [View, string, typeof History][] = [
   ["people", "회원 편집", Users],
   ["groups", "그룹 권한", Users],
   ["damage", "훼손 점검", History],
+  ["closure", "탈퇴 처리", ShieldCheck],
   ["reports", "신고 처리", ShieldCheck],
   ["log", "관리 이력", History],
 ];
@@ -277,10 +280,11 @@ export function manage(
           await documents(titles);
         }),
       );
-    if (!["reports", "groups", "damage"].includes(view)) head.append(reload);
+    if (!["closure", "reports", "groups", "damage"].includes(view)) head.append(reload);
     panel.append(head);
     if (view === "groups" || view === "damage")
       operations(panel, client, view === "groups");
+    else if (view === "closure") closureQueue(panel,client);
     else if (view === "reports") reports(panel, client, true);
     else if (view === "home") home(panel, state);
     else if (view === "notice") notice(panel, state);

@@ -1,3 +1,4 @@
+import { wikidataPages } from "./modules/J/wikidata";
 import { citationPages } from "./modules/J/citations";
 import { provider } from "./modules/J/providers";
 import { media } from "./media";
@@ -69,17 +70,39 @@ export function youtube(
     term.length <= 100 &&
     !/@|\d[\d -]{7,}\d|https?:\/\//i.test(term)
   ) {
+    function preview(item: HTMLElement, address: URL) {
+      if (
+        address.origin !== "https://www.youtube.com" ||
+        address.pathname !== "/watch"
+      )
+        return;
+      const id = address.searchParams.get("v") ?? "";
+      if (!/^[\w-]{11}$/.test(id)) return;
+      const player = document.createElement("div");
+      const play = btn("영상 미리보기", () => {
+        play.remove();
+        media(player, "youtube", "https://youtu.be/" + id);
+      });
+      item.append(" ", play, player);
+    }
+    provider(
+      area,
+      "Wikidata 등록 YouTube 영상",
+      wikidataPages(term, true),
+      preview,
+    );
     provider(
       area,
       "한국어 위키백과 인용 YouTube 영상",
       citationPages(term, true),
+      preview,
     );
   }
   const key = import.meta.env.VITE_YOUTUBE_API_KEY;
   if (!key || !term) {
     const note = document.createElement("p");
     note.textContent = !key
-      ? "API 키 없이 위키백과 문서가 인용한 영상을 찾을 수 있습니다. 전체 검색은 YouTube에서 확인하세요."
+      ? "API 키 없이 Wikidata 등록 영상과 위키백과 인용 영상을 찾을 수 있습니다. 버튼을 누르면 해당 서비스에 검색어를 보냅니다. 전체 검색은 YouTube에서 확인하세요."
       : "검색어를 입력하면 YouTube 실시간 검색을 사용할 수 있습니다.";
     area.append(note);
     return;

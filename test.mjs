@@ -8,8 +8,9 @@ import { chromium } from "playwright";
 import { preview } from "vite";
 import assert from "node:assert/strict";
 const server = await preview({
-  preview: { host: "127.0.0.1", port: 4199, strictPort: true },
+  preview: { host: "127.0.0.1", port: 0, strictPort: false },
 });
+const previewURL = "http://127.0.0.1:" + server.httpServer.address().port + "/";
 const browser = await chromium.launch({ headless: true });
 try {
   const page = await browser.newPage();
@@ -31,7 +32,7 @@ try {
   await page.route("**/rpc/hot_topics", (r) =>
     r.fulfill({ json: [{ topic: "문법" }, { topic: "OpenSpring" }] }),
   );
-  await page.goto(process.env.TEST_URL ?? "http://127.0.0.1:4199/");
+  await page.goto(process.env.TEST_URL ?? previewURL);
   await page.waitForSelector("body[data-post-count]");
   assert.ok(
     Number(await page.locator("body").getAttribute("data-post-count")) > 0,
@@ -522,7 +523,7 @@ try {
   assert.match(await page.inputValue("textarea"), /title: 문법 안내/);
   await studioTest(page);
   await runnerTest(page);
-  await memberTest(browser, process.env.TEST_URL ?? "http://127.0.0.1:4199/");
+  await memberTest(browser, process.env.TEST_URL ?? previewURL);
   console.log("OK");
 } finally {
   await browser.close();

@@ -2,7 +2,7 @@
 
 [로드맵](ROADMAP.md) · [진행 현황](coordination/STATUS.md) · [운영 원칙과 제외 항목](coordination/DECISIONS.md) · [기존 기능 점검](coordination/AUDIT.md)
 
-[91개 항목의 검토 근거](coordination/REVIEW.md) · DONE은 해당 범위 검사 완료, FALLBACK은 대체 기능 제공, PARTIAL은 일부 검증이 남은 상태다.
+[검색·탈퇴·알림 최신 적용 범위](coordination/SEARCH-ACCOUNT.md) · [이전 91개 항목의 검토 근거](coordination/REVIEW.md) · DONE은 해당 범위 검사 완료, FALLBACK은 대체 기능 제공, PARTIAL은 일부 검증이 남은 상태, DEFERRED는 요청에 따라 보류한 상태다.
 
 ## A · [위키 문법](coordination/tasks/A.md)
 
@@ -202,8 +202,8 @@
 | ID | 상태 | 완료 기준 |
 | --- | --- | --- |
 | OS-Y-001 | DONE | 키보드 본문 이동 후 라우트 유지 |
-| OS-Y-002 | PARTIAL | 모바일·고대비·스크린리더 점검 |
-| OS-Y-003 | PARTIAL | PWA 설치·오프라인 지원과 개인 정보 캐시 제외 |
+| OS-Y-002 | DEFERRED | 모바일·고대비·스크린리더 점검 |
+| OS-Y-003 | DEFERRED | PWA 설치·오프라인 지원과 개인 정보 캐시 제외 |
 
 ## Z · [통합 품질](coordination/tasks/Z.md)
 
@@ -224,7 +224,7 @@
 | ID | 상태 | 완료 기준 |
 | --- | --- | --- |
 | OS-AB-001 | DONE | 통합 알림함의 구독·읽음·수신 거부 |
-| OS-AB-002 | FALLBACK | 브라우저 푸시 등록·철회와 발송 환경 검증 |
+| OS-AB-002 | PARTIAL | 브라우저 푸시 등록·철회와 발송 환경 검증 |
 
 ## AC · [계정 보호](coordination/tasks/AC.md)
 
@@ -232,7 +232,7 @@
 | --- | --- | --- |
 | OS-AC-001 | DONE | 이메일 선인증·복구와 관리자 전용 경로 회귀 검사 |
 | OS-AC-002 | DONE | 기기별 로그인 기록과 세션 해제·2단계 인증 |
-| OS-AC-003 | PARTIAL | 개인정보센터·약관·계정 삭제·내보내기 점검 |
+| OS-AC-003 | DONE | 개인정보센터·약관·계정 삭제·내보내기 점검 |
 
 ## AD · [운영 복구](coordination/tasks/AD.md)
 

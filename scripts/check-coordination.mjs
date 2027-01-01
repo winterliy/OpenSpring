@@ -9,7 +9,7 @@ const paths = [];
 const seen = new Set();
 const status = read("coordination/STATUS.md");
 const allowed =
-  "TODO READY IN_PROGRESS FALLBACK PARTIAL BLOCKED REVIEW TESTING DONE DEPLOYED EXCLUDED".split(
+  "TODO READY IN_PROGRESS FALLBACK DEFERRED PARTIAL BLOCKED REVIEW TESTING DONE DEPLOYED EXCLUDED".split(
     " ",
   );
 for (const c of codes) {

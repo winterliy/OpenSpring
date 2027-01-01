@@ -355,17 +355,18 @@ export async function inbox(host: HTMLElement, kind: string, peer: string) {
       return;
     }
     send.disabled = true;
-    const { error } = await client.from("portal_letters").insert({
+    const { data: delivery, error } = await client.from("portal_letters").insert({
       channel: kind,
       recipient,
       subject,
       body: payload,
-    });
+    }).select("id").single();
     send.disabled = false;
     if (error) {
       out.value = "전송 실패 · 필명과 전송 빈도를 확인하세요.";
       return;
     }
+    if (delivery?.id) void client.functions.invoke("notify",{body:{op:"send",msg:delivery.id}}).catch(()=>{});
     if (text.value.trim() === message) text.value = "";
     attachment = undefined;
     attachmentNote.replaceChildren();

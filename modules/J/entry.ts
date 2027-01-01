@@ -1,3 +1,4 @@
+import { wikidataPages } from "./wikidata";
 import { citationPages } from "./citations";
 import { google } from "./google";
 import { discover } from "./discovery";
@@ -21,6 +22,7 @@ export function mount(host: HTMLElement, query: string) {
     "원하는 검색 버튼을 누르면 해당 서비스로 검색어가 전송됩니다.",
   );
   host.append(panel);
+  provider(panel, "Wikidata 공식 사이트", wikidataPages(q));
   provider(panel, "한국어 위키백과 인용 웹사이트", citationPages(q));
   google(panel, q, import.meta.env.VITE_GOOGLE_CSE_ID || "");
   if (import.meta.env.VITE_NAVER_SEARCH_READY === "true") {
