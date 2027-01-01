@@ -50,7 +50,13 @@ export async function packageShell(dir) {
   ];
   if (!files.some((f) => f.endsWith(".js")))
     throw Error("Missing hashed Vite entry");
-  const worker = await readFile(new URL("worker.js", import.meta.url), "utf8");
+  const worker = (
+    await Promise.all(
+      ["worker.js", "../AB/worker.js"].map((path) =>
+        readFile(new URL(path, import.meta.url), "utf8"),
+      ),
+    )
+  ).join("\n");
   const hash = createHash("sha256")
     .update(worker)
     .update(html)

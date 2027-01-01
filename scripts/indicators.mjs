@@ -1,4 +1,12 @@
-// Only series individually reviewed on the linked World Bank indicator pages.
+// Publish reviewed series only, honoring each source’s terms and attribution.
+import {
+  euroQuotes,
+  fxSource,
+  refresh,
+  euroDeposit,
+  depositSource,
+  depositApi,
+} from "../modules/W/market.mjs";
 import { readFile, writeFile } from "node:fs/promises";
 const path = "public/finance.json";
 const data = JSON.parse(
@@ -9,8 +17,9 @@ const data = JSON.parse(
 );
 const reviewedAt = "2027-01-01",
   validUntil = "2027-07-01";
-if (new Date().toISOString().slice(0, 10) > validUntil)
-  throw Error("지표 이용 조건 재검토 필요");
+const today = new Date().toISOString().slice(0, 10);
+const policy = { redistribution: true, reviewedAt, validUntil };
+if (today > validUntil) throw Error("지표 이용 조건 재검토 필요");
 for (const [kind, id, title, unit] of [
   ["stocks", "CM.MKT.LCAP.GD.ZS", "한국 상장기업 시가총액 / GDP · WFE", "%"],
   ["bank", "FR.INR.LEND", "한국 대출금리 · IMF IFS", "%"],
@@ -53,16 +62,34 @@ for (const [kind, id, title, unit] of [
         asOf: x.date + "-12-31",
         source,
         terms: source,
-        redistribution: true,
-        reviewedAt,
-        validUntil,
       }));
-    if (!next.length || next[0].asOf < (data[kind]?.[0]?.asOf ?? ""))
-      throw Error("missing or older series");
-    data[kind] = next;
+    await refresh(data, kind, source, async () => next, policy);
   } catch (e) {
     console.warn(id, e.message);
     if (!data[kind]) throw e;
+  }
+}
+for (const [source, endpoint, parse] of [
+  [depositSource, depositApi, euroDeposit],
+  [fxSource, fxSource, euroQuotes],
+]) {
+  try {
+    await refresh(
+      data,
+      "bank",
+      source,
+      async () => {
+        const response = await fetch(endpoint, {
+          signal: AbortSignal.timeout(10000),
+          redirect: "error",
+        });
+        if (!response.ok) throw Error("HTTP " + response.status);
+        return parse(await response.text(), today);
+      },
+      policy,
+    );
+  } catch (error) {
+    console.warn(source, error.message);
   }
 }
 await writeFile(path, JSON.stringify(data, null, 2) + "\n");

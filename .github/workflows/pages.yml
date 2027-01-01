@@ -23,6 +23,7 @@ jobs:
       - run: node scripts/check-coordination.mjs
       - run: node --test modules/AJ/*.test.mjs
       - run: node scripts/quality-test.mjs
+      - run: node --test modules/AG/lexical-test.mjs modules/J/wikidata-test.mjs modules/AB/endpoint-test.mjs modules/V/domestic-test.mjs modules/V/entur-test.mjs modules/W/market-test.mjs
       - run: node scripts/wiki-inline-test.mjs
       - uses: actions/cache@v4
         with:

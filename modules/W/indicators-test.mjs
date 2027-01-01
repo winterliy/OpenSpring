@@ -20,7 +20,11 @@ test("reviewed Korean series load from one local snapshot and expire", async (t)
     assert.ok(snapshot[key].length);
     assert.equal(rows.length, valid.length);
     for (const row of rows)
-      assert.equal(row.sourceOrigin, "https://data.worldbank.org");
+      assert.ok(
+        ["https://data.worldbank.org", "https://www.ecb.europa.eu"].includes(
+          row.sourceOrigin,
+        ),
+      );
   }
   assert.equal(request.mock.callCount(), 1);
 });

@@ -38,6 +38,9 @@ create role authenticated;
 create role service_role;
 create schema auth;
 create schema storage;
+create schema vault;
+create table vault.decrypted_secrets(name text primary key,decrypted_secret text);
+create function vault.create_secret(text,text) returns void language sql as $$ insert into vault.decrypted_secrets values($2,$1) $$;
 create table auth.users(id uuid primary key,email_confirmed_at timestamptz default now(),
  email text default 'test@example.invalid', encrypted_password text default 'fixture',
  is_anonymous boolean default false, deleted_at timestamptz, banned_until timestamptz,
@@ -63,10 +66,41 @@ insert into auth.identities select id,'email' from auth.users;
 commit;
 \i modules/N/revoke-test.sql
 \echo OS-N-001 OK
+-- Synthetic endpoints and credentials. No production network access.
+begin;
+insert into wiki_private.editors(user_id) select id from auth.users on conflict do nothing;
+set local request.jwt.claims='{}';
+set local request.jwt.claim.sub='00000000-0000-4000-8000-000000000001';
+do $$ declare src uuid:=auth.uid();dst uuid:=current_setting('os_test.guest_id')::uuid;
+ ep text:='https://fcm.googleapis.com/fcm/send/fixture'; mid uuid;begin
+ assert not has_function_privilege('authenticated','public.os_push_key(text)','EXECUTE');
+ assert not has_function_privilege('anon','public.os_push(text,uuid,text,text[],uuid)','EXECUTE');
+ assert not has_function_privilege('authenticated','public.os_push(text,uuid,text,text[],uuid)','EXECUTE');
+ assert public.os_push_key('fixture')='fixture' and public.os_push_key('another')='fixture';
+ perform public.os_push('save',dst,ep,array['mail']);
+ perform public.os_push('remove',src,ep);
+ insert into public.portal_letters(created_at,channel,recipient,body) values(clock_timestamp(),'mail',(select alias from wiki_private.editors where user_id=dst),'test') returning id into mid;
+ assert public.os_push('send',dst,msg=>mid)='[]'::jsonb;
+ assert public.os_push('send',src,msg=>mid)->0->>'device'=ep;
+ assert public.os_push('send',src,msg=>mid)='[]'::jsonb;
+ insert into public.portal_letters(created_at,channel,recipient,body) values(clock_timestamp(),'note',(select alias from wiki_private.editors where user_id=dst),'test') returning id into mid;
+ assert public.os_push('send',src,msg=>mid)='[]'::jsonb;
+ perform public.os_push('remove',dst,ep);
+ assert not exists(select from wiki_private.push_devices);
+end $$;
+rollback;
+\echo push OK
 begin;
 set local request.jwt.claims='{}';
 set local request.jwt.claim.sub='00000000-0000-4000-8000-000000000001';
+insert into auth.sessions(id,user_id,created_at) values('00000000-0000-4000-8000-000000000004',auth.uid(),now());
 set local role authenticated;
+do $$ begin
+ begin perform public.account_closure('request');raise exception 'unverified accepted';
+ exception when raise_exception then if sqlerrm<>'RECENT_LOGIN_REQUIRED' then raise;end if;end;
+ begin perform public.review_closure('list');raise exception 'non admin accepted';exception when insufficient_privilege then null;end;
+end $$;
+set local request.jwt.claims='{"amr":[{"method":"password"}],"session_id":"00000000-0000-4000-8000-000000000004"}';
 do $$ begin
  assert not has_function_privilege('anon','public.account_closure(text)','EXECUTE');
  assert not public.account_closure('status');
@@ -141,6 +175,52 @@ do $$ begin
  assert (select source from public.wiki_revisions where title='Spring' and revision=3)
    = E'---\ntitle: Spring\n---\nremote\nlocal';
 end $$;
+reset role;
+update auth.sessions set created_at=now();
+set local request.jwt.claim.sub='00000000-0000-4000-8000-000000000002';
+insert into auth.sessions(id,user_id,created_at) values('00000000-0000-4000-8000-000000000005',auth.uid(),now());
+set local request.jwt.claims='{"amr":[{"method":"password"}],"session_id":"00000000-0000-4000-8000-000000000005"}';
+set local role authenticated;
+select public.account_closure('request');
+reset role;
+select set_config('os.ticket',ticket::text,true) from wiki_private.closure_requests;
+set local role authenticated;
+select public.account_closure('cancel');
+select public.account_closure('request');
+set local request.jwt.claim.sub='00000000-0000-4000-8000-000000000001';
+set local request.jwt.claims='{"amr":[{"method":"password"}],"session_id":"00000000-0000-4000-8000-000000000003"}';
+do $$ declare t uuid:=(public.review_closure('list')->0->>'ticket')::uuid;
+begin
+ assert t<>current_setting('os.ticket')::uuid;
+ begin perform public.review_closure('review',current_setting('os.ticket')::uuid);raise exception 'stale';
+ exception when raise_exception then if sqlerrm<>'STALE_REQUEST' then raise;end if;end;
+ begin perform public.review_closure('finish',t,right(t::text,8));raise exception 'unreviewed';
+ exception when raise_exception then if sqlerrm<>'CONFIRM_REQUIRED' then raise;end if;end;
+ perform public.review_closure('review',t);
+ begin perform public.review_closure('finish',t,'no');raise exception 'bad code';
+ exception when raise_exception then if sqlerrm<>'CONFIRM_REQUIRED' then raise;end if;end;
+ perform set_config('os.ticket',t::text,true);
+end $$;
+reset role;
+insert into storage.objects(owner_id) values(current_setting('os_test.guest_id'));
+set local role authenticated;
+do $$ declare t text:=current_setting('os.ticket');begin
+ begin perform public.review_closure('finish',t::uuid,right(t,8));raise exception 'files ignored';
+ exception when raise_exception then if sqlerrm<>'STORAGE_REVIEW_REQUIRED' then raise;end if;end;
+end $$;
+reset role;
+delete from storage.objects where owner_id=current_setting('os_test.guest_id');
+set local role authenticated;
+select public.review_closure('finish',current_setting('os.ticket')::uuid,right(current_setting('os.ticket'),8));
+reset role;
+do $$ begin
+ assert (select count(*) from auth.users)=1;
+ assert exists(select from auth.users where id=auth.uid());
+ assert not exists(select from wiki_private.closure_requests);
+ assert exists(select from wiki_private.audit where action='closure_finish');
+ assert exists(select from public.wiki_current where title='Moved');
+end $$;
+\echo closure final OK
 rollback;
 \echo OS-B-002 OK
 SQL

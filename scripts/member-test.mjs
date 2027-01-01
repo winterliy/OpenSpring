@@ -7,6 +7,8 @@ export async function memberTest(browser, base) {
     source = "---\ntitle: 봄 실습\ncategory: [위키]\n---\n# 기록\n단풍과 봄비";
   let recovered = false;
   let adminSession = false;
+  let reviewed=false,finished=false;
+  const ticket = "b1a77ae8-5dd7-4db4-8183-64ee4f004412";
   let row,
     conflict = true;
   let joined = false;
@@ -102,6 +104,15 @@ export async function memberTest(browser, base) {
     }
     if (path === "/rest/v1/wiki_policy")
       return r.fulfill({ json: { notice: "", paused: false } });
+    if(path==="/rest/v1/rpc/review_closure"){
+      const body=request.postDataJSON();
+      assert.ok(adminSession);
+      if(body.op==="list")return r.fulfill({json:finished?[]:[{ticket,mine:reviewed,requested_at:"2027-01-01",alias:"회원-신청"}]});
+      assert.equal(body.token,ticket);
+      if(body.op==="review")reviewed=true;
+      else {assert.ok(reviewed);assert.equal(body.confirmation,ticket.slice(-8));finished=true}
+      return r.fulfill({json:true});
+    }
     if (path === "/rest/v1/rpc/wiki_admin") {
       if (!adminSession)
         return r.fulfill({
@@ -452,6 +463,21 @@ export async function memberTest(browser, base) {
     await save.click();
     await page.getByText("공지를 게시했습니다.").waitFor();
     await page.getByRole("button", { name: "게시 종료" }).waitFor();
+    await tab("탈퇴 처리");
+    await page.getByText("검토 확인",{exact:true}).click();
+    await page.getByText(/검토를 기록했습니다/).waitFor();
+    await page.getByText("신청 새로고침").click();
+    const finish=page.getByText("최종 삭제",{exact:true});
+    page.once("dialog",d=>d.dismiss());
+    await finish.click();
+    assert.equal(finished,false);
+    page.once("dialog",async d=>{
+      page.once("dialog",c=>c.accept());
+      await d.accept(ticket.slice(-8));
+    });
+    await finish.click();
+    await page.getByText("삭제를 완료했습니다.",{exact:true}).waitFor();
+    assert.ok(finished);
     await tab("관리 이력");
     await page.getByText(/아직 기록이 없습니다/).waitFor();
     assert.ok(

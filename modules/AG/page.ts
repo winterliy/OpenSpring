@@ -1,6 +1,7 @@
+import { prepareCorpus } from "./lexical.ts";
 import { refineWebHits } from "./rank.mjs";
 
-type Row = { title: string; url: string; summary: string };
+type Row = { body?: string; title: string; url: string; summary: string };
 const normalize = (s: string) => s.normalize("NFC").toLowerCase();
 const compact = (s: string) => s.replace(/\s+/g, "");
 
@@ -41,11 +42,30 @@ export function createWebPager() {
         )
           continue;
         const title = normalize(row.title);
-        const all = title + " " + normalize(row.summary + " " + row.url);
+        const all =
+          title +
+          " " +
+          normalize(row.summary + " " + (row.body || "") + " " + row.url);
         if (!terms.every((term) => all.includes(term))) continue;
         (compact(title).includes(phrase) ? titleHits : other).push(row);
       }
-      entry = { query, hits: refineWebHits(titleHits.concat(other), query) };
+      const rank = (items: Row[]) => {
+        if (items.length < 2) return items;
+        const scores = prepareCorpus(
+          items.map((r) => ({
+            title: r.title,
+            body: r.summary + " " + (r.body || ""),
+          })),
+        )(query, "all");
+        return items
+          .map((item, i) => ({ item, score: scores[i] }))
+          .sort((a, b) => b.score - a.score)
+          .map((r) => r.item);
+      };
+      entry = {
+        query,
+        hits: refineWebHits(rank(titleHits).concat(rank(other)), query),
+      };
       snapshots.set(rows, entry);
     }
     return entry.hits.slice(offset, offset + limit);
