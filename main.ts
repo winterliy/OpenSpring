@@ -83,6 +83,10 @@ function route() {
       }
     });
   document.body.dataset.mode = mode || "home";
+  document.querySelector<HTMLLinkElement>('link[rel="icon"]')!.href =
+    mode === "writer"
+      ? "./brand/spring-writer-icon.svg"
+      : "./brand/openspring-icon.svg";
 
   window.scrollTo(0, 0);
   input.value = mode === "search" ? q : "";
@@ -123,6 +127,7 @@ function route() {
     return;
   }
   if (mode === "writer") {
+    document.title = q ? q + " · Spring Writer" : "Spring Writer";
     writer(q);
     return;
   }
@@ -265,7 +270,7 @@ function route() {
 }
 function writer(q: string) {
   main.innerHTML =
-    '<h1>Writer</h1><nav><input type=file accept=".ispr"><button id="save">.ispr 다운로드</button><a target="_blank" href="' +
+    '<h1 class="writerTitle"><img class="wordmark" src="./brand/spring-writer.svg" alt="Spring Writer"></h1><nav><input type=file accept=".ispr"><button id="save">.ispr 다운로드</button><a target="_blank" href="' +
     repo +
     '/upload/main/posts">GitHub 기여 ↗</a><output></output></nav><nav id="tools"></nav><div class="editor"><textarea aria-label="소스"></textarea><article></article></div>';
   const area = $("textarea") as HTMLTextAreaElement,

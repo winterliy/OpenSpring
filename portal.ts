@@ -61,11 +61,11 @@ export function shell() {
   document.querySelector("header")!.innerHTML =
     '<div class="top"><a aria-label="전체 메뉴" href="#special">' +
     icon(Menu) +
-    '</a><a class="brand" href="#">OpenSpring</a><a href="#help" class="help">고객센터</a><a aria-label="저장 문서" href="#stars">' +
+    '</a><a class="brand" href="#"><img class="wordmark" src="./brand/openspring.svg" alt="OpenSpring"></a><a href="#help" class="help">고객센터</a><a aria-label="저장 문서" href="#stars">' +
     icon(Bookmark) +
     '</a><button id="theme" aria-label="테마 전환">' +
     icon(Moon) +
-    '</button></div><form><a href="#" class="mark" aria-label="OpenSpring">S</a><input disabled aria-label="검색" placeholder="검색어를 입력해 주세요" list="suggest"><datalist id="suggest"></datalist><button disabled aria-label="검색">' +
+    '</button></div><form><a href="#" class="mark" aria-label="OpenSpring"><img width="31" height="31" alt="" src="./brand/openspring-icon.svg"></a><input disabled aria-label="검색" placeholder="검색어를 입력해 주세요" list="suggest"><datalist id="suggest"></datalist><button disabled aria-label="검색">' +
     icon(Search) +
     '</button></form><nav class="shortcuts">' +
     shortcuts +
@@ -246,7 +246,7 @@ export function portal(
   }
   const tabs = ["문서스탠드", "분류", "최근 변경", "특수 기능"];
   main.innerHTML =
-    '<div class="columnsOS"><div><div class="banner"><div><b>OpenSpring</b><br>nO Springs attached</div><strong>OS</strong></div><div class="panel stand"><div class="tabs">' +
+    '<div class="columnsOS"><div><div class="banner"><div><img class="wordmark" src="./brand/openspring.svg" alt="OpenSpring"><br>nO Springs attached</div><img class="leaf" src="./brand/openspring-icon.svg" alt=""></div><div class="panel stand"><div class="tabs">' +
     tabs.map((t) => "<button>" + t + "</button>").join("") +
     '</div><div class="ticker"><a href="#recent">최근 변경  ﹀</a>　' +
     (posts[0] ? link(posts[0]) : "") +
@@ -259,7 +259,7 @@ export function portal(
       "지식 둘러보기",
       '<div class="grid">' + cards(posts.slice(0, 6)) + "</div>",
     ) +
-    '</div><div><div class="panel login">오픈스프링에서 새로운 문서를 작성해 보세요<a href="#writer"><b>OpenSpring</b> Writer</a><div><a href="#w/문법 안내">문법 안내</a>　│　<a href="' +
+    '</div><div><div class="panel login">오픈스프링에서 새로운 문서를 작성해 보세요<a href="#writer"><img src="./brand/spring-writer-dark.svg" alt="Spring Writer"></a><div><a href="#w/문법 안내">문법 안내</a>　│　<a href="' +
     repo +
     '/pulls">편집 요청</a>　│　<a href="' +
     repo +

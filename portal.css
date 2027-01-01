@@ -715,3 +715,40 @@ main > .utilities {
     font-size: 12px;
   }
 }
+.brand .wordmark {
+  width: 144px;
+  display: block;
+}
+.banner .wordmark {
+  width: min(232px, 48vw);
+  vertical-align: middle;
+}
+.banner .leaf {
+  width: clamp(48px, 8vw, 84px);
+  transform: rotate(-10deg);
+}
+.login > a:has(img) {
+  background: #3430ab;
+}
+.login > a img {
+  width: 160px;
+  vertical-align: middle;
+}
+.writerTitle img {
+  width: min(260px, 70vw);
+  display: block;
+}
+[data-theme="dark"] .wordmark[alt="OpenSpring"] {
+  content: url("/brand/openspring-dark.svg");
+}
+[data-theme="dark"] .wordmark[alt="Spring Writer"] {
+  content: url("/brand/spring-writer-dark.svg");
+}
+@media (max-width: 520px) {
+  .brand .wordmark {
+    width: 108px;
+  }
+  .top {
+    gap: 10px;
+  }
+}
