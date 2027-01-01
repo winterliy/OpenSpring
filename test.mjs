@@ -27,6 +27,8 @@ try {
   await page.getByRole("heading", { name: "문법 안내" }).click();
   await page.waitForSelector(".katex");
   await page.waitForSelector("td");
+  await page.click('[href="#map"]');
+  await page.waitForSelector("article svg");
   console.log("OK");
 } finally {
   await browser.close();

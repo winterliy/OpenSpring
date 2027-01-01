@@ -50,6 +50,9 @@ func main() {
 		panic(err)
 	}
 	sort.SliceStable(posts, func(i, j int) bool { return posts[i].Date > posts[j].Date })
+	if err := os.MkdirAll("public", 0755); err != nil {
+		panic(err)
+	}
 	b, _ := json.Marshal(posts)
 	if err := os.WriteFile("public/posts.json", b, 0644); err != nil {
 		panic(err)

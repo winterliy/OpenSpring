@@ -54,7 +54,7 @@ export async function render(
     );
   }
   const blocks: string[] = [];
-  let s = expand(source)
+  const s = expand(source)
     .replace(
       /^```[^\n]*\n[\s\S]*?^```/gm,
       (b) => "\n\nOSBLOCK" + (blocks.push(b) - 1) + "END\n\n",
@@ -63,6 +63,24 @@ export async function render(
       /^(=+)\s+(.+?)\s+\1$/gm,
       (_, a, t) => "#".repeat(Math.min(6, a.length)) + " " + t,
     )
+    .replace(/\[br\]/gi, "<br>")
+    .replace(/\[clearfix\]/gi, '<br clear="both">')
+    .replace(
+      /\[\[파일:([^|\]]+)(?:\|width=(\d+))?\]\]/g,
+      (_, file, width) =>
+        '<img alt="' +
+        esc(file) +
+        '" src="./images/' +
+        url(file) +
+        '" ' +
+        (width ? 'width="' + width + '"' : "") +
+        ">",
+    )
+    .replace(/\{\{\{#([a-f\d]{6}) (.*?)\}\}\}/gi, '<font color="#$1">$2</font>')
+    .replace(/\{\{\{([^\n]+?)\}\}\}/g, (_, v) => "<code>" + esc(v) + "</code>")
+    .replace(/__(.+?)__/g, "<u>$1</u>")
+    .replace(/\^\^(.+?)\^\^/g, "<sup>$1</sup>")
+    .replace(/,,(.+?),,/g, "<sub>$1</sub>")
     .replace(/^\[목차\]$|\[\[분류:[^\]]+\]\]/gm, "")
     .replace(
       /\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g,
