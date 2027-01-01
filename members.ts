@@ -103,7 +103,7 @@ export async function publicProfile(host: HTMLElement, alias: string) {
   }
   host.append(
     h,
-    alias + " · " + (p.data?.bio || ""),
+    [alias, p.data?.bio].filter(Boolean).join(" · "),
     document.createElement("hr"),
     "편집 " + (r.count || 0) + "회 · 최근 100건",
   );

@@ -504,3 +504,10 @@ body[data-mode="admin"] main {
   box-shadow: none;
   background: none;
 }
+/* 제목은 왼쪽, 버튼 묶음은 오른쪽에 붙인다. */
+.adminDesk header {
+  gap: 8px;
+}
+.adminDesk header > h2 {
+  margin-right: auto;
+}

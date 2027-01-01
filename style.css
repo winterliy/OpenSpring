@@ -11,7 +11,7 @@
   --bg: #f8f9fa;
   --title: #000000;
   --ink: #2e2e2e;
-  --muted: #737373;
+  --muted: #6f6f6f;
   --line: #00000014;
   --line-strong: #00000026;
   --hover: #0000000f;
@@ -252,9 +252,6 @@ article {
 article :is(h1, h2, h3, h4, h5, h6) {
   border-bottom: 1px solid var(--line);
   cursor: pointer;
-}
-article .closed:before {
-  content: "▸ ";
 }
 details,
 blockquote {

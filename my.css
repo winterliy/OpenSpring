@@ -191,3 +191,7 @@
 .myService .item .quiet {
   flex-wrap: wrap;
 }
+/* 이름이 붙은 칸과 버튼의 아래쪽을 맞춘다. */
+.myService .sbar:has(> label):has(> button) {
+  align-items: flex-end;
+}

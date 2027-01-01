@@ -8,6 +8,9 @@ import {
   Coffee,
   Notebook,
   Menu,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   BookOpen,
   PenLine,
   History,
@@ -282,9 +285,17 @@ export function portal(
     keepName +
     '</a><a href="#space">내 작업공간</a><a href="#components">컴포넌트</a><a href="#projects">공개 저장소</a><a href="#inazina">INAZINA 가이드 ↗</a><a href="#watch">문서 구독</a></div><div class="panel stand"><div class="tabs">' +
     tabs.map((t) => "<button>" + t + "</button>").join("") +
-    '</div><div class="ticker"><a href="#recent">최근 변경  ﹀</a>　' +
+    '</div><div class="ticker"><a href="#recent">최근 변경' +
+    icon(ChevronDown) +
+    "</a>" +
     (posts[0] ? link(posts[0]) : "") +
-    '<a href="#all">전체 문서  ›</a></div><div id="listing"></div><div class="pager"><button aria-label="이전">‹</button><span></span><button aria-label="다음">›</button><div><button aria-label="목록 보기">' +
+    '<a href="#all">전체 문서' +
+    icon(ChevronRight) +
+    '</a></div><div id="listing"></div><div class="pager"><button aria-label="이전">' +
+    icon(ChevronLeft) +
+    '</button><span></span><button aria-label="다음">' +
+    icon(ChevronRight) +
+    '</button><div><button aria-label="목록 보기">' +
     icon(List) +
     '</button><button aria-label="격자 보기">' +
     icon(LayoutGrid) +

@@ -402,6 +402,7 @@ export function attach(
         "첨부 이력을 열지 못했습니다. 로그인과 브라우저 저장소 설정을 확인하세요.";
     }
   });
+  info.classList.add("attachBar");
   info.append(
     upload,
     versions,

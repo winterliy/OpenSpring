@@ -48,7 +48,7 @@ export async function accountPage(main: HTMLElement) {
     spaceTabs("account") +
     `<div class="accountGrid"><aside>${avatar(name, "blog")}<h1>${esc(name)}</h1><p>${esc(email)}</p><div></div></aside><div>
  <h2>계정 정보</h2><dl><div><dt>로그인 이메일</dt><dd>${esc(email)} <mark>${user.email_confirmed_at ? "인증 완료" : "인증 대기"}</mark></dd></div>
- <div><dt>공개 필명</dt><dd data-alias>확인 중…</dd></div>
+ <div><dt>공개 필명</dt><dd><span data-alias>확인 중…</span></dd></div>
  <div><dt>가입일</dt><dd>${user.created_at ? esc(new Date(user.created_at).toLocaleDateString("ko-KR", { dateStyle: "long" })) : "-"}</dd></div></dl>
  <h2>보관함</h2><div class="shelf"></div>
  <h2>내 카페와 블로그</h2><div class="myRooms"><p class="spaceEmpty">불러오는 중…</p></div></div></div>`;
@@ -161,8 +161,8 @@ export async function accountPage(main: HTMLElement) {
     if (alias) {
       const link = document.createElement("a");
       link.href = "#member/" + encodeURIComponent(alias);
-      link.textContent = " · 기여 내역";
-      pen.after(link);
+      link.textContent = "기여 내역";
+      pen.after(" · ", link);
     }
   }
   async function loadSubscriptions() {

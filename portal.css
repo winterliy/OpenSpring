@@ -574,9 +574,19 @@ hr {
 article :is(h1, h2, h3, h4) {
   cursor: pointer;
 }
-article :is(h1, h2, h3, h4):not(.closed):before {
-  content: "⌄ ";
-  color: var(--muted);
+article :is(h1, h2, h3, h4):before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 10px;
+  border: solid var(--muted);
+  border-width: 0 1.5px 1.5px 0;
+  vertical-align: middle;
+  transform: translateY(-3px) rotate(45deg);
+}
+article :is(h1, h2, h3, h4).closed:before {
+  transform: translateY(-1px) rotate(-45deg);
 }
 section {
   margin: 0 auto 20px;
@@ -1173,21 +1183,29 @@ header .top :is(a, button):focus-visible,
 }
 .recentWord .chip {
   overflow-wrap: anywhere;
-  padding-right: 25px;
+  padding-right: 34px;
 }
 .recentWord button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin: 0 6px 0 -30px;
+  padding: 0;
   background: transparent;
   color: var(--muted);
-  margin-left: -30px;
-  padding: 4px 6px;
-  margin-right: 5px;
-  border: none;
+}
+.recentWord svg {
+  width: 14px;
+  height: 14px;
 }
 .trendBox{min-width:0}
 .trendLine,.trendNow{display:flex;align-items:center;gap:12px;min-width:0}
 .trendLine strong{font-size:14px;white-space:nowrap}
 .trendNow{flex:1;font-size:14px;color:var(--muted);justify-content:center;gap:7px}
-.trendLine button{flex:none;width:30px;height:30px;color:inherit;border:1px solid var(--line);border-radius:50%;background:var(--paper);line-height:1;font-size:20px;padding-bottom:6px}
+.trendLine button{flex:none;width:30px;height:30px;color:inherit;border:1px solid var(--line);border-radius:50%;background:var(--paper);line-height:1;padding:0;display:grid;place-items:center}
+.trendLine button svg{width:16px;height:16px}
 .trendLine button[aria-expanded=true]{transform:rotate(180deg)}
 .trendBox a{color:inherit;display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .trendBox a:hover{text-decoration:underline}
@@ -1286,4 +1304,82 @@ body[data-mode="special"] header {
   .directory button {
     flex: 1;
   }
+}
+
+/* 화면을 옮길 때 읽기 위치만 옮긴다. 본문 전체에 테두리를 그리지 않는다. */
+#mainContent:focus {
+  outline: none;
+}
+/* 아이콘은 글자가 아닌 그림으로 가운데에 둔다. */
+.pager > div {
+  display: flex;
+}
+.pager > div button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+}
+.pager svg {
+  height: 18px;
+}
+.ticker a:has(svg) {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.ticker svg {
+  width: 14px;
+  height: 14px;
+}
+.scopeMore {
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+}
+/* 굵은 링크 안의 강조가 한 번 더 굵어져 뭉개지지 않게 한다. */
+:where(b, strong) {
+  font-weight: 700;
+}
+#refs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+#refs select {
+  padding: 7px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+}
+::file-selector-button {
+  margin-right: 12px;
+  padding: 6px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 7px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.recentWord {
+  margin: 0 6px 8px 0;
+}
+.recentWord .chip {
+  margin: 0;
+}
+.ticker > a:first-child {
+  margin-right: 12px;
+}
+.attachBar > button {
+  margin-right: 8px;
 }

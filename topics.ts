@@ -1,6 +1,7 @@
 import { client, currentMember } from "./cloud";
 import { url } from "./wiki";
 import { toast } from "./blocks";
+import { ChevronDown, createElement } from "lucide";
 const interval = 60_000;
 let expires = 0;
 let snapshot: Promise<{ topic: string }[] | null> | undefined;
@@ -28,7 +29,9 @@ export function trends() {
   const panel = document.querySelector<HTMLElement>("main .trendBox");
   if (!panel) return;
   panel.innerHTML =
-    '<div class="trendLine"><strong>실시간 인기 검색</strong><span class="trendNow">집계 중…</span><button type="button" aria-label="인기 검색어 펼치기" aria-expanded="false" aria-controls="trendList">⌄</button></div><div id="trendList" hidden><small>최근 1시간 · 1분마다 갱신</small><ol></ol><details><summary>집계 설정</summary><label><input type="checkbox"> 공개 문서 제목 검색 집계에 참여</label><p>동의한 회원 3명 이상이 검색한 제목만 표시합니다. 참여를 끄면 현재 계정의 집계 기록을 삭제합니다.</p></details></div>';
+    '<div class="trendLine"><strong>실시간 인기 검색</strong><span class="trendNow">집계 중…</span><button type="button" aria-label="인기 검색어 펼치기" aria-expanded="false" aria-controls="trendList">' +
+    createElement(ChevronDown).outerHTML +
+    '</button></div><div id="trendList" hidden><small>최근 1시간 · 1분마다 갱신</small><ol></ol><details><summary>집계 설정</summary><label><input type="checkbox"> 공개 문서 제목 검색 집계에 참여</label><p>동의한 회원 3명 이상이 검색한 제목만 표시합니다. 참여를 끄면 현재 계정의 집계 기록을 삭제합니다.</p></details></div>';
   const expand = panel.querySelector("button")!,
     body = panel.querySelector<HTMLElement>("#trendList")!,
     now = panel.querySelector<HTMLElement>(".trendNow")!;
