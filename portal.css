@@ -1,24 +1,9 @@
-:root {
-  --line: #e3e5e8;
-  --bg: #f5f7f8;
-  --ink: #101010;
-  --muted: #606060;
-  --green: #008c43;
-  --accent: #03c75a;
-  --blue: #1761d7;
-}
-[data-theme="dark"] {
-  --line: #3b4146;
-  --bg: #202327;
-  --ink: #f0f1f3;
-  --muted: #b9c0c6;
-  --green: #42dc91;
-  --blue: #77adff;
-}
 body {
-  font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif;
-  letter-spacing: -0.45px;
-  background: var(--paper);
+  font-family:
+    -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic",
+    sans-serif;
+  letter-spacing: -0.4px;
+  line-height: 1.5;
   font-size: 15px;
 }
 header,
@@ -30,6 +15,7 @@ main {
 }
 header {
   display: block;
+  background: none;
   border: 0;
   position: relative;
 }
@@ -68,17 +54,24 @@ header form {
   gap: 16px;
   background: var(--paper);
   border: 1px solid var(--accent);
+  border-radius: 33px;
+  transition: box-shadow var(--ease);
 }
-header form:focus-within,
 header form:hover {
-  box-shadow: 0 2px 5px #0002;
+  box-shadow: var(--lift);
+}
+header form:focus-within {
+  box-shadow:
+    0 0 0 1px var(--accent),
+    0 4px 8px #00000021;
 }
 header form input {
   font-size: 20px;
-  font-weight: 600;
+  font-weight: 700;
+  color: var(--title);
 }
 header form input::placeholder {
-  color: #b6bbc2;
+  color: var(--muted);
   font-weight: 400;
 }
 header form button,
@@ -113,24 +106,24 @@ header form button svg {
   background: var(--paper);
   display: grid;
   place-items: center;
-  border: 1px solid var(--line);
   width: 42px;
   height: 42px;
   border-radius: 15px;
-  box-shadow: 0 2px 3px #0000000c;
-  color: #03b95b;
+  box-shadow: var(--ring);
+  color: var(--accent);
+  transition: box-shadow var(--ease);
 }
 .shortcuts svg {
   stroke-width: 2.6;
 }
 .shortcuts a:nth-child(3n) i {
-  color: #347eff;
+  color: var(--blue);
 }
 .shortcuts a:nth-child(5n) i {
-  color: #8654ed;
+  color: var(--violet);
 }
 .shortcuts a:hover i {
-  box-shadow: 0 3px 8px #0002;
+  box-shadow: var(--ring), var(--lift);
 }
 [data-mode="home"] form {
   margin: 0 auto;
@@ -149,16 +142,17 @@ header form button svg {
 section,
 .banner {
   padding: 20px;
-  border: 1px solid var(--line);
-  border-radius: 9px;
+  border: 0;
+  border-radius: 8px;
   background: var(--paper);
   margin-bottom: 16px;
-  box-shadow: 0 1px 2px #00000006;
+  box-shadow: var(--ring);
   min-width: 0;
 }
 .panel h3 {
   margin: 0 0 14px;
-  font-size: 17px;
+  font-size: 16px;
+  font-weight: 800;
 }
 .panel a,
 .ticker a,
@@ -195,15 +189,22 @@ section,
 }
 .login > a {
   display: block;
-  background: #03b85a;
+  background: var(--fill);
   color: white;
   padding: 13px;
-  border-radius: 5px;
+  border-radius: 4px;
   margin: 13px 0;
-  font-size: 16px;
+  font-size: 19px;
+  font-weight: 700;
+  box-shadow: 0 2px 4px #03c75a1f;
+  transition: box-shadow var(--ease);
+}
+.login > a:hover {
+  box-shadow: 0 2px 4px #03c75a3d;
+  text-decoration: none;
 }
 .login > a b {
-  font-size: 20px;
+  font-weight: 900;
   letter-spacing: -1px;
 }
 .login > div {
@@ -218,27 +219,31 @@ section,
   align-items: center;
 }
 .tabs button {
-  font-size: 17px;
+  font-size: 16px;
   color: var(--muted);
   padding: 0;
+  border-radius: 2px;
   background: none;
-  font-weight: 600;
+  font-weight: 800;
+}
+.tabs button:hover:not(:disabled) {
+  background: none;
+  color: var(--title);
 }
 .tabs button + button:before {
   content: "/";
-  color: var(--line);
+  color: var(--line-strong);
   padding: 0 12px;
   font-weight: 400;
 }
 .tabs .active,
 .scopes .active {
-  color: var(--ink);
-  font-weight: bold;
+  color: var(--title);
 }
 .ticker {
   background: var(--bg);
   margin: 14px 0;
-  border-radius: 5px;
+  border-radius: 4px;
   padding: 12px 18px;
   font-size: 14px;
 }
@@ -250,19 +255,15 @@ section,
   display: grid;
   grid-template-columns: repeat(6, 1fr);
   border: 1px solid var(--line);
-  border-radius: 5px;
+  border-radius: 4px;
   overflow: hidden;
 }
 .tiles a {
   padding: 17px 3px;
-  box-shadow: 0 0 0 0.6px var(--line);
-  font-weight: 700;
+  box-shadow: 0 0 0 0.5px var(--line);
+  font-weight: 600;
   font-size: 14px;
   text-align: center;
-  color: var(--blue);
-}
-.tiles a:nth-child(3n + 1) {
-  color: var(--green);
 }
 .tiles a:hover,
 .row:hover {
@@ -285,7 +286,7 @@ section,
   background: var(--paper);
   color: inherit;
   border-radius: 50%;
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-strong);
   width: 36px;
   height: 36px;
   padding: 0;
@@ -293,7 +294,11 @@ section,
   display: grid;
   place-items: center;
   line-height: 1;
-  box-shadow: 0 1px 3px #0001;
+  box-shadow: 0 1px 2px #0000000f;
+}
+.pager > button:hover:not(:disabled),
+.dock button:hover {
+  box-shadow: var(--lift);
 }
 .pager > div {
   position: absolute;
@@ -332,34 +337,56 @@ section,
 }
 [data-mode="search"] header form {
   background: var(--bg);
-  border: 0;
+  border-color: transparent;
 }
 [data-mode="search"] main {
-  max-width: 1130px;
+  max-width: 1132px;
+}
+[data-mode="search"] .columnsOS {
+  grid-template-columns: minmax(0, 672fr) minmax(300px, 400fr);
+  gap: clamp(16px, 4.5vw, 60px);
+}
+[data-mode="search"] :is(.card, .panel) {
+  border-radius: 16px;
+}
+[data-mode="search"] .card:visited h3 {
+  color: var(--visited);
 }
 .scopes {
   border-bottom: 1px solid var(--line);
-  gap: 26px;
-  padding: 10px;
+  gap: 24px;
+  padding: 0 12px;
 }
 .scopes a {
   color: var(--muted);
-  font-size: 15px;
+  font-size: 16px;
+  font-weight: 600;
+  padding: 8px 0 10px;
+  border-bottom: 2px solid transparent;
+}
+.scopes a:hover {
+  color: var(--ink);
+  text-decoration: none;
 }
 .scopes .active {
-  border-bottom: 3px solid var(--accent);
+  font-weight: 700;
+  border-color: var(--title);
 }
 .card h3 {
   font-size: 18px;
-  color: var(--blue);
-  margin: 6px 0;
+  line-height: 24px;
+  font-weight: 600;
+  color: var(--link);
+  margin: 4px 0;
 }
 .card p {
   color: var(--ink);
-  margin: 6px 0;
+  font-size: 15px;
+  line-height: 24px;
+  margin: 4px 0;
 }
-.card {
-  border-radius: 15px;
+.card small {
+  font-size: 13px;
 }
 .grid {
   gap: 10px;
@@ -367,10 +394,57 @@ section,
 .grid .card {
   padding: 14px;
   margin: 0;
-  border-radius: 6px;
+}
+.grid .card h3 {
+  font-size: 16px;
+  line-height: 21px;
+  font-weight: 700;
+  color: var(--title);
+}
+.grid .card p {
+  font-size: 14px;
+  line-height: 19px;
+}
+main h1 {
+  font-size: 28px;
+  line-height: 36px;
+  margin: 12px 0 16px;
+}
+main > h2 {
+  font-size: 20px;
+  line-height: 25px;
 }
 article {
   font-size: var(--reading);
+  line-height: 1.6;
+  letter-spacing: -0.3px;
+}
+article a {
+  color: var(--link);
+}
+article h1 {
+  font-size: 1.5em;
+  line-height: 1.35;
+  margin: 1.4em 0 0.6em;
+}
+article h2 {
+  font-size: 1.25em;
+  line-height: 1.35;
+}
+article :is(h3, h4) {
+  font-size: 1.125em;
+  line-height: 1.35;
+}
+.present h1 {
+  font-size: 2em;
+}
+.present h2 {
+  font-size: 1.5em;
+}
+hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 16px 0;
 }
 article :is(h1, h2, h3, h4) {
   cursor: pointer;
@@ -421,11 +495,13 @@ main {
     width: 100%;
     padding: 0 12px;
   }
-  body {
-    background: var(--bg);
+  :root:not([data-theme="dark"]) {
+    --canvas: #edf0f4;
+    --muted: #666666;
+    --green: #02642d;
   }
-  header {
-    background: none;
+  [data-mode="search"] header form {
+    background: var(--paper);
   }
   .top {
     height: 50px;
@@ -450,7 +526,7 @@ main {
     max-width: none;
     padding: 10px;
     background: var(--paper);
-    border-radius: 14px;
+    border-radius: 12px;
   }
   .shortcuts a {
     flex-direction: row;
@@ -480,12 +556,12 @@ main {
   }
   .panel,
   section {
-    padding: 14px;
-    border: 0;
-    border-radius: 13px;
+    padding: 16px;
+    border-radius: 12px;
+    box-shadow: none;
   }
   .pager {
-    margin: 12px -14px -14px;
+    margin: 12px -16px -16px;
     gap: 8px;
   }
   .pager > div {
@@ -520,6 +596,15 @@ main {
     bottom: 12px;
   }
 }
+[data-theme="dark"] .banner {
+  background: linear-gradient(112deg, #112e1e, #1a283d);
+  color: #81e3ac;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
 @media print {
   .dock,
   .shortcuts {
@@ -547,7 +632,7 @@ main {
 .equation select,
 .equation input {
   background: var(--paper);
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-strong);
   padding: 6px 10px;
   border-radius: 8px;
   font: inherit;
