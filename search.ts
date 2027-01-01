@@ -1,3 +1,4 @@
+import { names as serviceNames } from "./catalog";
 import repositories from "./repositories.json";
 import MiniSearch from "minisearch";
 import Hangul from "hangul-js";
@@ -144,19 +145,19 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
     host.innerHTML = `<nav class="scopes" aria-label="분야별 검색"><div class="scopeRail">
       ${tab("all", "통합")}
       ${outbound("AI", "https://chatgpt.com/?q=")}
-      ${outbound("어학사전", "https://dict.naver.com/search.nhn?query=")}
-      ${outbound("뉴스", naver("news"))}
-      ${outbound("클립", naver("clip"))}
+      <a href="#dictionary/${term}">어학사전</a>
+      ${tab("news", "뉴스")}
+      ${tab("clip", "클립")}
       ${tab("image", "이미지")}${tab("blog", "블로그")}${tab("cafe", "카페")}
-      ${outbound("지식iN", naver("kin"))}
+      ${tab("qa", "지식iN")}
       ${tab("video", "동영상")}
-      ${outbound("쇼핑", "https://search.shopping.naver.com/search/all?query=")}
+      ${tab("shop", "쇼핑")}
       ${opts
         .filter(([id]) => id === scope)
         .map(([id, name]) => tab(id, name))
         .join("")}
     </div><details class="scopeMore"><summary aria-label="검색 더보기">•••</summary><div>
-      ${outbound("지도", "https://map.naver.com/p/search/")}
+      <a href="#places/${term}">지도</a>
       ${outbound("인플루언서", naver("influencer"))}
       <strong>검색옵션</strong>
       ${opts.map(([id, name]) => tab(id, name)).join("")}
@@ -182,6 +183,46 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
       localStorage.osQueries = JSON.stringify(
         [q, ...history().filter((s) => s !== q)].slice(0, 15),
       );
+    if (["qa", "shop", "clip", "news"].includes(scope)) {
+      const linked: Record<string, string> = {
+        qa: naver("kin"),
+        shop: "https://search.shopping.naver.com/search/all?query=",
+        clip: naver("clip"),
+        news: naver("news"),
+      };
+      const result = document.createElement("div");
+      host.append(result);
+      result.innerHTML = `<nav><a href="#${scope}">OpenSpring ${serviceNames[scope]} →</a>${outbound("네이버 검색", linked[scope])}</nav><div>불러오는 중…</div>`;
+      const list = result.querySelector("div")!;
+      const { client } = await import("./cloud");
+      const pattern = "%" + q.replace(/[\\%_]/g, "\\$&") + "%";
+      const rows = await Promise.all(
+        ["title", "body"].map((key) =>
+          client
+            .from("portal_entries")
+            .select("id,title,author,body")
+            .eq("kind", scope)
+            .ilike(key, pattern)
+            .order("created_at", { ascending: false })
+            .limit(50),
+        ),
+      );
+      if (rows.some((x) => x.error)) {
+        list.textContent = "조회에 실패했습니다.";
+        return;
+      }
+      const unique = new Map(
+        rows.flatMap((x) => x.data || []).map((x) => [x.id, x]),
+      );
+      list.innerHTML =
+        [...unique.values()]
+          .map(
+            (p) =>
+              `<a class="card" href="#${scope}/${p.id}"><small>${esc(p.author)}</small><h3>${markTerms(p.title, [q])}</h3><p>${markTerms(bestExcerpt(p.body, "", [q]), [q])}</p></a>`,
+          )
+          .join("") || "아직 일치하는 글이 없습니다.";
+      return;
+    }
     if (scope === "blog" || scope === "cafe") {
       const result = document.createElement("div");
       host.append(result);

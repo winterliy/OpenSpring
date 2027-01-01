@@ -1,4 +1,5 @@
 import "./auth/auth.css";
+import { names as hubNames } from "./catalog";
 import { profile } from "./my";
 import { manage } from "./admin";
 import { createClient, type User } from "@supabase/supabase-js";
@@ -51,6 +52,7 @@ export async function mountAccount() {
       [
         "#admin",
         "#memo",
+        ...Object.keys(hubNames).map((k) => "#" + k),
         "#calendar",
         "#keep",
         "#account",
@@ -65,6 +67,7 @@ export async function mountAccount() {
           [
             "#admin",
             "#memo",
+            ...Object.keys(hubNames).map((k) => "#" + k),
             "#calendar",
             "#keep",
             "#account",

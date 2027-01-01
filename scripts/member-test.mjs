@@ -9,6 +9,8 @@ export async function memberTest(browser, base) {
   let row,
     conflict = true;
   let joined = false;
+  const entries = [],
+    letters = [];
   const saved = [],
     posts = [];
   await page.route("https://*.supabase.co/**", async (r) => {
@@ -34,6 +36,32 @@ export async function memberTest(browser, base) {
           },
         ],
       });
+    if (path === "/rest/v1/rpc/portal_identity")
+      return r.fulfill({ json: "회원-test" });
+    if (
+      path === "/rest/v1/portal_entries" ||
+      path === "/rest/v1/portal_letters"
+    ) {
+      const table = path.endsWith("entries") ? entries : letters;
+      if (request.method() === "POST") {
+        const row = {
+          id: crypto.randomUUID(),
+          sender: "회원-test",
+          author: "회원-test",
+          created_at: new Date().toISOString(),
+          ...request.postDataJSON(),
+        };
+        table.push(row);
+        return r.fulfill({ json: row });
+      }
+      const params = new URL(request.url()).searchParams;
+      const rows = table.filter((row) =>
+        ["kind", "channel", "id", "entry", "recipient", "sender"].every(
+          (k) => !params.has(k) || params.get(k) === "eq." + row[k],
+        ),
+      );
+      return r.fulfill({ json: params.has("id") ? rows[0] : rows });
+    }
     if (path === "/rest/v1/personal_items") {
       if (request.method() === "POST") {
         saved.push({ id: crypto.randomUUID(), ...request.postDataJSON() });
@@ -291,6 +319,36 @@ export async function memberTest(browser, base) {
     await dialog.locator("textarea").fill("본문");
     await dialog.getByText("저장", { exact: true }).click();
     await page.waitForSelector(".myService .item");
+    await page.goto(base + "#ledger");
+    await page.getByText("＋ 가계부 추가", { exact: true }).click();
+    await dialog.locator("[name=label]").fill("교통비");
+    await dialog.locator("[name=amount]").fill("-1250");
+    await dialog.getByText("저장", { exact: true }).click();
+    await page
+      .locator(".myService .item")
+      .getByText(/교통비/)
+      .waitFor();
+    await page.goto(base + "#forms");
+    await page.getByText("폼 등록", { exact: true }).click();
+    await dialog.locator("input").fill("독서 모임");
+    await dialog.locator("textarea").fill("희망 도서");
+    await dialog.getByText("공개 등록", { exact: true }).click();
+    await page.locator(".serviceHub textarea").fill("책 한 권");
+    await page.getByText("비공개 응답 제출").click();
+    await page
+      .locator(".hubBody")
+      .getByText(/책 한 권/)
+      .waitFor();
+    assert.equal(letters[0].channel, "response");
+    await page.goto(base + "#mail");
+    await page.locator(".serviceHub input").first().fill("회원-test");
+    await page.locator(".serviceHub input").last().fill("연습");
+    await page.locator(".serviceHub textarea").fill("메일 내용");
+    await page.getByText("메일 보내기", { exact: true }).click();
+    await page
+      .locator(".hubMessages")
+      .getByText(/메일 내용/)
+      .waitFor();
     await page.goto(base + "#calendar");
     await page.waitForSelector(".monthOS");
     await page.goto(base + "#support/이용 문의");
