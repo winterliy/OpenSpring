@@ -1,7 +1,17 @@
+import { codebox } from "./runner";
+import { components } from "./blocks";
 import { richBlock, richExamples } from "./rich";
 import { esc } from "./wiki";
 export const examples: Record<string, [string, string]> = {
   ...richExamples,
+  "JS 실행": [
+    "run-js",
+    "const prices = [1000, 2500, 3000];\nconsole.log(prices.reduce((a, b) => a + b, 0));",
+  ],
+  "SQL 실행": [
+    "run-sql",
+    "CREATE TABLE books(title TEXT);\nINSERT INTO books VALUES ('OpenSpring');\nSELECT * FROM books;",
+  ],
   함수그래프: ["plot", "sin(x) + cos(2*x)"],
   연표: ["timeline", "2025 | 기획\n2026 | 개발\n2027 | 공개"],
   데이터표: ["dataset", "항목 | 수량\n사과 | 10\n포도 | 25"],
@@ -34,6 +44,18 @@ export async function addon(
   key = "",
 ) {
   if (data.length > 50000) throw Error("블록이 너무 깁니다.");
+  if (kind.startsWith("code-")) {
+    codebox(box, kind.slice(5), data);
+    return true;
+  }
+  if (kind === "run-js" || kind === "run-sql") {
+    codebox(box, kind, data);
+    return true;
+  }
+  if (kind === "ui") {
+    components(box, data, key);
+    return true;
+  }
   const lines = data.split("\n").filter((x) => x.trim());
   const rows = lines.map((l) => l.split("|").map((v) => v.trim()));
   box.className = "addon " + kind;

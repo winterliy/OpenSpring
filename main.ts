@@ -1,3 +1,6 @@
+import { codePicker } from "./runner";
+import { space, relatedPanel, palette, writerPlus } from "./workspace";
+import { library, btn } from "./blocks";
 import { about } from "./about";
 import { annotations, readingPosition } from "./rich";
 import { projectMenu, watchlist, inazina, related } from "./projects";
@@ -29,6 +32,11 @@ const posts = (
   }[]
 ).map((p) => ({ ...p, ...parse(p.Source) }));
 document.body.dataset.postCount = String(posts.length);
+const quick = btn("⌘", () => palette(posts));
+quick.className = "quickOpen";
+quick.setAttribute("aria-label", "빠른 명령");
+quick.title = "빠른 명령 (Ctrl / ⌘ K)";
+$(".dock").prepend(quick);
 const lookup = (t: string) =>
   posts.find((p) => p.Title === t) || posts.find((p) => p.aliases.includes(t));
 const stars = new Set<string>(JSON.parse(localStorage.stars || "[]"));
@@ -93,6 +101,16 @@ function route() {
   window.scrollTo(0, 0);
   input.value = mode === "search" ? q : "";
   document.title = (q ? q + " · " : "") + "OpenSpring";
+  if (mode === "space") {
+    document.title = "내 작업공간 · OpenSpring";
+    return space(main, posts);
+  }
+  if (mode === "components") {
+    document.title = "컴포넌트 · OpenSpring";
+    main.innerHTML =
+      '<div class="studio desk"><div class="sbar"><h1>컴포넌트 라이브러리</h1><a href="#space">내 작업공간</a></div><p>블록을 고르고 설정을 바꾼 뒤 Writer에 넣으세요. 입력값은 전송되지 않습니다.</p></div>';
+    return library($(".desk"));
+  }
   if (mode === "about") return about(main, q, posts.length);
   if (mode === "projects") return projectMenu(main, posts);
   if (mode === "inazina") return inazina(main, posts);
@@ -212,6 +230,7 @@ function route() {
     const done = render(article, p.body, lookup);
     reading(article, doc, posts, refs, cards);
     related(article, doc, posts);
+    relatedPanel(star.parentElement!, doc, posts);
     annotations(article, doc);
     readingPosition(article);
     const anchor = location.hash.split("/")[2];
@@ -263,11 +282,16 @@ function writer(q: string) {
       "\ncategory: [일반]\ndescription: 문서 소개\n---\n# 개요\n";
   let timer: number;
   function update() {
-    localStorage[key] = area.value;
+    let saved = true;
+    try {
+      localStorage[key] = area.value;
+    } catch {
+      saved = false;
+    }
     const p = parse(area.value);
     const missing = [...new Set(references(p).filter((t) => !lookup(t)))];
     $("main > nav output").textContent = p.title
-      ? "자동 저장 · " +
+      ? (saved ? "자동 저장 · " : "저장 공간 부족 · 파일을 내려받으세요 · ") +
         area.value.length +
         "자" +
         (missing.length ? " · 없는 문서 " + missing.join(", ") : "")
@@ -316,6 +340,7 @@ function writer(q: string) {
   const block = (kind: string, s: string) =>
     "\n```" + kind + "\n" + s + "\n```\n";
   editTools(area, update);
+  $("#tools").append(btn("코드박스", () => codePicker(area, update)));
   jumpToSection(area, location.hash.split("/")[2] || "");
   for (const [name, s] of Object.entries({
     ...Object.fromEntries(
@@ -354,6 +379,7 @@ function writer(q: string) {
   show.textContent = "발표 미리보기";
   show.onclick = () => present(preview);
   $("#tools").append(show);
+  writerPlus(area, update, posts, $("#tools"), key);
 }
 document.addEventListener("click", (e) => {
   const a = (e.target as Element).closest("a");
@@ -363,6 +389,16 @@ document.addEventListener("click", (e) => {
   }
 });
 document.addEventListener("keydown", (e) => {
+  if (
+    (e.metaKey || e.ctrlKey) &&
+    e.key.toLowerCase() === "k" &&
+    !document.querySelector("dialog[open]")
+  ) {
+    e.preventDefault();
+    palette(posts);
+    return;
+  }
+
   if (
     e.ctrlKey ||
     e.altKey ||
