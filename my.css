@@ -1,0 +1,200 @@
+.login.signedIn {
+  padding: 0;
+  text-align: left;
+  overflow: hidden;
+}
+.signedIn .profileRow {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 20px 18px;
+}
+.signedIn .profileRow > div {
+  min-width: 0;
+  flex: 1;
+}
+.profileRow button,
+.profileTabs button {
+  background: none;
+  padding: 0;
+  color: var(--ink);
+}
+.profileRow .initial {
+  background: linear-gradient(135deg, #08c76c, #02865a);
+  color: white;
+  border-radius: 100%;
+  width: 56px;
+  height: 56px;
+  font-weight: 750;
+  font-size: 24px;
+  flex: none;
+}
+.profileRow .myName {
+  font-weight: 750;
+  font-size: 16px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.profileRow small,
+.activityOS a {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.profileRow small {
+  color: var(--muted);
+  font-size: 13px;
+  margin: 2px 0 6px;
+}
+.profileRow .signOut {
+  border: 1px solid var(--line-strong);
+  border-radius: 18px;
+  align-self: flex-start;
+  padding: 5px 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.profileLinks {
+  display: flex;
+  gap: 14px;
+  font-size: 13px;
+}
+.profileLinks b,
+.identity a {
+  color: var(--green);
+  font-size: 13px;
+}
+.myApps {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  background: var(--bg);
+  padding: 14px 6px;
+}
+.myApps a {
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.myApps svg {
+  color: var(--green);
+  width: 22px;
+  height: 22px;
+}
+.myApps a:nth-child(2) svg {
+  color: var(--blue);
+}
+.myApps a:nth-child(4) svg {
+  color: var(--violet);
+}
+.profileTabs {
+  display: flex;
+  gap: 20px;
+  border-bottom: 1px solid var(--line);
+  padding: 0 18px;
+}
+.profileTabs button {
+  padding: 12px 0;
+  border-radius: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.profileTabs button:last-child {
+  margin-left: auto;
+  line-height: 0;
+}
+.profileTabs svg {
+  width: 17px;
+  height: 17px;
+}
+.profileTabs button[aria-pressed="true"] {
+  color: var(--green);
+  box-shadow: inset 0 -2px var(--green);
+}
+.activityOS {
+  padding: 14px 18px;
+  font-size: 14px;
+  line-height: 2;
+  color: var(--muted);
+}
+.activityOS a {
+  color: var(--ink);
+}
+.myService,
+.forum {
+  max-width: 880px;
+  margin: 16px auto;
+}
+.myService canvas {
+  display: block;
+  max-width: 100%;
+  height: auto !important;
+}
+.myService .item p,
+.forum .item p {
+  white-space: pre-wrap;
+}
+.myService .item a {
+  display: block;
+}
+.myService .item button {
+  margin: 6px 5px 0 0;
+}
+.monthOS {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  text-align: center;
+  gap: 4px;
+  margin: 18px 0;
+}
+.monthOS button {
+  min-height: 55px;
+  position: relative;
+}
+.monthOS .scheduled:after {
+  content: "";
+  position: absolute;
+  bottom: 6px;
+  left: calc(50% - 3px);
+  width: 6px;
+  height: 6px;
+  background: var(--blue);
+  border-radius: 100%;
+}
+.monthOS .scheduled[aria-pressed="true"]:after {
+  background: white;
+}
+.forum .memberFields {
+  margin: 18px 0;
+}
+.forum .memberFields[hidden] {
+  display: none;
+}
+.forum .memberFields input,
+.forum .memberFields textarea {
+  width: 100%;
+}
+.forum h1 {
+  font-size: 24px;
+}
+@media (max-width: 480px) {
+  .signedIn .profileRow {
+    padding: 15px 12px;
+    gap: 9px;
+  }
+  .profileRow .initial {
+    width: 44px;
+    height: 44px;
+  }
+  .myApps a {
+    font-size: 12px;
+  }
+  .profileRow .signOut {
+    padding: 4px 7px;
+  }
+}

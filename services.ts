@@ -129,7 +129,7 @@ export function weather(host: HTMLElement) {
   host.querySelector("button")!.onclick = () => load(true);
   load();
 }
-const issues = "https://github.com/winterliy/OpenSpring/issues";
+
 export const toolsNav =
   '<nav class="utilities"><a href="#weather">날씨</a><a href="#special">전체서비스</a><a href="#help">고객센터</a></nav>';
 export function services(main: HTMLElement, mode: string) {
@@ -138,35 +138,18 @@ export function services(main: HTMLElement, mode: string) {
   const box = main.querySelector("section")!;
   if (mode === "help") {
     box.innerHTML =
-      "<h1>고객센터</h1><p>유형을 선택하면 GitHub에서 문의를 작성할 수 있습니다. 제출한 내용은 공개되므로 개인정보와 비밀번호를 적지 마세요.</p>" +
-      [
-        [
-          "오류 신고",
-          "발생한 페이지",
-          "재현 순서",
-          "기대한 결과와 실제 결과",
-          "브라우저 및 기기",
-        ],
-        ["문서 정정", "문서 주소", "수정할 부분", "근거 자료"],
-        ["기능 제안", "사용 중 겪은 불편", "제안 내용"],
-        ["이용 문의", "궁금한 점", "이미 시도한 방법"],
-      ]
+      "<h1>고객센터</h1><p>유형을 선택하면 사이트에서 문의를 작성할 수 있습니다. 제출한 내용은 공개되므로 개인정보와 비밀번호를 적지 마세요.</p>" +
+      ["오류 신고", "문서 정정", "기능 제안", "이용 문의"]
         .map(
-          ([name, ...fields]) =>
-            '<a class="row" target="_blank" rel="noopener" href="' +
-            issues +
-            "/new?title=" +
-            url("[" + name + "] ") +
-            "&amp;body=" +
-            url(fields.map((f) => "### " + f + "\n\n").join("\n")) +
+          (name) =>
+            '<a class="row" href="#support/' +
+            url(name) +
             '">' +
             name +
-            " <span>Issue 작성 ↗</span></a>",
+            " <span>문의 작성 →</span></a>",
         )
         .join("") +
-      '<nav><a href="' +
-      issues +
-      '">문의 목록 ↗</a><a href="#w/문법 안내">문법 안내</a><a href="#w/기여하기">기여 방법</a></nav>';
+      '<nav><a href="#support">공개 문의 목록</a><a href="#w/문법 안내">문법 안내</a><a href="#w/기여하기">기여 방법</a></nav>';
   } else if (mode === "weather") weather(box);
   return true;
 }

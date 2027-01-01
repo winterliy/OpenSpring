@@ -12,7 +12,16 @@ export function directory(main: HTMLElement, special: string[][]) {
       "random",
       "recent",
     ],
-    "내 서비스": ["read", "watch", "stars", "space"],
+    "내 서비스": [
+      "read",
+      "watch",
+      "stars",
+      "space",
+      "memo",
+      "calendar",
+      "keep",
+      "qr",
+    ],
     "편집과 협업": [
       "writer",
       "components",
@@ -31,6 +40,10 @@ export function directory(main: HTMLElement, special: string[][]) {
   const services = new Map([
     ...special.map(([name, path]) => [path, name] as const),
     ...Object.entries({
+      memo: "메모",
+      calendar: "캘린더",
+      keep: "Keep",
+      qr: "QR코드",
       writer: "Spring Writer",
       components: "컴포넌트",
       space: "내 작업공간",

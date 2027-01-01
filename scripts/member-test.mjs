@@ -9,9 +9,48 @@ export async function memberTest(browser, base) {
     authenticated = false;
   let row,
     conflict = true;
+  const saved = [],
+    posts = [];
   await page.route("https://*.supabase.co/**", async (r) => {
     const request = r.request(),
       path = new URL(request.url()).pathname;
+    if (path === "/rest/v1/personal_items") {
+      if (request.method() === "POST") {
+        saved.push({ id: crypto.randomUUID(), ...request.postDataJSON() });
+        return r.fulfill({ status: 201, body: "" });
+      }
+      return r.fulfill({
+        json: saved.filter(
+          (x) =>
+            "eq." + x.kind === new URL(request.url()).searchParams.get("kind"),
+        ),
+      });
+    }
+    if (path === "/rest/v1/wiki_posts") {
+      if (request.method() === "POST") {
+        const item = {
+          id: crypto.randomUUID(),
+          author: "회원-test",
+          created_at: new Date().toISOString(),
+          closed: false,
+          ...request.postDataJSON(),
+        };
+        posts.push(item);
+        return r.fulfill({ json: { id: item.id } });
+      }
+      const params = new URL(request.url()).searchParams;
+      if (params.has("id"))
+        return r.fulfill({
+          json: posts.find((p) => "eq." + p.id === params.get("id")),
+        });
+      return r.fulfill({
+        json: posts.filter((p) =>
+          params.get("parent") === "is.null"
+            ? !p.parent
+            : "eq." + p.parent === params.get("parent"),
+        ),
+      });
+    }
     if (path === "/auth/v1/settings")
       return r.fulfill({ json: { external: { google: enabled } } });
     if (path === "/auth/v1/authorize") {
@@ -200,6 +239,26 @@ export async function memberTest(browser, base) {
     assert(authenticated);
     assert.equal(page.url(), base + "#writer/oauth");
     assert.equal(await page.inputValue(".editor>textarea"), source);
+    await page.goto(base);
+    await page.waitForSelector(".signedIn .initial");
+    if (!process.env.TEST_URL)
+      await page.locator(".signedIn").screenshot({ path: "/tmp/mycard.png" });
+    await page.click('.myApps a[href="#memo"]');
+    await page.getByText("＋ 메모 추가", { exact: true }).click();
+    await dialog.locator("input").fill("개인 메모");
+    await dialog.locator("textarea").fill("본문");
+    await dialog.getByText("저장", { exact: true }).click();
+    await page.waitForSelector(".myService .item");
+    await page.goto(base + "#calendar");
+    await page.waitForSelector(".monthOS");
+    await page.goto(base + "#support/이용 문의");
+    await page.fill(".forum textarea", "공개 문의 본문");
+    await page.getByText("공개 등록", { exact: true }).click();
+    await page.waitForSelector(".forum .item");
+    await page.fill(".forum textarea", "답글 작성");
+    await page.getByText("공개 등록", { exact: true }).click();
+    await page.getByText("답글 작성", { exact: true }).first().waitFor();
+    assert.equal(posts.length, 2);
     await page.goto(base + "#admin");
     await page.getByText(/관리 권한을 확인할 수 없습니다/).waitFor();
     assert.equal(await page.locator(".adminGrid").count(), 0);

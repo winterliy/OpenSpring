@@ -1,3 +1,4 @@
+import { profile } from "./my";
 import { manage } from "./admin";
 import { createClient, type User } from "@supabase/supabase-js";
 import { modal, btn, toast } from "./blocks";
@@ -7,7 +8,8 @@ import "./cloud.css";
 
 const api = "https://ajpopxowvacbpeovkokm.supabase.co";
 const publicKey = "sb_publishable_yLhN2hFuK66cr2yG7THqZw_yZg23e6f";
-const client = createClient(api, publicKey, {
+export const currentMember = () => user;
+export const client = createClient(api, publicKey, {
   auth: {
     storage: sessionStorage,
     flowType: "pkce",
@@ -34,14 +36,7 @@ function refreshAccount() {
         : "로그인";
     el.onclick = () => account();
   });
-  document
-    .querySelectorAll<HTMLElement>("[data-greeting]")
-    .forEach(
-      (el) =>
-        (el.textContent = user
-          ? "로그인 중 · " + user.email
-          : "로그인하고 위키를 함께 편집해 보세요"),
-    );
+  profile();
 }
 const returnKey = "os:google-return";
 async function finishLogin() {
@@ -121,12 +116,12 @@ export async function mountAccount() {
     const previous = user?.id;
     user = session?.user || null;
     if (
-      location.hash === "#admin" &&
+      ["#admin", "#memo", "#calendar", "#keep"].includes(location.hash) &&
       event !== "INITIAL_SESSION" &&
       previous !== user?.id
     )
       setTimeout(() => {
-        if (location.hash === "#admin")
+        if (["#admin", "#memo", "#calendar", "#keep"].includes(location.hash))
           window.dispatchEvent(new Event("hashchange"));
       }, 0);
     refreshAccount();
@@ -251,7 +246,7 @@ export async function wikiHistory(title: string) {
       Summary: x.summary,
     }));
 }
-function account(native = false) {
+export function account(native = false) {
   const d = modal(
     user ? "내 계정" : native ? "관리자 로그인" : "OpenSpring",
     "member",
