@@ -1,4 +1,6 @@
-import { administrator, account, currentMember } from "./cloud";
+import { trends } from "./topics";
+import { workshop } from "./authoring";
+import { takeRecovery, administrator, account, currentMember } from "./cloud";
 import { names as hubNames } from "./catalog";
 import { hub } from "./hub";
 import { setupSettings } from "./settings";
@@ -32,6 +34,7 @@ import { parse, render, esc, url } from "./wiki";
 const $ = (q: string) => document.querySelector(q) as HTMLElement;
 const main = $("main"),
   input = $("input") as HTMLInputElement;
+const reset = takeRecovery();
 await mountAccount();
 const posts = await loadWiki();
 if (!posts.length) {
@@ -77,6 +80,7 @@ const cards = (ps: typeof posts) =>
 function route() {
   try {
     renderPage();
+    trends();
   } finally {
     showAccount();
   }
@@ -192,7 +196,12 @@ function renderPage() {
       const redirect = p.body.match(/^#(?:redirect|넘겨주기)\s+(.+)/i);
       if (!redirect || visited.has(p.Title)) break;
       visited.add(p.Title);
-      p = lookup(redirect[1].trim());
+      p = lookup(
+        redirect[1]
+          .trim()
+          .replace(/^\[\[(.+)\]\]$/, "$1")
+          .split(/[|#]/)[0],
+      );
     }
     if (!p || visited.has(p.Title)) {
       main.innerHTML =
@@ -209,6 +218,9 @@ function renderPage() {
     );
     main.innerHTML =
       "<section><small>" +
+      (visited.size
+        ? '<a href="#writer/' + url(q) + '">넘겨주기 편집</a> · '
+        : "") +
       esc(q !== t ? q + " → " : "") +
       esc(p.Date.slice(0, 10)) +
       "</small><h1>" +
@@ -403,6 +415,7 @@ function writer(q: string) {
   $("#tools").append(show);
   publishing(area, q, key, lookup(q));
   writerPlus(area, update, posts, $("#tools"), key);
+  workshop(area, update, posts, key, $("#tools"));
 }
 document.addEventListener("click", (e) => {
   const a = (e.target as Element).closest("a");
@@ -443,3 +456,4 @@ document.addEventListener("keydown", (e) => {
 });
 window.onhashchange = route;
 route();
+void reset?.();

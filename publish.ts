@@ -323,6 +323,25 @@ export async function publish(
         media.controls = true;
         media.playsInline = true;
         media.preload = "metadata";
+        const key = "os:play:" + id;
+        let last = 0;
+        media.onloadedmetadata = () => {
+          const at = Number(localStorage.getItem(key));
+          if (at > 3 && at < media.duration - 3) media.currentTime = at;
+        };
+        media.ontimeupdate = () => {
+          if (Date.now() - last > 3000 && !media.ended) {
+            last = Date.now();
+            localStorage.setItem(key, String(media.currentTime));
+          }
+        };
+        media.onended = () => localStorage.removeItem(key);
+        host.append(
+          btn("처음부터", () => {
+            media.currentTime = 0;
+            localStorage.removeItem(key);
+          }),
+        );
       } else {
         media.loading = "lazy";
         media.alt = r.title;
@@ -373,6 +392,38 @@ export async function publish(
     }
   };
   await show();
+  if (forms && me === r.author)
+    host.append(
+      btn("응답 내려받기", async () => {
+        const { data, error } = await client
+          .from("portal_letters")
+          .select("sender,created_at,body")
+          .eq("entry", id)
+          .order("created_at")
+          .limit(300);
+        if (error) {
+          toast("응답 조회 실패");
+          return;
+        }
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(
+          new Blob([JSON.stringify(data, null, 2)], {
+            type: "application/json",
+          }),
+        );
+        a.download = "responses-" + id + ".json";
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+      }),
+      "최근 조회 범위와 동일한 첫 300건",
+    );
+  const poll = async () => {
+    if (!replies.isConnected) return;
+    if (!document.hidden && !replies.contains(document.activeElement))
+      await show();
+    setTimeout(poll, 30000);
+  };
+  setTimeout(poll, 30000);
   if (!me) {
     if (forms)
       replies.insertAdjacentHTML(

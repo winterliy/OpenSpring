@@ -79,15 +79,37 @@ function peek(p: Post, posts: Post[], refresh = () => {}) {
       if (i.name === "relation") paintLinks();
     };
   }
+  const extra = document.createElement("select");
+  extra.multiple = true;
+  extra.setAttribute("aria-label", "추가 연결 문서");
+  const more = (v: Record<string, string>): string[] =>
+    JSON.parse(v.more || "[]");
+  for (const x of posts)
+    if (x !== p)
+      extra.add(new Option(x.Title, x.Title, false, more(m).includes(x.Title)));
+  extra.onchange = () => {
+    m.more = JSON.stringify(Array.from(extra.selectedOptions, (o) => o.value));
+    put(p.Title, m);
+    paintLinks();
+  };
+  const roll = document.createElement("p");
+  box.append("추가 연결 문서", extra, roll);
   function paintLinks() {
+    const linked = posts.filter(
+      (x) =>
+        x.Title === m.relation ||
+        more(m).includes(x.Title) ||
+        meta(x.Title).relation === p.Title ||
+        more(meta(x.Title)).includes(p.Title),
+    );
+    roll.textContent =
+      "연결 문서 완료 " +
+      linked.filter((x) => meta(x.Title).status === "완료").length +
+      " / " +
+      linked.length;
     box.querySelectorAll("details").forEach((row) => row.remove());
     for (const [label, group] of [
-      [
-        "내 연결",
-        posts.filter(
-          (x) => x.Title === m.relation || meta(x.Title).relation === p.Title,
-        ),
-      ],
+      ["내 연결", linked],
       ["나가는 링크", outgoing],
       ["역링크", incoming],
       ["링크 없는 언급", mentions],
@@ -126,6 +148,140 @@ const modes = [
   "통계",
   "초안",
 ];
+function backup(posts: Post[]) {
+  const d = modal("작업공간 백업", "side");
+  const choose = document.createElement("input");
+  choose.type = "file";
+  choose.accept = ".json";
+  choose.hidden = true;
+  const download = (name: string, text: string) => {
+    const a = document.createElement("a");
+    a.download = name;
+    a.href = URL.createObjectURL(
+      new Blob([text], { type: "text/plain;charset=utf-8" }),
+    );
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+  };
+  const drafts = Object.keys(localStorage).filter(
+    (k) => k.startsWith("draft:") || k.startsWith("os:meta:"),
+  );
+  d.append(
+    "이 브라우저의 초안과 개인 속성 " +
+      drafts.length +
+      "건을 평문 파일에 담습니다. 다른 사람과 공유하지 마세요. 복원할 때 기존 항목은 건너뜁니다.",
+    choose,
+    btn("백업 다운로드", () =>
+      download(
+        "openspring-" + today() + ".json",
+        JSON.stringify({
+          format: "os-v1",
+          items: drafts.map((k) => [k, localStorage.getItem(k)]),
+        }),
+      ),
+    ),
+    btn("백업 파일 복원", () => choose.click()),
+    btn("문서 속성 CSV", () => {
+      const table = [
+        ["제목", "상태", "날짜", "태그", "메모", "연결 문서"],
+        ...posts.map((p) => {
+          const m = meta(p.Title);
+          return [
+            p.Title,
+            m.status,
+            m.due,
+            m.tags,
+            m.memo,
+            [m.relation, ...JSON.parse(m.more || "[]")]
+              .filter(Boolean)
+              .join(", "),
+          ];
+        }),
+      ];
+      download(
+        "workspace.csv",
+        "\ufeff" +
+          table
+            .map((row) =>
+              row
+                .map(
+                  (value) =>
+                    '"' +
+                    (/^[\s]*[=+@-]/.test(value) ? "'" : "") +
+                    value.replaceAll('"', '""') +
+                    '"',
+                )
+                .join(","),
+            )
+            .join("\r\n"),
+      );
+    }),
+  );
+  choose.onchange = async () => {
+    const file = choose.files?.[0];
+    if (!file) return;
+    const restored: string[] = [];
+    try {
+      if (file.size > 12000000) throw Error();
+      const data = JSON.parse(await file.text());
+      if (
+        data.format !== "os-v1" ||
+        !Array.isArray(data.items) ||
+        data.items.length > 5000
+      )
+        throw Error();
+      const valid = new Map<string, string>();
+      for (const entry of data.items) {
+        if (!Array.isArray(entry)) throw Error();
+        const [k, v] = entry;
+        if (
+          typeof k !== "string" ||
+          typeof v !== "string" ||
+          !/^(draft:|os:meta:)/.test(k)
+        )
+          throw Error();
+        if (k.startsWith("os:meta:")) {
+          const m = JSON.parse(v);
+          if (
+            !m ||
+            typeof m !== "object" ||
+            Array.isArray(m) ||
+            !Object.entries(m).every(
+              ([key, x]) =>
+                ["status", "due", "tags", "memo", "relation", "more"].includes(
+                  key,
+                ) && typeof x === "string",
+            )
+          )
+            throw Error();
+          const links = JSON.parse(m.more || "[]");
+          if (
+            !Array.isArray(links) ||
+            !links.every((x) => typeof x === "string")
+          )
+            throw Error();
+        }
+        if (localStorage.getItem(k) === null) valid.set(k, v);
+      }
+      if (
+        !confirm(
+          "본인이 만든 백업인지 확인하세요. " + valid.size + "건을 복원할까요?",
+        )
+      )
+        return;
+      for (const [k, v] of valid) {
+        localStorage.setItem(k, v);
+        restored.push(k);
+      }
+      d.close();
+      space(document.querySelector("main")!, posts);
+      toast(restored.length + "건 복원했습니다.");
+    } catch {
+      for (const k of restored) localStorage.removeItem(k);
+      toast("백업 형식과 남은 저장 공간을 확인하세요.");
+    }
+  };
+}
 export function space(main: HTMLElement, posts: Post[]) {
   main.innerHTML = `<div class="studio desk"><div class="sbar"><h1>내 작업공간</h1><a href="#components">컴포넌트</a><a href="#${newDraft()}">＋ 새 문서</a><a href="#${daily()}">오늘의 노트</a><button id="quick">⌘ / Ctrl K</button></div>
  <p>공개 문서에 개인 태그와 일정을 붙이세요. 속성과 초안은 이 브라우저에만 저장됩니다.</p>
@@ -135,6 +291,7 @@ export function space(main: HTMLElement, posts: Post[]) {
   const get = (s: string) => main.querySelector<HTMLElement>(s)!;
   get("#quick").onclick = () => palette(posts);
   get("#quick").after(
+    btn("백업 및 복원", () => backup(posts)),
     btn("알림 센터", () => alerts(posts)),
     btn("따라하기", () => coach(get(".desk"))),
   );
@@ -715,13 +872,13 @@ export function writerPlus(
           }
         };
         d.append(
-          "직접 저장한 최근 5개 버전을 이 브라우저에서 확인합니다. ",
+          "자동 및 수동 저장한 최근 10개 버전을 이 브라우저에서 확인합니다. ",
           btn("현재 버전 보관", () => {
             if (versions[0]?.source === area.value) return;
             const next = [
               { date: new Date().toLocaleString(), source: area.value },
               ...versions,
-            ].slice(0, 5);
+            ].slice(0, 10);
             try {
               localStorage.setItem(key, JSON.stringify(next));
               versions.splice(0, versions.length, ...next);

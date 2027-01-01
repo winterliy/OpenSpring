@@ -1,0 +1,127 @@
+[
+  {
+    "url": "https://winterliy.github.io/INAZINA/",
+    "title": "INAZINA Team · Discord 봇 Inazina",
+    "summary": "INAZINA 팀 — Discord 봇 Inazina를 만들고 운영하는 팀입니다. 공식 규칙과 문서를 안내합니다."
+  },
+  {
+    "url": "https://winterliy.github.io/INAZINA/notices/",
+    "title": "공지 · 개정 안내 · INAZINA",
+    "summary": "이용약관과 개인정보 처리방침 등 문서가 바뀔 때의 개정 안내와 변경 전·후 비교입니다."
+  },
+  {
+    "url": "https://winterliy.github.io/INAZINA/help/",
+    "title": "명령어 도움말 · INAZINA",
+    "summary": "이 문서는 INAZINA의 명령어와 나루(웹)의 기능을 글로 풀어 설명합니다."
+  },
+  {
+    "url": "https://winterliy.github.io/INAZINA/privacy/",
+    "title": "개인정보 처리방침 · INAZINA",
+    "summary": "INAZINA 운영팀(이하 \"운영팀\")은 「개인정보 보호법」에 따라 이용자의 개인정보를 보호하고 관련 고충을 신속하게 처리하기 위해 다음과 같이 개인정보 처리방침을 둡니다."
+  },
+  {
+    "url": "https://winterliy.github.io/INAZINA/terms/",
+    "title": "서비스 이용약관 · INAZINA",
+    "summary": "이 약관은 INAZINA 운영팀(이하 \"운영팀\")이 Discord 봇 INAZINA와 공식 사이트, 나루(웹 거래 화면)를 통해 제공하는 경제 시뮬레이션 서비스 INAZINA(이하 \"서비스\")의 이용 조건과 절차, 운영팀과 이용자의 권리·의무를 정합니"
+  },
+  {
+    "url": "https://winterliy.github.io/INAZINA/operations/",
+    "title": "서비스 운영규칙 · INAZINA",
+    "summary": "이 규칙은 서비스 이용약관에 따라 INAZINA를 공정하게 운영하기 위한 세부 기준입니다."
+  },
+  {
+    "url": "https://winterliy.github.io/INAZINA/internal/",
+    "title": "서비스 내부규칙 · INAZINA",
+    "summary": "이 규칙은 INAZINA 운영진(관리자 권한을 가진 사람)이 지켜야 할 기준입니다. 이용자 여러분께 운영진이 어떤 원칙으로 일하는지 알리기 위해 공개합니다."
+  },
+  {
+    "url": "https://go.dev/doc/",
+    "title": "Documentation - The Go Programming Language",
+    "summary": "DocumentationGetting StartedUsing and understanding GoReferences"
+  },
+  {
+    "url": "https://go.dev/doc/devel/release",
+    "title": "Release History - The Go Programming Language",
+    "summary": "Release HistoryRelease Policygo1.27.0 (released 2026-08-19)go1.26.0 (released 2026-02-10)"
+  },
+  {
+    "url": "https://go.dev/doc/effective_go",
+    "title": "Effective Go - The Go Programming Language",
+    "summary": "Effective GoIntroductionFormattingCommentary"
+  },
+  {
+    "url": "https://go.dev/doc/install",
+    "title": "Download and install - The Go Programming Language",
+    "summary": "Download and installGo installationYou're all set!"
+  },
+  {
+    "url": "https://www.python.org/about/",
+    "title": "About Python™ | Python.org",
+    "summary": "The official home of the Python Programming Language"
+  },
+  {
+    "url": "https://www.python.org/about/apps/",
+    "title": "Applications for Python | Python.org",
+    "summary": "The official home of the Python Programming Language"
+  },
+  {
+    "url": "https://www.python.org/about/quotes/",
+    "title": "Quotes about Python | Python.org",
+    "summary": "The official home of the Python Programming Language"
+  },
+  {
+    "url": "https://www.python.org/about/gettingstarted/",
+    "title": "Python For Beginners | Python.org",
+    "summary": "The official home of the Python Programming Language"
+  },
+  {
+    "url": "https://www.python.org/about/help/",
+    "title": "Help | Python.org",
+    "summary": "The official home of the Python Programming Language"
+  },
+  {
+    "url": "https://www.python.org/about/legal/",
+    "title": "Legal Statements | Python Software Foundation",
+    "summary": "The official home of the Python Programming Language"
+  },
+  {
+    "url": "https://www.python.org/about/website/",
+    "title": "About the Python Web Site | Python.org",
+    "summary": "The official home of the Python Programming Language"
+  },
+  {
+    "url": "https://doc.rust-lang.org/book/",
+    "title": "The Rust Programming Language - The Rust Programming Language",
+    "summary": "Keyboard shortcutsThe Rust Programming LanguageThe Rust Programming Language"
+  },
+  {
+    "url": "https://doc.rust-lang.org/book/ch01-01-installation.html",
+    "title": "Installation - The Rust Programming Language",
+    "summary": "Keyboard shortcutsThe Rust Programming LanguageInstallation"
+  },
+  {
+    "url": "https://doc.rust-lang.org/book/appendix-05-editions.html",
+    "title": "E - Editions - The Rust Programming Language",
+    "summary": "Keyboard shortcutsThe Rust Programming LanguageAppendix E: Editions"
+  },
+  {
+    "url": "https://doc.rust-lang.org/book/appendix-06-translation.html",
+    "title": "F - Translations of the Book - The Rust Programming Language",
+    "summary": "Keyboard shortcutsThe Rust Programming LanguageAppendix F: Translations of the Book"
+  },
+  {
+    "url": "https://doc.rust-lang.org/book/foreword.html",
+    "title": "Foreword - The Rust Programming Language",
+    "summary": "Keyboard shortcutsThe Rust Programming LanguageForeword"
+  },
+  {
+    "url": "https://doc.rust-lang.org/book/ch01-00-getting-started.html",
+    "title": "Getting Started - The Rust Programming Language",
+    "summary": "Keyboard shortcutsThe Rust Programming LanguageGetting Started"
+  },
+  {
+    "url": "https://doc.rust-lang.org/book/ch01-02-hello-world.html",
+    "title": "Hello, World! - The Rust Programming Language",
+    "summary": "Keyboard shortcutsThe Rust Programming LanguageHello, World!"
+  }
+]

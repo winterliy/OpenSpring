@@ -2,7 +2,7 @@ import { esc, url, parse } from "./wiki";
 import type { Doc } from "./portal";
 const sections = (s: string) =>
   Array.from(
-    s.matchAll(/^```[^\n]*\n[\s\S]*?^```|^(#{1,6}|={1,6})[ \t]+(.+)$/gm),
+    s.matchAll(/^```[^\n]*\n[\s\S]*?^```|^(#{1,6}|={1,6})#?[ \t]+(.+)$/gm),
   ).filter((m) => m[1]);
 export function jumpToSection(area: HTMLTextAreaElement, id: string) {
   if (!/^\d+$/.test(id)) return;
@@ -89,7 +89,18 @@ export function reading(
     h.append(tools);
   });
   const id = location.hash.split("/")[2];
-  if (id) nodes[Number(id)]?.scrollIntoView();
+  if (id) {
+    let name = id;
+    try {
+      name = decodeURIComponent(id);
+    } catch {}
+    const h =
+      nodes[Number(id)] ||
+      Array.from(nodes).find(
+        (x) => x.dataset.number === name || x.dataset.title === name,
+      );
+    h?.dispatchEvent(new Event("reveal"));
+  }
   root.querySelectorAll<HTMLAnchorElement>("a.wiki,sup a").forEach((a) => {
     const tip = document.createElement("span");
     tip.className = "tip";

@@ -16,6 +16,9 @@ export async function runnerTest(page) {
   await js.locator("textarea").fill("console.log(42)");
   await js.locator("select").selectOption("run-sql");
   assert.match(await run(js), /result[\s\S]*3/);
+  await js.locator("select").selectOption("typescript");
+  await js.locator("textarea").fill("const x:number=13;console.log(x*3)");
+  assert.match(await run(js), /39/);
   await js.locator("select").selectOption("python");
   assert.equal(await js.getByText("▶ 실행").isVisible(), false);
   await js.locator("textarea").fill('print("hello")');

@@ -19,6 +19,87 @@ export const client = createClient(api, publicKey, {
     detectSessionInUrl: false,
   },
 });
+const memory = new Map<string, string>();
+let resetClient: ReturnType<typeof createClient> | undefined;
+function recovery() {
+  return (resetClient ??= createClient(api, publicKey, {
+    auth: {
+      storageKey: "os-recovery",
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+      flowType: "pkce",
+      storage: {
+        getItem: (k) =>
+          k.endsWith("-code-verifier")
+            ? localStorage.getItem(k)
+            : (memory.get(k) ?? null),
+        setItem: (k, v) => {
+          if (k.endsWith("-code-verifier")) localStorage.setItem(k, v);
+          else memory.set(k, v);
+        },
+        removeItem: (k) => {
+          if (k.endsWith("-code-verifier")) localStorage.removeItem(k);
+          else memory.delete(k);
+        },
+      },
+    },
+  }));
+}
+export function takeRecovery() {
+  const code = new URL(location.href).searchParams.get("code");
+  if (!code) return;
+  history.replaceState(null, "", location.pathname + location.hash);
+  return async () => {
+    if (!localStorage.getItem("os-recovery-code-verifier")) {
+      toast(
+        "이메일 인증 후 로그인하세요. 비밀번호 재설정은 요청한 브라우저에서 열어 주세요.",
+      );
+      return;
+    }
+    const auth = recovery().auth;
+    const { data, error } = await auth.exchangeCodeForSession(code);
+    if (
+      error ||
+      !("redirectType" in data) ||
+      data.redirectType !== "recovery" ||
+      !data.session
+    ) {
+      await auth.signOut({ scope: "local" });
+      toast("링크가 만료되었거나 유효하지 않습니다. 다시 요청하세요.");
+      return;
+    }
+    const d = modal("비밀번호 재설정", "member");
+    const f = document.createElement("form");
+    f.innerHTML =
+      '<label>새 비밀번호<input required type="password" minlength="12" autocomplete="new-password"></label><label>새 비밀번호 확인<input required type="password" minlength="12" autocomplete="new-password"></label><output>12자 이상 입력하세요.</output><button>변경 후 로그아웃</button>';
+    d.append(data.user.email || "", f);
+    d.addEventListener("close", () => void auth.signOut({ scope: "local" }), {
+      once: true,
+    });
+    f.onsubmit = async (e) => {
+      e.preventDefault();
+      const [a, b] = f.querySelectorAll("input"),
+        out = f.querySelector("output")!,
+        save = f.querySelector("button")!;
+      if (a.value !== b.value) {
+        out.value = "비밀번호가 다릅니다.";
+        return;
+      }
+      save.disabled = true;
+      const result = await auth.updateUser({ password: a.value });
+      if (result.error) {
+        out.value =
+          "변경하지 못했습니다. 새 비밀번호나 링크 유효기간을 확인하세요.";
+        save.disabled = false;
+        return;
+      }
+      await auth.signOut();
+      await client.auth.signOut({ scope: "local" });
+      d.close();
+      toast("변경했습니다. 새 비밀번호로 로그인하세요.");
+    };
+  };
+}
 type Entry = {
   title: string;
   revision: number;
@@ -252,7 +333,7 @@ export function account(native = false) {
     location.hash = "account";
     return;
   }
-  loginDialog(client, native);
+  loginDialog(client, native, recovery);
 }
 export function publishing(
   area: HTMLTextAreaElement,

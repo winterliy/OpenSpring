@@ -6,7 +6,11 @@ import "./login.css";
 const field = (name: string, input: string) =>
   `<label class="field"><input placeholder=" " ${input}><span>${name}</span></label>`;
 
-export function loginDialog(client: SupabaseClient, native: boolean) {
+export function loginDialog(
+  client: SupabaseClient,
+  native: boolean,
+  recovery: () => SupabaseClient,
+) {
   const d = modal("로그인", "member signin");
   const close = d.querySelector("button")!;
   close.replaceChildren(createElement(X));
@@ -26,6 +30,28 @@ export function loginDialog(client: SupabaseClient, native: boolean) {
     [eye, submit, swap] = form.querySelectorAll("button"),
     [email, password, confirmation] = form.querySelectorAll("input"),
     message = form.querySelector("output")!;
+  const forgot = document.createElement("button");
+  forgot.type = "button";
+  forgot.textContent = "비밀번호 찾기";
+  d.querySelector(".signinBox")!.append(forgot);
+  forgot.onclick = async () => {
+    if (!email.reportValidity()) return;
+    forgot.disabled = true;
+    try {
+      const { error } = await recovery().auth.resetPasswordForEmail(
+        email.value.trim(),
+        { redirectTo: new URL("./", location.href).href },
+      );
+      say(
+        error
+          ? "메일을 요청할 수 없습니다. 잠시 후 다시 시도하세요."
+          : "등록된 주소라면 복구 메일이 발송됩니다. 같은 브라우저에서 최신 링크를 여세요.",
+        !!error,
+      );
+    } finally {
+      forgot.disabled = false;
+    }
+  };
   let create = false;
   const say = (text: string, bad = false) => {
     message.value = text;
