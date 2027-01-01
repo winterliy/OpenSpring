@@ -1,3 +1,4 @@
+import { attach, present } from "./media";
 import "./style.css";
 import "katex/dist/katex.min.css";
 import { parse, render, esc, url } from "./wiki";
@@ -140,7 +141,7 @@ function route() {
       esc(t) +
       "</h1>" +
       chips(p.cats) +
-      '<nav><button id="star"></button><a href="#writer/' +
+      '<nav><button id="show">발표</button><button id="star"></button><a href="#writer/' +
       url(t) +
       '">편집 제안</a><a href="' +
       repo +
@@ -154,6 +155,7 @@ function route() {
       refs.length +
       '</a></nav><article></article></section><h2 id="refs">이 문서를 가리키는 문서</h2>' +
       cards(refs);
+    $("#show").onclick = () => present($("article"));
     const star = $("#star"),
       paint = () => (star.textContent = stars.has(t) ? "★ 저장됨" : "☆ 저장");
     paint();
@@ -273,6 +275,9 @@ function writer(q: string) {
   const block = (kind: string, s: string) =>
     "\n```" + kind + "\n" + s + "\n```\n";
   for (const [name, s] of Object.entries({
+    강조상자: "\n<aside>핵심 내용을 입력하세요.</aside>\n",
+    두단: '\n<div class="columns"><div>왼쪽 내용</div><div>오른쪽 내용</div></div>\n',
+    슬라이드: "\n# 새 슬라이드\n본문\n",
     굵게: "**강조**",
     링크: "[[OpenSpring]]",
     각주: "[* 설명]",
@@ -295,6 +300,11 @@ function writer(q: string) {
     };
     $("#tools").append(b);
   }
+  attach($("#tools"), area, update);
+  const show = document.createElement("button");
+  show.textContent = "발표 미리보기";
+  show.onclick = () => present(preview);
+  $("#tools").append(show);
 }
 document.addEventListener("click", (e) => {
   const a = (e.target as Element).closest("a");

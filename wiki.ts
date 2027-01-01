@@ -1,3 +1,4 @@
+import { media, enhance } from "./media";
 import { marked } from "marked";
 import clean from "dompurify";
 export const esc = (s: string) =>
@@ -135,6 +136,7 @@ export async function render(
       ALLOW_DATA_ATTR: false,
     },
   );
+  enhance(root);
   if (notes.length)
     root.insertAdjacentHTML(
       "beforeend",
@@ -178,7 +180,11 @@ export async function render(
     const box = document.createElement("div");
     if (root.dataset.version !== id) return;
     try {
-      if (kind === "mermaid") {
+      if (
+        ["photo", "gallery", "video", "audio", "youtube", "link"].includes(kind)
+      ) {
+        media(box, kind, data);
+      } else if (kind === "mermaid") {
         if (/%%|^\s*---|\bclick\b|<|javascript:/im.test(data))
           throw Error("허용되지 않는 Mermaid 지시문");
         const m = (await import("mermaid")).default;

@@ -1,0 +1,232 @@
+const files = new Map<string, string>();
+function source(raw: string) {
+  if (files.has(raw)) return files.get(raw)!;
+  const u = new URL(raw, location.href);
+  if (u.protocol !== "https:" && u.origin !== location.origin)
+    throw Error("HTTPS 주소를 입력하세요");
+  return u.href;
+}
+function button(label: string, action: () => void) {
+  const b = document.createElement("button");
+  b.textContent = label;
+  b.onclick = action;
+  return b;
+}
+function modal(content: HTMLElement) {
+  const d = document.createElement("dialog");
+  d.append(
+    button("닫기 ×", () => d.close()),
+    content,
+  );
+  document.body.append(d);
+  d.onclose = () => d.remove();
+  d.showModal();
+}
+function frame(src: string, title: string, player = false) {
+  const f = document.createElement("iframe");
+  f.title = title;
+  f.src = src;
+  f.allowFullscreen = true;
+  f.referrerPolicy = "strict-origin-when-cross-origin";
+  f.sandbox.value = player
+    ? "allow-scripts allow-same-origin allow-presentation"
+    : "allow-scripts";
+  return f;
+}
+export function media(box: HTMLElement, kind: string, data: string) {
+  const items = data.split("\n").filter(Boolean);
+  box.className = kind === "gallery" ? "gallery" : "attachment";
+  for (const item of items) {
+    const [raw, caption = ""] = item.split("|").map((s) => s.trim());
+    const src = source(raw),
+      u = new URL(src);
+    const fig = document.createElement("figure");
+    if (kind === "photo" || kind === "gallery") {
+      const img = new Image();
+      img.src = src;
+      img.alt = caption;
+      img.loading = "lazy";
+      fig.append(img);
+    } else if (kind === "video" || kind === "audio") {
+      const v = document.createElement(kind);
+      v.controls = true;
+      v.preload = "metadata";
+      v.src = src;
+      fig.append(v);
+    } else {
+      const link = document.createElement("a");
+      link.href = src;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = (caption || u.hostname) + " ↗";
+      fig.append(link);
+      if (kind === "youtube") {
+        const id =
+          u.hostname === "youtu.be"
+            ? u.pathname.slice(1)
+            : u.searchParams.get("v") || u.pathname.split("/").pop()!;
+        if (
+          !/^[\w-]{11}$/.test(id) ||
+          !/(^|\.)youtube\.com$|^youtu\.be$/.test(u.hostname)
+        )
+          throw Error("YouTube 주소를 확인하세요");
+        const play = button("▶ 영상 열기", () =>
+          play.replaceWith(
+            frame(
+              "https://www.youtube-nocookie.com/embed/" + id,
+              caption || "YouTube",
+              true,
+            ),
+          ),
+        );
+        fig.append(play);
+      } else
+        fig.append(
+          button("사이트 미리보기", () =>
+            modal(frame(src, caption || u.hostname)),
+          ),
+        );
+    }
+    if (caption && !["link", "youtube"].includes(kind)) {
+      const c = document.createElement("figcaption");
+      c.textContent = caption;
+      fig.append(c);
+    }
+    box.append(fig);
+  }
+}
+export function enhance(root: HTMLElement) {
+  root.onclick = (e) => {
+    const t = e.target as HTMLElement;
+    if (t instanceof HTMLImageElement && !t.closest("a"))
+      modal(t.cloneNode() as HTMLElement);
+  };
+}
+export function attach(
+  tools: HTMLElement,
+  area: HTMLTextAreaElement,
+  update: () => void,
+) {
+  function insert(kind: string, lines: string[]) {
+    area.setRangeText(
+      "\n```" + kind + "\n" + lines.join("\n") + "\n```\n",
+      area.selectionStart,
+      area.selectionEnd,
+      "end",
+    );
+    area.focus();
+    update();
+  }
+  for (const [label, kind] of Object.entries({
+    사진: "photo",
+    동영상: "video",
+    오디오: "audio",
+    "외부 링크": "link",
+    YouTube: "youtube",
+  })) {
+    tools.append(
+      button(label, () => {
+        const src = prompt(label + " URL (HTTPS 또는 ./media/파일명)");
+        if (!src) return;
+        try {
+          source(src);
+          insert(kind, [src + " | " + (prompt("제목 또는 설명") || "")]);
+        } catch (e) {
+          alert(e);
+        }
+      }),
+    );
+  }
+  const file = document.createElement("input");
+  file.type = "file";
+  file.multiple = true;
+  file.accept = "image/*,video/*,audio/*";
+  const info = document.createElement("div");
+  info.innerHTML =
+    '<small>로컬 첨부는 이 탭에서만 미리 볼 수 있습니다. 게시하려면 원본 파일도 <a target="_blank" href="https://github.com/winterliy/OpenSpring/upload/main/public/media">public/media/ ↗</a>에 같은 이름으로 올려 주세요.</small>';
+  tools.after(info);
+  function add(list: FileList) {
+    const photos: string[] = [];
+    for (const f of Array.from(list)) {
+      const type = f.type.split("/")[0];
+      if (
+        !["image", "video", "audio"].includes(type) ||
+        f.type === "image/svg+xml"
+      )
+        continue;
+      const path = "./media/" + encodeURIComponent(f.name);
+      files.set(path, URL.createObjectURL(f));
+      const line = path + " | " + f.name.replace(/[\n\r|]/g, " ");
+      if (type === "image") photos.push(line);
+      else insert(type, [line]);
+    }
+    if (photos.length) insert(photos.length > 1 ? "gallery" : "photo", photos);
+  }
+  file.onchange = () => {
+    if (file.files) add(file.files);
+    file.value = "";
+  };
+  tools.append(button("＋ 파일 첨부", () => file.click()));
+  area.ondragover = (e) => e.preventDefault();
+  area.ondrop = (e) => {
+    if (e.dataTransfer?.files.length) {
+      e.preventDefault();
+      add(e.dataTransfer.files);
+    }
+  };
+  area.onpaste = (e) => {
+    if (e.clipboardData?.files.length) {
+      e.preventDefault();
+      add(e.clipboardData.files);
+    }
+  };
+}
+export function present(root: HTMLElement) {
+  const nodes = Array.from(root.children) as HTMLElement[];
+  const starts = nodes.filter((n) => n.matches("h1,h2"));
+  const hidden = nodes.map((n) => n.hidden);
+  const bar = document.createElement("nav"),
+    num = document.createElement("span");
+  let page = 0;
+  function show() {
+    root
+      .querySelectorAll("video,audio")
+      .forEach((n) => (n as HTMLMediaElement).pause());
+    nodes.forEach(
+      (n, i) =>
+        (n.hidden =
+          starts.length > 0 &&
+          (i < nodes.indexOf(starts[page]) ||
+            (!!starts[page + 1] && i >= nodes.indexOf(starts[page + 1])))),
+    );
+    num.textContent = page + 1 + " / " + (starts.length || 1);
+    root.scrollTop = 0;
+  }
+  function move(d: number) {
+    page = Math.max(0, Math.min(starts.length - 1, page + d));
+    show();
+  }
+  function close() {
+    nodes.forEach((n, i) => (n.hidden = hidden[i]));
+    root.classList.remove("present");
+    bar.remove();
+    document.removeEventListener("keydown", key);
+  }
+  function key(e: KeyboardEvent) {
+    if (document.querySelector("dialog[open]")) return;
+    if (e.key === "Escape") close();
+    if (e.key === "ArrowRight") move(1);
+    if (e.key === "ArrowLeft") move(-1);
+  }
+  bar.append(
+    button("← 이전", () => move(-1)),
+    num,
+    button("다음 →", () => move(1)),
+    button("종료", close),
+  );
+  root.classList.add("present");
+  root.prepend(bar);
+  show();
+  document.addEventListener("keydown", key);
+  window.addEventListener("hashchange", close, { once: true });
+}

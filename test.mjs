@@ -29,6 +29,50 @@ try {
   await page.waitForSelector("td");
   await page.click('[href="#map"]');
   await page.waitForSelector("article svg");
+  await page.click('[href="#writer"]');
+  await page.fill(
+    "textarea",
+    "---\ntitle: Media\n---\n# 첫 화면\n# 다음 화면\n",
+  );
+  await page.evaluate(async () => {
+    const c = document.createElement("canvas"),
+      ctx = c.getContext("2d");
+    ctx.fillStyle = "green";
+    ctx.fillRect(0, 0, 300, 150);
+    const stream = c.captureStream(20);
+    const rec = new MediaRecorder(stream, { mimeType: "video/webm" });
+    const clip = new Promise(
+      (resolve) => (rec.ondataavailable = (e) => resolve(e.data)),
+    );
+    rec.start();
+    for (let i = 0; i < 10; i++) {
+      ctx.fillRect(0, 0, i, 10);
+      await new Promise((r) => setTimeout(r, 40));
+    }
+    rec.stop();
+    const dt = new DataTransfer();
+    dt.items.add(new File([await clip], "test.webm", { type: "video/webm" }));
+    const blob = await new Promise((r) => c.toBlob(r));
+    for (let i = 0; i < 2; i++)
+      dt.items.add(new File([blob], i + ".png", { type: "image/png" }));
+    document
+      .querySelector("textarea")
+      .dispatchEvent(new DragEvent("drop", { dataTransfer: dt }));
+  });
+  await page.waitForSelector(".gallery img");
+  await page.locator("video").evaluate(async (v) => {
+    v.muted = true;
+    await v.play();
+    v.pause();
+  });
+  await page.locator(".gallery img").first().click();
+  await page.waitForSelector("dialog img");
+  await page.keyboard.press("Escape");
+  await page.getByText("발표 미리보기", { exact: true }).click();
+  await page.keyboard.press("ArrowRight");
+  await page.waitForSelector(".present nav");
+  await page.keyboard.press("Escape");
+  assert.equal(await page.locator(".present").count(), 0);
   console.log("OK");
 } finally {
   await browser.close();

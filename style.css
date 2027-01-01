@@ -249,3 +249,108 @@ textarea {
     padding: 16px;
   }
 }
+figure {
+  margin: 14px 0;
+  text-align: center;
+}
+figure img,
+video,
+audio,
+iframe {
+  max-width: 100%;
+  border: 0;
+  border-radius: 12px;
+}
+video,
+iframe {
+  width: 100%;
+  aspect-ratio: 16/9;
+  background: #161b20;
+}
+dialog {
+  background: var(--paper);
+  border: none;
+  border-radius: 18px;
+  color: inherit;
+  max-width: 94vw;
+}
+dialog::backdrop {
+  background: #000b;
+}
+dialog img {
+  display: block;
+  max-height: 80vh;
+  max-width: 85vw;
+}
+dialog iframe {
+  display: block;
+  width: 84vw;
+  height: 75vh;
+}
+article img {
+  cursor: zoom-in;
+}
+figcaption {
+  color: var(--muted);
+  font-size: 14px;
+}
+figure button {
+  margin: 8px;
+}
+aside {
+  padding: 20px;
+  border-left: 4px solid var(--green);
+  background: #00bc7415;
+}
+.gallery,
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 16px;
+}
+.columns > div {
+  background: var(--bg);
+  padding: 18px;
+  border-radius: 16px;
+}
+article.present {
+  position: fixed;
+  inset: 0;
+  background: var(--paper);
+  padding: 0 8vw 8vh;
+  z-index: 10;
+  height: 100dvh;
+  width: 100vw;
+  margin: 0;
+  font-size: clamp(20px, 2vw, 32px);
+  border-radius: 0;
+}
+.present > nav {
+  position: sticky;
+  top: 0;
+  padding: 12px;
+  justify-content: center;
+  z-index: 2;
+  background: var(--paper);
+}
+body:has(.present) {
+  overflow: hidden;
+}
+[hidden] {
+  display: none !important;
+}
+@media print {
+  header,
+  nav,
+  footer,
+  #refs,
+  .card {
+    display: none;
+  }
+  section {
+    border: none;
+  }
+  article h1 {
+    break-before: page;
+  }
+}
