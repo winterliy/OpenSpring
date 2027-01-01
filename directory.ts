@@ -1,4 +1,11 @@
-import { sections, names, internal, keepName, serviceAliases } from "./catalog";
+import {
+  sections,
+  names,
+  destinations,
+  workspaceURL,
+  keepName,
+  serviceAliases,
+} from "./catalog";
 import { btn } from "./blocks";
 export function directory(main: HTMLElement, special: string[][]) {
   document.title = "전체서비스 · OpenSpring";
@@ -132,9 +139,19 @@ export function directory(main: HTMLElement, special: string[][]) {
         services.get(a)!.localeCompare(services.get(b)!, "ko"),
       )) {
         const a = document.createElement("a");
-        a.href = internal[path] || "#" + path;
-        a.textContent =
-          services.get(path)! + (internal[path] ? " · 내부망 ↗" : "");
+        a.href = destinations[path] || "#" + path;
+        if (path === "works") {
+          a.title =
+            "공개 주소 확인 중 · 연결할 수 없으면 INAZINA 공식 사이트로 이동합니다.";
+          void workspaceURL().then((url) => {
+            a.href = url;
+            a.title =
+              url === destinations.works
+                ? "Workspace 미연결 · INAZINA 공식 사이트로 이동"
+                : "INAZINA Workspace 열기";
+          });
+        }
+        a.textContent = services.get(path)! + (destinations[path] ? " ↗" : "");
         if (serviceAliases[path]) {
           const small = document.createElement("small");
           small.textContent = " · " + serviceAliases[path][1];

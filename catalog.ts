@@ -59,9 +59,9 @@ export const names: Record<string, string> = Object.assign(
   {},
   ...Object.values(sections),
 );
-export const internal: Record<string, string> = {
-  works: "https://workspace.inazina.localhost/",
-  plaza: "https://naru.inazina.localhost/board",
+export const destinations: Record<string, string> = {
+  works: "https://winterliy.github.io/INAZINA/",
+  plaza: "https://winterliy.github.io/INAZINA/naru/?route=/board",
 };
 export const personalNames = sections["일상 기록"];
 export const publishingKinds = [
@@ -87,3 +87,32 @@ export const serviceAliases: Record<string, [string, string]> = {
   encyclopedia: ["지식백과", "백과사전"],
   works: ["웍스", "업무 공간"],
 };
+
+let check: Promise<string> | undefined;
+export function workspaceURL() {
+  if (!check) {
+    check = probeWorkspace();
+    setTimeout(() => {
+      check = undefined;
+    }, 60000);
+  }
+  return check;
+}
+async function probeWorkspace() {
+  const base = destinations.works;
+  for (const path of ["workspace/", "work/"]) {
+    try {
+      const response = await fetch(base + path, {
+        credentials: "omit",
+        redirect: "error",
+        signal: AbortSignal.timeout(3500),
+      });
+      if (
+        response.ok &&
+        /<title>[^<]*workspace[^<]*<\/title>/i.test(await response.text())
+      )
+        return base + path;
+    } catch {}
+  }
+  return base;
+}

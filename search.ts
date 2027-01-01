@@ -1,3 +1,4 @@
+import { findTitles, catalog, bulkNames } from "./bulk";
 import { vote } from "./topics";
 import { names as serviceNames } from "./catalog";
 import repositories from "./repositories.json";
@@ -187,13 +188,13 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
     if (["qa", "shop", "clip", "news"].includes(scope)) {
       const linked: Record<string, string> = {
         qa: naver("kin"),
-        shop: "https://search.shopping.naver.com/search/all?query=",
+
         clip: naver("clip"),
         news: naver("news"),
       };
       const result = document.createElement("div");
       host.append(result);
-      result.innerHTML = `<nav><a href="#${scope}">OpenSpring ${serviceNames[scope]} →</a>${outbound("네이버 검색", linked[scope])}</nav><div>불러오는 중…</div>`;
+      result.innerHTML = `<nav><a href="#${scope}">OpenSpring ${serviceNames[scope]} →</a>${linked[scope] ? outbound("네이버 검색", linked[scope]) : ""}</nav><div>불러오는 중…</div>`;
       const list = result.querySelector("div")!;
       const { client } = await import("./cloud");
       const pattern = "%" + q.replace(/[\\%_]/g, "\\$&") + "%";
@@ -589,6 +590,39 @@ async function external(host: HTMLElement, q: string, onlyWeb = false) {
         .join("");
     },
   );
+  if (onlyWeb || stream) {
+    if (onlyWeb) {
+      const info = document.createElement("p");
+      info.className = "hubNotice";
+      info.innerHTML =
+        '제목·도메인의 앞부분을 검색합니다. 도메인 출처는 <a href="https://majestic.com/reports/majestic-million">Majestic Million</a> · <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>입니다. 원본에서 도메인만 추출해 정렬했습니다. <a href="https://dumps.wikimedia.org/kowiki/latest/">위키백과</a> · <a href="https://developer.mozilla.org/">MDN</a>';
+      section.prepend(info);
+      void catalog()
+        .then((data) =>
+          info.prepend(
+            "제목·도메인 " +
+              Object.values(data)
+                .reduce((n, x) => n + x.count, 0)
+                .toLocaleString("ko-KR") +
+              "건 · ",
+          ),
+        )
+        .catch(() => {});
+    }
+    for (const kind of Object.keys(bulkNames) as (keyof typeof bulkNames)[]) {
+      void load(
+        bulkNames[kind],
+        () => findTitles(kind, q, onlyWeb ? 30 : 2),
+        (items) =>
+          items
+            .map(
+              (x: { url: string; title: string }) =>
+                "<article>" + link(x.url, x.title) + "</article>",
+            )
+            .join(""),
+      );
+    }
+  }
   if (onlyWeb || (stream && localStorage.osExternal === "off")) return;
   const term = url(q);
   section.insertAdjacentHTML(
@@ -614,7 +648,7 @@ async function external(host: HTMLElement, q: string, onlyWeb = false) {
   );
   async function load(
     title: string,
-    path: string,
+    path: string | (() => Promise<unknown>),
     render: (data: any) => string,
   ) {
     const group: HTMLElement[] = [];
@@ -624,13 +658,18 @@ async function external(host: HTMLElement, q: string, onlyWeb = false) {
     section.append(block);
     const out = block.lastElementChild!;
     try {
-      const res = await fetch(path, {
-        signal: AbortSignal.timeout(9000),
-        credentials: "omit",
-        referrerPolicy: "no-referrer",
-      });
-      if (!res.ok) throw Error();
-      const html = render(await res.json());
+      const res =
+        typeof path === "function"
+          ? null
+          : await fetch(path, {
+              signal: AbortSignal.timeout(9000),
+              credentials: "omit",
+              referrerPolicy: "no-referrer",
+            });
+      if (res && !res.ok) throw Error();
+      const html = render(
+        typeof path === "function" ? await path() : await res!.json(),
+      );
       out.innerHTML = html || "결과가 없습니다.";
       if (stream && html) {
         const parts = title.startsWith("세계은행")

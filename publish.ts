@@ -1,3 +1,4 @@
+import { streamingEnabled } from "./limits";
 import { client, account, currentMember } from "./cloud";
 import { btn, toast, modal } from "./blocks";
 import { esc, url } from "./wiki";
@@ -52,13 +53,11 @@ export async function publish(
     const f = document.createElement("form");
     f.className = "memberFields";
     const resources =
-      video ||
-      comic ||
-      ["ads", "education", "news", "food", "shop", "live"].includes(kind);
+      video || comic || ["ads", "education", "news", "food"].includes(kind);
     f.innerHTML = `<label>제목<input required maxlength="100"></label>
  <label>${forms ? "질문 목록" : "본문"}<textarea rows="6" maxlength="20000" required></textarea></label>
  ${product ? '<label>가격 (원)<input name="price" type="number" required min="0" max="999999999"></label>' : ""}
- ${resources ? `<label>${comic ? "이미지 주소 목록" : video ? "영상 주소" : kind === "live" ? "공개 HLS 재생 주소 (.m3u8, 선택) · 송출 키 입력 금지" : kind === "shop" ? "상품 링크 또는 Stripe Payment Link" : "출처 · 관련 링크"}<textarea name="resource" maxlength="4000" placeholder="https://" ${video || comic || kind === "news" ? "required" : ""}></textarea></label>` : ""}
+ ${resources ? `<label>${comic ? "이미지 주소 목록" : video ? "영상 주소" : "출처 · 관련 링크"}<textarea name="resource" maxlength="4000" placeholder="https://" ${video || comic || kind === "news" ? "required" : ""}></textarea></label>` : ""}
  <small>필명과 본문이 공개됩니다. 권한이 있는 자료만 올리세요. 외부 미디어는 열람할 때 해당 사이트에 연결됩니다.</small>
  <button class="cloudPrimary">공개 등록</button><output role="status"></output>`;
     const title = f.querySelector("input")!,
@@ -182,7 +181,7 @@ export async function publish(
     query.setAttribute("aria-label", query.placeholder);
     query.type = "search";
     bar.append(query);
-    const add = btn(kind === "live" ? "방송 개설" : label + " 등록", () =>
+    const add = btn(kind === "live" ? "방송 소개 등록" : label + " 등록", () =>
       edit(),
     );
     add.className = "primary";
@@ -305,7 +304,11 @@ export async function publish(
       ),
     );
   }
-  if (
+  if (kind === "live" && !streamingEnabled) {
+    const start = btn("방송 시작 중지됨", () => {});
+    start.disabled = true;
+    host.append(start);
+  } else if (
     kind === "live" &&
     safe(r.resource) &&
     new URL(r.resource).pathname.endsWith(".m3u8")
@@ -418,25 +421,11 @@ export async function publish(
       media.src = safe(path);
       host.append(media);
     }
-  } else if (kind !== "live" && safe(r.resource)) {
+  } else if (!product && kind !== "live" && safe(r.resource)) {
     const a = document.createElement("a");
     a.className = "entryLink";
     a.href = safe(r.resource);
     a.textContent = new URL(a.href).hostname + " 원문 ↗";
-    if (
-      kind === "shop" &&
-      new URL(a.href).origin === "https://buy.stripe.com"
-    ) {
-      a.textContent = "Stripe에서 결제하기 ↗";
-      a.onclick = (e) => {
-        if (
-          !confirm(
-            "판매자가 등록한 Stripe 결제 페이지입니다. 판매자와 최종 금액을 직접 확인하세요. 외부 페이지로 이동할까요?",
-          )
-        )
-          e.preventDefault();
-      };
-    }
     a.rel = "noreferrer";
     a.target = "_blank";
     host.append(a);

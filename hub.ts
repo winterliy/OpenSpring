@@ -1,5 +1,11 @@
 import { planner, saveButton } from "./planner";
-import { names, internal, publishingKinds, sections } from "./catalog";
+import {
+  names,
+  destinations,
+  workspaceURL,
+  publishingKinds,
+  sections,
+} from "./catalog";
 import { esc, url } from "./wiki";
 import { btn, toast } from "./blocks";
 import { empty, shell, split } from "./shell";
@@ -34,11 +40,7 @@ const links: Record<string, string[][]> = {
     ["서민금융진흥원", "https://www.kinfa.or.kr/"],
     ["가계부", "#ledger"],
   ],
-  donate: [
-    ["해피빈", "https://happybean.naver.com/"],
-    ["같이가치", "https://together.kakao.com/"],
-    ["사랑의열매", "https://www.chest.or.kr/"],
-  ],
+  donate: [["내 계획", "#trip"]],
   travel: [
     ["대한민국 구석구석", "https://korean.visitkorea.or.kr/"],
     ["여행 수첩", "#trip"],
@@ -46,35 +48,20 @@ const links: Record<string, string[][]> = {
     ["지도에서 찾기", "#places/{q}"],
   ],
   hotel: [
-    ["숙소 검색", "https://www.booking.com/searchresults.ko.html?ss={q}"],
     ["호텔 지도", "#places/{q}"],
     ["여행 수첩", "#trip"],
   ],
   tickets: [
-    ["공연 예매 · YES24", "https://ticket.yes24.com/"],
-    ["티켓링크", "https://www.ticketlink.co.kr/"],
     ["공연 정보 · KOPIS", "https://www.kopis.or.kr/"],
     ["캘린더", "#calendar"],
   ],
   flight: [
-    ["항공권 검색", "https://www.google.com/travel/flights?q={q}"],
     ["인천공항", "https://www.airport.kr/"],
     ["한국공항공사", "https://www.airport.co.kr/"],
   ],
-  ship: [
-    ["여객선 예매 · 가보고 싶은 섬", "https://island.haewoon.co.kr/"],
-    ["항구 찾기", "#places/{q}"],
-  ],
-  train: [
-    ["코레일", "https://www.korail.com/"],
-    ["SRT", "https://etk.srail.kr/"],
-    ["역 찾기", "#places/{q}"],
-  ],
-  bus: [
-    ["고속버스", "https://www.kobus.co.kr/"],
-    ["시외버스", "https://www.bustago.or.kr/"],
-    ["터미널 찾기", "#places/{q}"],
-  ],
+  ship: [["항구 찾기", "#places/{q}"]],
+  train: [["역 찾기", "#places/{q}"]],
+  bus: [["터미널 찾기", "#places/{q}"]],
   news: [
     ["정책브리핑", "https://www.korea.kr/"],
     ["뉴스 검색", "https://search.naver.com/search.naver?where=news&query={q}"],
@@ -129,12 +116,12 @@ const labels: Record<string, string> = {
   stocks: "시세와 공시는 원문에서 확인하세요. 이곳에서는 주문을 받지 않습니다.",
   bank: "금융기관 정보와 상품 비교로 연결합니다. 대출 신청이나 개인정보 입력은 받지 않습니다.",
   realty: "지역과 거래 가격은 공식 열람 서비스에서 확인하세요.",
-  donate: "기부처 선택, 결제와 영수증 발급은 해당 기관에서 진행합니다.",
-  tickets: "공연 일정과 잔여석을 확인하고 예매처에서 구매하세요.",
+  donate: "기부 계획만 기록할 수 있습니다. 결제와 송금은 중지되어 있습니다.",
+  tickets: "공연 정보를 살펴보고 일정을 저장하세요. 예매는 중지되어 있습니다.",
   forms:
     "질문을 한 줄에 하나씩 입력하세요. 응답은 작성자와 응답자만 볼 수 있습니다.",
   ads: "회원이 직접 공개하는 무료 홍보 게시판입니다. 광고에는 출처 링크를 넣어 주세요.",
-  shop: "판매할 상품과 가격을 등록하세요. 구매 문의는 쪽지로 보냅니다. 판매자가 등록한 Stripe 링크에서 외부 결제가 가능합니다. 배송은 판매자가 관리합니다.",
+  shop: "판매할 상품과 가격을 등록하세요. 구매 문의는 쪽지로 보냅니다. 결제 기능은 현재 중지되어 있습니다.",
   market:
     "중고 물품의 상태와 거래 지역을 적어 주세요. 거래 문의는 쪽지로 주고받습니다.",
   news: "회원이 공유한 뉴스입니다. 원문 링크와 직접 쓴 요약을 올려 주세요.",
@@ -148,7 +135,7 @@ const labels: Record<string, string> = {
   series:
     "직접 만든 영상과 회차를 공유하세요. MP4 또는 WebM 주소로 재생합니다.",
   clip: "세로형 짧은 영상을 공유하세요. MP4 또는 WebM 주소로 재생합니다.",
-  live: "공개 HLS 주소로 시청하거나 회원끼리 카메라와 마이크로 방송합니다. 직접 연결 시 상대방에게 IP 주소가 노출될 수 있습니다.",
+  live: "방송 목록과 소개를 볼 수 있습니다. 방송 시작과 실시간 재생은 현재 중지되어 있습니다.",
   dictionary: "위키낱말사전에서 뜻을 찾습니다.",
   encyclopedia: "한국어 위키백과에서 찾습니다.",
   books: "Open Library에서 책을 찾아 내 서재에 저장하세요.",
@@ -156,13 +143,13 @@ const labels: Record<string, string> = {
     "기기 내 번역을 사용합니다. 외부 번역 버튼을 선택하면 입력한 문장이 해당 사이트로 전달됩니다.",
   places: "장소를 찾아 핀으로 저장하고 위치 링크를 공유하세요.",
   travel: "갈 곳을 찾고 일정을 여행 수첩에 저장하세요.",
-  hotel: "예약 사이트로 이동해 찾고, 일정은 여행 수첩에 저장하세요.",
-  flight: "예약 사이트로 이동해 찾고, 일정은 여행 수첩에 저장하세요.",
-  ship: "예약 사이트로 이동해 찾고, 일정은 여행 수첩에 저장하세요.",
-  train: "예약 사이트로 이동해 찾고, 일정은 여행 수첩에 저장하세요.",
-  bus: "예약 사이트로 이동해 찾고, 일정은 여행 수첩에 저장하세요.",
-  works: "INAZINA 내부망에서만 열립니다.",
-  plaza: "INAZINA 내부망에서만 열립니다.",
+  hotel: "일정을 여행 수첩에 저장하세요. 예매와 결제는 중지되어 있습니다.",
+  flight: "일정을 여행 수첩에 저장하세요. 예매와 결제는 중지되어 있습니다.",
+  ship: "일정을 여행 수첩에 저장하세요. 예매와 결제는 중지되어 있습니다.",
+  train: "일정을 여행 수첩에 저장하세요. 예매와 결제는 중지되어 있습니다.",
+  bus: "일정을 여행 수첩에 저장하세요. 예매와 결제는 중지되어 있습니다.",
+  works: "INAZINA Workspace 공개 주소를 확인합니다.",
+  plaza: "INAZINA 나루의 공개 게시판입니다.",
 };
 const searchHints: Record<string, string> = {
   stocks: "종목명 또는 코드",
@@ -422,11 +409,16 @@ export async function hub(main: HTMLElement, mode: string, q: string) {
   );
   const pane = document.createElement("div");
   host.append(pane);
-  if (internal[mode]) {
+  if (destinations[mode]) {
     const a = document.createElement("a");
     a.className = "primary";
-    a.href = internal[mode];
-    a.textContent = "INAZINA 내부망 열기 ↗";
+    a.href = mode === "works" ? await workspaceURL() : destinations[mode];
+    a.textContent =
+      mode === "works"
+        ? a.href === destinations.works
+          ? "Workspace 연결 대기 · INAZINA 공식 사이트 ↗"
+          : "INAZINA Workspace 열기 ↗"
+        : "NARU 광장 열기 ↗";
     pane.append(a);
     return;
   }

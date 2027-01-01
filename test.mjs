@@ -183,6 +183,21 @@ try {
   const openHash = async (h) => {
     await page.evaluate((h) => (location.hash = h), h);
   };
+  await openHash("search/서울특별시/web");
+  await page
+    .locator('.outsideResults a[href^="https://ko.wikipedia.org/wiki/"]')
+    .first()
+    .waitFor();
+  await openHash("search/github.com/web");
+  await page
+    .locator('.outsideResults a[href="https://github.com/"]')
+    .first()
+    .waitFor();
+  await openHash("search/JavaScript/web");
+  await page
+    .locator('.outsideResults a[href^="https://developer.mozilla.org/"]')
+    .first()
+    .waitFor();
   await openHash("w/문서 도구");
   await page.waitForSelector(".plot canvas");
   await page.waitForSelector(".qr canvas");
@@ -266,7 +281,7 @@ try {
           await page
             .locator(
               key === "works"
-                ? '.directoryList a[href*="workspace.inazina"]'
+                ? '.directoryList a[href^="https://winterliy.github.io/INAZINA/"]'
                 : '.directoryList a[href="#' + key + '"]',
             )
             .innerText()

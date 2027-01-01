@@ -198,9 +198,6 @@ export async function inbox(host: HTMLElement, kind: string, peer: string) {
   write.classList.add("writeJump");
   bar.append(btn("새로고침", show), write);
   if (mail) {
-    const app = document.createElement("a");
-    app.href = "mailto:";
-    app.textContent = "외부 메일 앱 열기 ↗";
     const file = document.createElement("input");
     file.type = "file";
     file.accept = ".eml,message/rfc822";
@@ -235,21 +232,7 @@ export async function inbox(host: HTMLElement, kind: string, peer: string) {
       }
     };
     host.append(file);
-    bar.append(
-      btn("메일 파일 열기", () => file.click()),
-      btn("외부 메일 작성", () => {
-        const email = prompt("받는 이메일 주소")?.trim();
-        if (!email || !/^[a-z0-9._+%-]+@[a-z0-9.-]+$/i.test(email)) return;
-        location.href =
-          "mailto:" +
-          email +
-          "?subject=" +
-          encodeURIComponent(title.value) +
-          "&body=" +
-          encodeURIComponent(text.value);
-      }),
-      app,
-    );
+    bar.append(btn("메일 파일 열기", () => file.click()));
   }
   show();
 }
