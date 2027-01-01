@@ -73,6 +73,34 @@ try {
   await page.waitForSelector(".present nav");
   await page.keyboard.press("Escape");
   assert.equal(await page.locator(".present").count(), 0);
+  await page.locator(".brand").click();
+  await page.waitForSelector(".stand");
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    assert(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    );
+    if (!process.env.TEST_URL)
+      await page.screenshot({ path: "/tmp/check" + width + ".png" });
+  }
+  await page.click(".tabs button:nth-child(2)");
+  await page.waitForSelector('#listing [href^="#cat/"]');
+  await page.click('[href="#special"]');
+  await page.click('main [href="#wanted"]');
+  await page.waitForSelector(".panel h3");
+  await page.click('[href="#recent"]');
+  await page.getByRole("heading", { name: "표 만들기", exact: true }).click();
+  await page.waitForSelector('td[colspan="2"]');
+  await page.click('[href="#recent"]');
+  await page.getByRole("heading", { name: "문법 안내", exact: true }).click();
+  await page.click('[href^="#history/"]');
+  await page.waitForSelector("select");
+  await page.waitForSelector(".added");
+  await page.click('[href="#writer"]');
+  await page.getByText("변경 비교", { exact: true }).click();
+  await page.waitForSelector("dialog .added");
   console.log("OK");
 } finally {
   await browser.close();

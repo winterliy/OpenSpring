@@ -47,10 +47,24 @@ export async function render(
       /^```[^\n]*\n[\s\S]*?^```|^\[include\((.+?)\)\]$/gm,
       (full, t) => {
         if (!t) return full;
-        const p = lookup(t);
+        const [name, ...params] = t.split(",").map((x: string) => x.trim());
+        const p = lookup(name);
+        const args = new Map(
+          params.map((x: string) => [
+            x.split("=")[0],
+            x.slice(x.indexOf("=") + 1),
+          ]),
+        );
+        t = name;
         return !p || stack.includes(t) || --budget < 0
           ? "⚠ 포함 오류 " + esc(t)
-          : expand(p.body, [...stack, t]);
+          : expand(
+              p.body.replace(
+                /@([^@=\n]+)(?:=([^@\n]*))?@/g,
+                (_: string, k: string, d: string) => args.get(k) ?? d ?? "",
+              ),
+              [...stack, t],
+            );
       },
     );
   }
@@ -60,6 +74,54 @@ export async function render(
       /^```[^\n]*\n[\s\S]*?^```/gm,
       (b) => "\n\nOSBLOCK" + (blocks.push(b) - 1) + "END\n\n",
     )
+    .replace(/`[^`\n]+`/g, (b) => "OSBLOCK" + (blocks.push(b) - 1) + "END")
+    .replace(/^##(?![# ]).*$/gm, "")
+    .replace(
+      /^\[youtube\(([\w-]{11})(?:,[^\]]*)?\)\]$/gim,
+      (_, id) =>
+        "\n\nOSBLOCK" +
+        (blocks.push("```youtube\nhttps://youtu.be/" + id + "\n```") - 1) +
+        "END\n\n",
+    )
+    .replace(/\[date\]/gi, () => new Date().toLocaleDateString("ko-KR"))
+    .replace(/\[(age|dday)\((\d{4}-\d\d-\d\d)\)\]/gi, (all, kind, d) => {
+      const today = new Date(),
+        start = new Date(d + "T00:00:00Z");
+      if (!Number.isFinite(+start)) return all;
+      if (kind.toLowerCase() === "dday")
+        return String(
+          (Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()) -
+            +start) /
+            86400000,
+        );
+      return String(
+        today.getFullYear() -
+          start.getUTCFullYear() -
+          Number(
+            today.getMonth() * 100 + today.getDate() <
+              start.getUTCMonth() * 100 + start.getUTCDate(),
+          ),
+      );
+    })
+    .replace(
+      /\[\[(:?https?:\/\/[^\s\]|]+)(?:\|([^\]]+))?\]\]/gi,
+      (_, href, label) =>
+        '<a href="' +
+        esc(href.replace(/^:/, "")) +
+        '">' +
+        esc(label || href) +
+        " ↗</a>",
+    )
+    .replace(
+      /\[anchor\(([^)]+)\)\]/gi,
+      (_, a) => '<span class="anchor-' + url(a) + '"></span>',
+    )
+    .replace(
+      /\[\[#([^|\]]+)(?:\|([^\]]+))?\]\]/g,
+      (_, a, l) => '<a href="#anchor/' + url(a) + '">' + esc(l || a) + "</a>",
+    )
+    .replace(/\{\{\{([+-][1-5]) (.*?)\}\}\}/g, '<font size="$1">$2</font>')
+    .replace(/^\[(?:목차|toc|각주|footnote)\]$/gim, "")
     .replace(
       /^(=+)\s+(.+?)\s+\1$/gm,
       (_, a, t) => "#".repeat(Math.min(6, a.length)) + " " + t,
@@ -115,7 +177,41 @@ export async function render(
     )
     .replace(
       /^\|\|(.+)\|\|$/gm,
-      (_, row) => "<tr><td>" + row.split("||").join("</td><td>") + "</td></tr>",
+      (_, row) =>
+        "<tr>" +
+        row
+          .split("||")
+          .map((cell: string) => {
+            let attrs = "";
+            const text = cell.replace(
+              /^(?:<(?:-\d+|\|\d+|:|\(|\)|#\w+|bgcolor=#\w+|width=\d+%?)>)+/,
+              (part) => {
+                for (const [, tag] of part.matchAll(/<([^>]+)>/g)) {
+                  if (/^-\d+$/.test(tag))
+                    attrs += ' colspan="' + Math.min(100, +tag.slice(1)) + '"';
+                  if (/^\|\d+$/.test(tag))
+                    attrs += ' rowspan="' + Math.min(100, +tag.slice(1)) + '"';
+                  if (tag === ":" || tag === "(" || tag === ")")
+                    attrs +=
+                      ' align="' +
+                      (tag === ":"
+                        ? "center"
+                        : tag === "("
+                          ? "left"
+                          : "right") +
+                      '"';
+                  if (/^(bgcolor=)?#[0-9a-f]{3,6}$/i.test(tag))
+                    attrs += ' bgcolor="' + tag.replace("bgcolor=", "") + '"';
+                  if (tag.startsWith("width="))
+                    attrs += ' width="' + tag.slice(6) + '"';
+                }
+                return "";
+              },
+            );
+            return "<td" + attrs + ">" + text + "</td>";
+          })
+          .join("") +
+        "</tr>",
     )
     .replace(/(?:^<tr>.*<\/tr>\n?)+/gm, "\n<table>$&</table>\n\n")
     .replace(/\[math\((.*?)\)\]/g, '<code class="language-math">$1</code>')
@@ -173,6 +269,16 @@ export async function render(
     });
   });
   if (counts.length) root.prepend(toc);
+  root.querySelectorAll<HTMLAnchorElement>('a[href^="#anchor/"]').forEach(
+    (a) =>
+      (a.onclick = (e) => {
+        e.preventDefault();
+        root
+          .getElementsByClassName("anchor-" + a.hash.slice(8))[0]
+          ?.scrollIntoView();
+      }),
+  );
+
   for (const el of root.querySelectorAll("code[class]")) {
     const kind = el.className.replace("language-", ""),
       data = el.textContent.trim();

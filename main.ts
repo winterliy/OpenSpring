@@ -1,5 +1,10 @@
+import { diffLines } from "diff";
+import { shell, portal, remember, revisions, references } from "./portal";
+
 import { attach, present } from "./media";
 import "./style.css";
+import "./portal.css";
+shell();
 import "katex/dist/katex.min.css";
 import { parse, render, esc, url } from "./wiki";
 const $ = (q: string) => document.querySelector(q) as HTMLElement;
@@ -69,10 +74,22 @@ function route() {
   const [mode, q = ""] = location.hash
     .slice(1)
     .split("/")
-    .map(decodeURIComponent);
+    .map((x) => {
+      try {
+        return decodeURIComponent(x);
+      } catch {
+        return x;
+      }
+    });
+  document.body.dataset.mode = mode || "home";
+
   window.scrollTo(0, 0);
   input.value = mode === "search" ? q : "";
   document.title = (q ? q + " · " : "") + "OpenSpring";
+  if (mode === "history" && lookup(q)) {
+    revisions(main, lookup(q)!);
+    return;
+  }
   if (mode === "random") {
     location.replace(
       "#w/" + url(posts[Math.floor(Math.random() * posts.length)].Title),
@@ -125,13 +142,9 @@ function route() {
     }
     const doc = p,
       t = p.Title;
+    remember(t);
     const refs = posts.filter((x) =>
-      [t, ...doc.aliases].some(
-        (k) =>
-          x.body.includes("[[" + k + "]]") ||
-          x.body.includes("[[" + k + "|") ||
-          x.body.includes("[include(" + k + ")"),
-      ),
+      [t, ...doc.aliases].some((k) => references(x).includes(k)),
     );
     main.innerHTML =
       "<section><small>" +
@@ -144,9 +157,8 @@ function route() {
       '<nav><button id="show">발표</button><button id="star"></button><a href="#writer/' +
       url(t) +
       '">편집 제안</a><a href="' +
-      repo +
-      "/commits/main/" +
-      p.Path.split("/").map(url).join("/") +
+      "#history/" +
+      url(t) +
       '">역사</a><a href="' +
       repo +
       "/issues?q=" +
@@ -170,29 +182,64 @@ function route() {
   }
   if (mode === "search") {
     const key = normalize(q);
+    const scope = location.hash.split("/")[2] || "all";
+    const filters = [
+      ["all", "통합"],
+      ["title", "제목"],
+      ["body", "본문"],
+      ["cat", "분류"],
+    ];
+
     const results = posts
       .map((p) => {
         const titles = [p.Title, ...p.aliases].map(normalize);
         return {
           p,
-          score: titles.includes(key)
-            ? 100
-            : titles.some((t) => t.includes(key) || initial(t).includes(key))
-              ? 70
-              : normalize(p.Source).includes(key)
-                ? 10
-                : 0,
+          score:
+            scope === "body"
+              ? Number(normalize(p.body).includes(key))
+              : scope === "cat"
+                ? Number(p.cats.some((c) => normalize(c).includes(key)))
+                : titles.includes(key)
+                  ? 100
+                  : titles.some(
+                        (t) => t.includes(key) || initial(t).includes(key),
+                      )
+                    ? 70
+                    : scope !== "title" && normalize(p.Source).includes(key)
+                      ? 10
+                      : 0,
         };
       })
       .filter((r) => r.score)
       .sort((a, b) => b.score - a.score);
     main.innerHTML =
-      "<h2>" +
+      '<nav class="scopes">' +
+      filters
+        .map(
+          ([id, name]) =>
+            '<a class="' +
+            (id === scope ? "active" : "") +
+            '" href="#search/' +
+            url(q) +
+            "/" +
+            id +
+            '">' +
+            name +
+            "</a>",
+        )
+        .join("") +
+      '</nav><div class="columnsOS"><div><h3>' +
       esc(q) +
       " · " +
       results.length +
-      "건</h2>" +
-      cards(results.map((r) => r.p));
+      "건</h3>" +
+      cards(results.map((r) => r.p)) +
+      '</div><div class="panel"><h3>관련 분류</h3>' +
+      chips([...new Set(results.flatMap((r) => r.p.cats))]) +
+      '<hr><a href="#writer/' +
+      url(q) +
+      '">문서 작성하기 ↗</a></div></div>';
     return;
   }
   if (mode === "cat" || mode === "stars" || mode === "recent") {
@@ -211,14 +258,8 @@ function route() {
       );
     return;
   }
-  main.innerHTML =
-    '<div class="hero"><small>OPENSPRING / WIKI</small><h1>nO Springs attached</h1>' +
-    chips([...new Set(posts.flatMap((p) => p.cats))]) +
-    '</div><h2>지식 둘러보기</h2><div class="grid">' +
-    cards(posts) +
-    '</div><footer><a href="' +
-    repo +
-    '">GitHub ↗</a> · OpenSpring</footer>';
+  if (!portal(main, mode, posts, cards))
+    main.innerHTML = '<a href="#">홈으로 돌아가기</a>';
 }
 function writer(q: string) {
   main.innerHTML =
@@ -238,13 +279,7 @@ function writer(q: string) {
   function update() {
     localStorage[key] = area.value;
     const p = parse(area.value);
-    const missing = Array.from(
-      p.body.matchAll(/\[\[([^\]|]+)/g),
-      (m) => m[1],
-    ).filter(
-      (t) => !t.startsWith("분류:") && !t.startsWith("파일:") && !lookup(t),
-    );
-
+    const missing = [...new Set(references(p).filter((t) => !lookup(t)))];
     $("output").textContent = p.title
       ? "자동 저장 · " +
         area.value.length +
@@ -254,6 +289,26 @@ function writer(q: string) {
     clearTimeout(timer);
     timer = window.setTimeout(() => render(preview, p.body, lookup), 220);
   }
+  const compare = document.createElement("button");
+  compare.textContent = "변경 비교";
+  compare.onclick = () => {
+    const d = document.createElement("dialog");
+    const pre = document.createElement("pre");
+    for (const part of diffLines(lookup(q)?.Source || "", area.value)) {
+      const span = document.createElement("span");
+      span.className = part.added ? "added" : part.removed ? "removed" : "";
+      span.textContent = part.value;
+      pre.append(span);
+    }
+    const close = document.createElement("button");
+    close.textContent = "닫기";
+    close.onclick = () => d.close();
+    d.onclose = () => d.remove();
+    d.append(close, pre);
+    document.body.append(d);
+    d.showModal();
+  };
+  $("#tools").append(compare);
   area.oninput = update;
   update();
   const file = $("[type=file]") as HTMLInputElement;
@@ -312,6 +367,22 @@ document.addEventListener("click", (e) => {
     e.preventDefault();
     document.getElementById(a.hash.slice(1))?.scrollIntoView();
   }
+});
+document.addEventListener("keydown", (e) => {
+  if (
+    e.ctrlKey ||
+    e.altKey ||
+    e.metaKey ||
+    document.querySelector("dialog[open],.present") ||
+    (e.target as HTMLElement).matches("input,textarea,select,[contenteditable]")
+  )
+    return;
+  if (e.key === "/") {
+    e.preventDefault();
+    input.focus();
+    input.select();
+  }
+  if (e.key === "?") location.hash = "special";
 });
 window.onhashchange = route;
 route();

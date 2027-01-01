@@ -42,6 +42,9 @@ func main() {
 			return fmt.Errorf("invalid or duplicate title %s", title)
 		}
 		seen[title] = true
+		if err := history(path); err != nil {
+			return err
+		}
 		date, _ := exec.Command("git", "log", "-1", "--format=%cI", "--", path).Output()
 		posts = append(posts, Post{title, path, string(b), strings.TrimSpace(string(date))})
 		return nil
@@ -57,4 +60,30 @@ func main() {
 	if err := os.WriteFile("public/posts.json", b, 0644); err != nil {
 		panic(err)
 	}
+}
+
+type Revision struct{ Hash, Date, Text string }
+
+func history(path string) error {
+	log, err := exec.Command("git", "log", "-30", "--format=%H %cI", "--", path).Output()
+	if err != nil {
+		return err
+	}
+	rows := []Revision{}
+	for _, line := range strings.Split(string(log), "\n") {
+		fields := strings.Fields(line)
+		if len(fields) != 2 {
+			continue
+		}
+		content, err := exec.Command("git", "show", fields[0]+":"+path).Output()
+		if err == nil {
+			rows = append(rows, Revision{fields[0], fields[1], string(content)})
+		}
+	}
+	target := filepath.Join("public", "revisions", path+".json")
+	if err := os.MkdirAll(filepath.Dir(target), 0755); err != nil {
+		return err
+	}
+	data, _ := json.Marshal(rows)
+	return os.WriteFile(target, data, 0644)
 }

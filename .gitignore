@@ -3,3 +3,4 @@ dist/
 public/posts.json
 .validate
 .DS_Store
+public/revisions/
