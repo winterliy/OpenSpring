@@ -20,7 +20,7 @@ import {
   LayoutGrid,
   List,
 } from "lucide";
-import { esc, url } from "./wiki";
+import { esc, url,render,parse } from "./wiki";
 import { diffLines } from "diff";
 export type Doc = {
   title: string;
@@ -98,6 +98,7 @@ const special = [
   ["고립된 문서", "orphan"],
   ["분류 없는 문서", "uncat"],
   ["넘겨주기 문서", "redirects"],
+  ["끊어진 넘겨주기","broken"],["이중 넘겨주기","double"],["역링크 순위","popularLinks"],["문서 도구","w/문서 도구"],
   ["긴 문서", "long"],
   ["짧은 문서", "short"],
   ["최근 본 문서", "read"],
@@ -195,6 +196,14 @@ export function portal(
             )
             .join("") || "모든 문서 링크가 연결되어 있습니다.";
         break;
+      case "broken":case "double":
+ content=table(posts.filter(p=>{const key=p.body.match(/^#(?:redirect|넘겨주기) +(.+)/i)?.[1].trim()
+ if(!key)return false
+ const target=posts.find(d=>d.Title===key||d.aliases.includes(key))
+ return mode==="broken"?!target:!!target&&/^#(?:redirect|넘겨주기) /i.test(target.body)}))
+ break
+ case "popularLinks":
+ content=posts.map(p=>({p,count:graph.filter(g=>[p.Title,...p.aliases].some(k=>g.includes(k))).length})).sort((a,b)=>b.count-a.count).map(({p,count})=>'<div class="row">'+link(p)+count+'건</div>').join('');break
       case "orphan":
         content = table(
           posts.filter(
@@ -333,7 +342,7 @@ export function portal(
   paint();
   return true;
 }
-export async function revisions(main: HTMLElement, p: Doc) {
+export async function revisions(main: HTMLElement, p: Doc,lookup:Function) {
   const host = document.createElement("section");
   main.replaceChildren(host);
   host.innerHTML = "<h1>" + link(p) + " 문서 역사</h1>";
@@ -341,7 +350,7 @@ export async function revisions(main: HTMLElement, p: Doc) {
     const response = await fetch(
       "./revisions/" + p.Path.split("/").map(url).join("/") + ".json",
     );
-    const rows: { Hash: string; Date: string; Text: string }[] =
+    const rows: { Hash: string; Date: string; Text: string;Author:string;Summary:string }[] =
       await response.json();
     if (!rows.length) throw Error();
     const options = rows
@@ -380,7 +389,7 @@ export async function revisions(main: HTMLElement, p: Doc) {
       }
     };
     host.querySelector("button")!.onclick = compare;
-    rows.forEach((r) => {
+    rows.forEach((r,i) => {
       const row = document.createElement("div");
       row.className = "row";
       row.innerHTML =
@@ -391,10 +400,13 @@ export async function revisions(main: HTMLElement, p: Doc) {
         '">' +
         r.Hash.slice(0, 7) +
         "</a>" +
-        esc(r.Date) +
+        esc(r.Date.slice(0,10))+' '+esc(r.Author||'')+' · '+esc(r.Summary||'')+' '+((r.Text.length-(rows[i+1]?.Text.length||0))>=0?'+':'')+(r.Text.length-(rows[i+1]?.Text.length||0))+'자' +
         "<button>원문</button>";
       row.querySelector("button")!.onclick = () => (out.textContent = r.Text);
-      host.append(row);
+      const view=document.createElement('button');view.textContent='보기'
+ view.onclick=()=>{const dialog=document.createElement('dialog');dialog.innerHTML='<button>닫기</button><article></article>';dialog.querySelector('button')!.onclick=()=>dialog.close();dialog.onclose=()=>dialog.remove();document.body.append(dialog);dialog.showModal();render(dialog.querySelector('article')!,parse(r.Text).body,lookup)}
+ row.append(view)
+ host.append(row);
     });
     compare();
   } catch {

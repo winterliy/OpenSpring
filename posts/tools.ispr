@@ -1,0 +1,78 @@
+---
+title: 문서 도구
+aliases: [애드온, 위젯]
+category: [도움말, 애드온]
+description: 함수 그래프, 연표, 퀴즈, 검색 가능한 표와 코드 예제를 직접 조작해 보세요.
+---
+# 도구 사용법
+Writer에서 원하는 도구를 선택하면 수정 가능한 예제가 삽입됩니다. 이 문서의 원문 버튼으로 전체 소스를 확인할 수 있습니다. Mermaid와 막대·선 차트는 [[시각화]]에서 다룹니다.
+
+## 함수 그래프
+슬라이더로 표시 범위를 조절하세요.
+```plot
+sin(x) + cos(2*x)
+```
+
+## 수식
+```formula
+\int_0^1 x^2\,dx = \frac13
+```
+
+## 연표
+```timeline
+초안 | Writer에서 문서 만들기
+검토 | 원문과 변경 비교하기
+게시 | 관리자 검토 후 병합하기
+```
+
+## 표 검색과 정렬
+```dataset
+도구 | 분류 | 예시 개수
+그래프 | 수학 | 5
+표 | 데이터 | 12
+퀴즈 | 교육 | 3
+```
+
+## 퀴즈
+```quiz
+하나의 문서에 여러 이름을 지정하는 필드는?
+title
+*aliases
+category
+!aliases에 별칭을 적습니다.
+```
+
+## 탭과 카드
+```tabs
+작성 | Writer에서 파일을 내보냅니다.
+배포 | posts 폴더에 문서를 추가합니다.
+```
+```flashcards
+문서 확장자는? | .ispr
+문서 저장 폴더는? | posts
+```
+
+## 작업 도구
+```checklist
+미리보기 확인
+링크 점검
+```
+```progress
+진행률 예시 | 75
+```
+```infobox
+프로젝트 | OpenSpring
+편집기 | Spring Writer
+```
+```callout
+참고 | 체크 상태는 문서를 다시 열면 초기화됩니다.
+```
+
+## 코드와 QR
+```javascript
+const message = "OpenSpring";
+console.log(message);
+```
+```qr
+https://winterliy.github.io/OpenSpring/
+```

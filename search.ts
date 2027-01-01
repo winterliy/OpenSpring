@@ -1,0 +1,85 @@
+import MiniSearch from 'minisearch'
+import Hangul from 'hangul-js'
+import {esc,url} from './wiki'
+import type {Doc} from './portal'
+
+const norm=(s:string)=>s.normalize('NFC').toLowerCase().replace(/\s+/g,'')
+const initial=(s:string)=>s.replace(/[가-힣]/g,c=>'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ'[Math.floor((c.charCodeAt(0)-44032)/588)])
+const keys='qwertyuiopasdfghjklzxcvbnmQWERTOP'
+const letters='ㅂㅈㄷㄱㅅㅛㅕㅑㅐㅔㅁㄴㅇㄹㅎㅗㅓㅏㅣㅋㅌㅊㅍㅠㅜㅡㅃㅉㄸㄲㅆㅒㅖ'
+function convert(q:string){
+ if(!/^[a-zA-Z ]+$/.test(q))return q
+ return Hangul.assemble([...q].map(c=>letters[keys.indexOf(c)]||letters[keys.indexOf(c.toLowerCase())]||c))
+}
+export function searchSetup(posts:Doc[],input:HTMLInputElement){
+ const index=fetch('./search-index.json').then(r=>r.text()).then(s=>MiniSearch.loadJSON(s,{fields:['title','body'],idField:'title'})).catch(()=>null)
+ const docs=posts.map(p=>({p,t:[p.Title,...p.aliases].map(norm),b:norm(p.body),cats:p.cats.map(norm)}))
+ const history=()=>JSON.parse(localStorage.osQueries||'[]') as string[]
+ const suggest=()=>{
+ const q=norm(input.value)
+ const values=[...new Set([...history(),...docs.filter(({t})=>t.some(x=>x.includes(q)||initial(x).includes(q)||x.includes(norm(convert(q))))).map(d=>d.p.Title)])]
+ document.querySelector('#suggest')!.innerHTML=values.filter(x=>!q||norm(x).includes(q)||initial(x).includes(q)||norm(x).includes(norm(convert(q)))).slice(0,12).map(x=>'<option>'+esc(x)+'</option>').join('')
+ }
+ input.oninput=suggest;input.onfocus=suggest;suggest()
+ input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing&&e.shiftKey){e.preventDefault();const hit=docs.find(d=>d.t.includes(norm(input.value)));location.hash=(hit?'w/'+url(hit.p.Title):'search/'+url(input.value))}}
+ return async function search(main:HTMLElement,q:string){
+ const host=document.createElement('div');main.replaceChildren(host)
+ const [,,scope='all',order='score',num='1']=location.hash.split('/')
+ const href=(s=scope,o=order,n=1,text=q)=>'#search/'+url(text)+'/'+s+'/'+o+'/'+n
+ const tabs=[['all','통합'],['title','제목'],['body','본문'],['cat','분류'],['media','미디어'],['external','외부 검색']]
+ host.innerHTML='<nav class="scopes">'+tabs.map(([k,name])=>'<a class="'+(scope===k?'active':'')+'" href="'+href(k)+'">'+name+'</a>').join('')+'</nav>'
+ if(q)localStorage.osQueries=JSON.stringify([q,...history().filter(s=>s!==q)].slice(0,15))
+ if(scope==='external'){await external(host,q);return}
+ const idx=await index
+ if(!host.isConnected)return
+ const tokens=Array.from(q.matchAll(/(-?)"([^"]+)"|(-?)(\S+)/g),m=>({negative:!!(m[1]||m[3]),phrase:!!m[2],raw:m[2]||m[4]})).slice(0,30)
+ const query=tokens.filter(t=>!t.negative&&!/^(분류|제목|본문|category|title):/.test(t.raw)).map(t=>t.raw).join(' ')
+ const scores=new Map((query?idx?.search(query,{prefix:true,fuzzy:0.2,boost:{title:4},combineWith:'AND'}):[])?.map(r=>[r.id,r.score]))
+ const corrected=convert(q)
+ const alt=corrected!==q&&docs.some(d=>d.t.includes(norm(corrected)))?corrected:''
+ const ranked=docs.map(({p,t,b,cats})=>{
+ const fields=scope==='title'?t:scope==='body'?[b]:scope==='cat'?cats:[...t,b,...cats,norm(p.desc)]
+ const matches=tokens.every(({negative,phrase,raw})=>{
+ const f=!phrase&&raw.match(/^(분류|제목|본문|category|title):(.+)$/)
+ const term=f?f[2]:raw
+ const group=f?['분류','category'].includes(f[1])?cats:f[1]==='본문'?[b]:t:fields
+ const ok=phrase?(scope==='body'?[p.body]:scope==='title'?[p.Title,...p.aliases]:scope==='cat'?p.cats:[p.Title,p.body,p.desc,...p.aliases,...p.cats]).some(x=>x.toLowerCase().includes(raw.toLowerCase())):group.some(x=>x.includes(norm(term))||(/^[ㄱ-ㅎ]+$/.test(term)&&initial(x).includes(term)))
+ return ok!==negative
+ })
+ const fuzzy=scope==='all'&&tokens.length===1&&!tokens[0].negative&&!tokens[0].phrase&&query.length>=3&&scores.has(p.Title)
+ const converted=!!alt&&t.includes(norm(alt))&&['all','title'].includes(scope)
+ const hasMedia=/^```(photo|gallery|video|audio|youtube)|!\[|\[\[파일:|\[youtube\(/m.test(p.body)
+ const score=(matches?100:0)+(t.includes(norm(q))?500:t.some(x=>initial(x)===norm(q))?420:t.some(x=>x.includes(norm(q))||initial(x).includes(norm(q)))?200:0)+(scores.get(p.Title)||0)
+ return {p,score,ok:(matches||fuzzy||converted)&&(scope!=='media'||hasMedia)}
+ }).filter(r=>r.ok).sort((a,b)=>order==='date'?b.p.Date.localeCompare(a.p.Date):order==='name'?a.p.Title.localeCompare(b.p.Title,'ko'):b.score-a.score)
+ const pages=Math.max(1,Math.ceil(ranked.length/10)),page=Math.max(1,Math.min(pages,parseInt(num)||1))
+ const terms=tokens.filter(t=>!t.negative).map(t=>t.raw.split(':').pop()!).filter(Boolean)
+ const highlight=(s:string)=>{
+ const term=terms.find(t=>s.toLowerCase().includes(t.toLowerCase()))
+ if(!term)return esc(s)
+ const i=s.toLowerCase().indexOf(term.toLowerCase())
+ return esc(s.slice(0,i))+'<mark>'+esc(s.slice(i,i+term.length))+'</mark>'+esc(s.slice(i+term.length))
+ }
+ const cards=ranked.slice((page-1)*10,page*10).map(({p})=>{
+ const text=p.body.replace(/[\n#*`]+/g,' ')
+ const i=text.toLowerCase().indexOf(terms[0]?.toLowerCase()||'')
+ const snippet=i<0?p.desc:(i>38?'…':'')+text.slice(Math.max(0,i-38),i+100)
+ return '<a class="card" href="#w/'+url(p.Title)+'"><small>'+esc(p.cats.join(' · '))+'</small><h3>'+highlight(p.Title)+'</h3><p>'+highlight(snippet)+'</p><small>'+p.Date.slice(0,10)+'</small></a>'
+ }).join('')
+ const link=(term:string)=>'<a class="chip" href="'+href('all','score',1,term)+'">'+esc(term)+'</a>'
+ const related=[...new Set(ranked.flatMap(r=>r.p.cats))]
+ const exact=docs.find(d=>d.t.includes(norm(q)))
+ host.insertAdjacentHTML('beforeend','<div class="columnsOS"><div><h2>'+esc(q||'전체 문서')+' · '+ranked.length+'건</h2><nav>'+[['score','관련도'],['date','최신순'],['name','가나다순']].map(([o,name])=>'<a href="'+href(scope,o)+'">'+(o===order?'✓ ':'')+name+'</a>').join('')+(exact?'<a href="#w/'+url(exact.p.Title)+'">문서 바로 이동 ↗</a>':'')+'</nav>'+(alt?'한영 변환 '+link(alt):'')+(cards||'<p>검색 결과가 없습니다. 단어를 줄이거나 검색 범위를 바꿔 보세요.</p>')+'<nav>'+(page>1?'<a href="'+href(scope,order,page-1)+'">이전</a>':'')+page+' / '+pages+(page<pages?'<a href="'+href(scope,order,page+1)+'">다음</a>':'')+'</nav></div><div class="panel"><h3>관련 분류</h3>'+related.map(c=>link('분류:'+c)).join('')+'<h3>최근 검색</h3><div id="recentQ">'+history().map(link).join('')+'</div><button id="forgetQ">검색 기록 지우기</button><hr><p>“정확한 문구”는 큰따옴표(")로 감싸세요. 제외는 -단어, 범위는 분류:문법, 제목:표, 본문:문서로 지정합니다.</p><a href="#writer/'+url(q)+'">문서 작성하기 ↗</a></div></div>')
+ host.querySelector<HTMLButtonElement>('#forgetQ')!.onclick=()=>{localStorage.removeItem('osQueries');host.querySelector('#recentQ')!.replaceChildren();suggest()}
+ }
+}
+async function external(host:HTMLElement,q:string){
+ host.insertAdjacentHTML('beforeend','<nav><a target="_blank" rel="noopener" href="https://search.naver.com/search.naver?query='+url(q)+'">네이버 ↗</a><a target="_blank" rel="noopener" href="https://www.google.com/search?q='+url(q)+'">Google ↗</a></nav><h2>한국어 위키백과</h2>')
+ if(!q)return
+ const out=document.createElement('div');host.append(out);out.textContent='검색 중…'
+ try{
+ const response=await fetch('https://ko.wikipedia.org/w/api.php?action=query&format=json&origin=*&list=search&srsearch='+url(q),{signal:AbortSignal.timeout(9000)})
+ const data=await response.json()
+ out.innerHTML=data.query.search.map((r:{title:string,snippet:string})=>'<a class="card" target="_blank" rel="noopener" href="https://ko.wikipedia.org/wiki/'+url(r.title)+'"><h3>'+esc(r.title)+'</h3>'+esc(r.snippet.replace(/<[^>]*>/g,''))+'</a>').join('')||'검색 결과가 없습니다.'
+ }catch{out.innerHTML='<a href="https://ko.wikipedia.org/wiki/Special:Search?search='+url(q)+'">위키백과에서 직접 검색 ↗</a>'}
+}

@@ -1,3 +1,7 @@
+import {searchSetup} from './search'
+import {reading,editTools,jumpToSection} from './reading'
+import {examples} from './addons'
+import './features.css'
 import { services } from "./services";
 import { diffLines } from "diff";
 import { shell, portal, remember, revisions, references } from "./portal";
@@ -42,9 +46,7 @@ $("form").onsubmit = (e) => {
 };
 input.disabled = false;
 $("form button").removeAttribute("disabled");
-$("#suggest").innerHTML = posts
-  .map((p) => "<option>" + esc(p.Title) + "</option>")
-  .join("");
+const search=searchSetup(posts,input)
 const chips = (cats: string[]) =>
   cats
     .map((c) => '<a class="chip" href="#cat/' + url(c) + '">' + esc(c) + "</a>")
@@ -66,15 +68,6 @@ const cards = (ps: typeof posts) =>
         "</small></a>",
     )
     .join("") || "<p>표시할 문서가 없습니다.</p>";
-const normalize = (s: string) => s.toLowerCase().replace(/\s/g, "");
-const initial = (s: string) =>
-  s.replace(
-    /[가-힣]/g,
-    (c) =>
-      "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ"[
-        Math.floor((c.charCodeAt(0) - 44032) / 588)
-      ],
-  );
 function route() {
   const [mode, q = ""] = location.hash
     .slice(1)
@@ -97,7 +90,7 @@ function route() {
   document.title = (q ? q + " · " : "") + "OpenSpring";
   if (services(main, mode)) return;
   if (mode === "history" && lookup(q)) {
-    revisions(main, lookup(q)!);
+    revisions(main, lookup(q)!,lookup);
     return;
   }
   if (mode === "random") {
@@ -177,7 +170,7 @@ function route() {
       '">토론</a><a href="#refs">역링크 ' +
       refs.length +
       '</a></nav><article></article></section><h2 id="refs">이 문서를 가리키는 문서</h2>' +
-      cards(refs);
+      "";
     $("#show").onclick = () => present($("article"));
     const star = $("#star"),
       paint = () => (star.textContent = stars.has(t) ? "★ 저장됨" : "☆ 저장");
@@ -197,70 +190,15 @@ function route() {
           300,
         );
     };
-    render($("article"), p.body, lookup);
+    const article=$("article")
+    const done=render(article,p.body,lookup)
+    reading(article,doc,posts,refs,cards)
+    const anchor=location.hash.split('/')[2]
+    if(anchor)done.then(()=>article.querySelector('#section'+Number(anchor))?.scrollIntoView())
     return;
   }
   if (mode === "search") {
-    const key = normalize(q);
-    const scope = location.hash.split("/")[2] || "all";
-    const filters = [
-      ["all", "통합"],
-      ["title", "제목"],
-      ["body", "본문"],
-      ["cat", "분류"],
-    ];
-
-    const results = posts
-      .map((p) => {
-        const titles = [p.Title, ...p.aliases].map(normalize);
-        return {
-          p,
-          score:
-            scope === "body"
-              ? Number(normalize(p.body).includes(key))
-              : scope === "cat"
-                ? Number(p.cats.some((c) => normalize(c).includes(key)))
-                : titles.includes(key)
-                  ? 100
-                  : titles.some(
-                        (t) => t.includes(key) || initial(t).includes(key),
-                      )
-                    ? 70
-                    : scope !== "title" && normalize(p.Source).includes(key)
-                      ? 10
-                      : 0,
-        };
-      })
-      .filter((r) => r.score)
-      .sort((a, b) => b.score - a.score);
-    main.innerHTML =
-      '<nav class="scopes">' +
-      filters
-        .map(
-          ([id, name]) =>
-            '<a class="' +
-            (id === scope ? "active" : "") +
-            '" href="#search/' +
-            url(q) +
-            "/" +
-            id +
-            '">' +
-            name +
-            "</a>",
-        )
-        .join("") +
-      '</nav><div class="columnsOS"><div><h3>' +
-      esc(q) +
-      " · " +
-      results.length +
-      "건</h3>" +
-      cards(results.map((r) => r.p)) +
-      '</div><div class="panel"><h3>관련 분류</h3>' +
-      chips([...new Set(results.flatMap((r) => r.p.cats))]) +
-      '<hr><a href="#writer/' +
-      url(q) +
-      '">문서 작성하기 ↗</a></div></div>';
-    return;
+    search(main,q);return
   }
   if (mode === "cat" || mode === "stars" || mode === "recent") {
     main.innerHTML =
@@ -349,7 +287,10 @@ function writer(q: string) {
   };
   const block = (kind: string, s: string) =>
     "\n```" + kind + "\n" + s + "\n```\n";
-  for (const [name, s] of Object.entries({
+  editTools(area,update)
+ jumpToSection(area,location.hash.split('/')[2]||'')
+ for (const [name, s] of Object.entries({
+ ...Object.fromEntries(Object.entries(examples).map(([label,[kind,body]])=>[label,block(kind,body)])),
     강조상자: "\n<aside>핵심 내용을 입력하세요.</aside>\n",
     두단: '\n<div class="columns"><div>왼쪽 내용</div><div>오른쪽 내용</div></div>\n',
     슬라이드: "\n# 새 슬라이드\n본문\n",

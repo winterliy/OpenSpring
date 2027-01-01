@@ -1,10 +1,10 @@
 {
   "name": "openspring",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "",
   "scripts": {
     "test": "node test.mjs",
-    "catalog": "rustc validate.rs -o .validate && go run build.go",
+    "catalog": "rustc validate.rs -o .validate && go run build.go && node scripts/catalog.mjs",
     "dev": "npm run catalog && vite",
     "build": "npm run catalog && vite build --base=./"
   },
@@ -13,15 +13,21 @@
   "type": "module",
   "dependencies": {
     "@types/node": "^26.6.12",
+    "@types/qrcode": "^1.5.6",
     "chart.js": "^4.6.4",
     "diff": "^10.0.1",
     "dompurify": "^3.5.3",
+    "expr-eval-fork": "^3.0.3",
+    "hangul-js": "^0.2.6",
+    "highlight.js": "^11.13.0",
     "katex": "^0.19.6",
     "lucide": "^1.98.0",
     "marked": "^18.4.5",
     "mermaid": "^13.0.0",
+    "minisearch": "^7.3.0",
     "playwright": "^1.66.1",
     "prettier": "^3.10.3",
+    "qrcode": "^1.5.4",
     "typescript": "^7.1.2",
     "vite": "^8.4.6"
   }

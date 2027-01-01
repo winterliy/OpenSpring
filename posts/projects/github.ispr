@@ -1,0 +1,36 @@
+---
+title: winterliy의 공개 저장소
+aliases: [winterliy GitHub, 프로젝트 목록]
+category: [프로젝트, 개발]
+description: winterliy의 공개 저장소 19개를 주 언어와 프로젝트 용도에 따라 살펴본다.
+---
+# 분포
+2027년 1월 1일 [[Winter Lanuarii Lee|winterliy]] 계정에서 확인한 공개 저장소는 19개다. GitHub가 표시한 주 언어 기준으로 Kotlin 7개와 Java 6개가 합계 13개로 약 68%를 차지한다. 포크인 polixit을 포함한 수치이며, 코드 줄 수나 개인 기여도와는 다른 지표다.
+
+```chart
+{"type":"bar","label":"저장소 수","labels":["Kotlin","Java","HTML","Python","TypeScript","C++","미분류"],"values":[7,6,2,1,1,1,1]}
+```
+
+```dataset
+주 언어 | 공개 저장소
+Kotlin | GLAP, Davichi, Nationing, p-anomix, Navier, Bewares, aemil
+Java | motopoly, penetra, maple, ledge, gesturing, polixit
+HTML | Dotboard, duplex-print-helper
+Python | INAZINA
+TypeScript | OpenSpring
+C++ | novi
+미분류 | winterliy
+```
+
+# 분야별 길잡이
+## 서버와 플러그인
+[[GLAP1]]은 서버 구동 환경을 제공한다. 지도 프로젝트 Ledge와 이미지 플러그인 maple 등은 이 환경에서 사용할 수 있는 기능을 확장한다.
+
+## 경제 시뮬레이션
+[[INAZINA (시뮬레이터)]]는 가상 국가 단위의 통화 관리와 참가자의 거래를 연결한다.
+
+## 브라우저 도구
+[[https://github.com/winterliy/Dotboard|Dotboard]]는 전광판 안내 문구의 글꼴, 색과 이동 속도를 편집한다. [[https://github.com/winterliy/duplex-print-helper|양면 인쇄 도우미]]는 수동 양면 인쇄 과정에서 종이를 다시 넣는 방향을 안내한다. 두 도구는 HTML 파일 하나로 실행할 수 있다. [[OpenSpring]]은 여러 문서를 Git으로 관리하고 웹에서 검색할 수 있도록 구성했다.
+
+# 출처
+[[https://github.com/winterliy?tab=repositories|GitHub 공개 저장소 목록]] · [[https://api.github.com/users/winterliy/repos?type=owner&per_page=100|GitHub 공개 API]]

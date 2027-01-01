@@ -1,3 +1,4 @@
+import {addon} from "./addons"
 import { media, enhance } from "./media";
 import { marked } from "marked";
 import clean from "dompurify";
@@ -40,7 +41,7 @@ export async function render(
 ) {
   const id = String(++serial);
   root.dataset.version = id;
-  const notes: string[] = [];
+  const notes: string[] = []; const named=new Map<string,number>()
   let budget = 32;
   function expand(s: string, stack: string[] = []): string {
     return s.replace(
@@ -158,17 +159,13 @@ export async function render(
         esc(l || t) +
         "</a>",
     )
-    .replace(
-      /\[\*\s*([^\]]+)\]/g,
-      (_, n) =>
-        '<sup><a title="' +
-        esc(n) +
-        '" href="#note' +
-        notes.push(n) +
-        '">[' +
-        notes.length +
-        "]</a></sup>",
-    )
+    .replace(/\[\*([^\s\]]*)\s*([^\]]*)\]/g,(_,name,n)=>{
+ const index=(name&&named.get(name))||notes.push(n||name)
+ if(name)named.set(name,index)
+ return '<sup><a title="'+esc(notes[index-1])+'" href="#note'+index+'">['+index+']</a></sup>'
+ })
+    .replace(/\[ruby\(([^,]+),\s*ruby=([^)]+)\)\]/gi,'<ruby>$1<rt>$2</rt></ruby>')
+    .replace(/\[datetime\]/gi,()=>new Date().toLocaleString('ko-KR'))
     .replace(/'''(.+?)'''/g, "**$1**")
     .replace(/''(.+?)''/g, "*$1*")
     .replace(
@@ -338,7 +335,7 @@ export async function render(
       } else if (kind === "math") {
         const katex = (await import("katex")).default;
         katex.render(data, box, { trust: false });
-      } else continue;
+      } else if(!await addon(box,kind,data))continue;
       target.replaceWith(box);
     } catch (e) {
       target.before("⚠ " + String(e));

@@ -1,0 +1,21 @@
+---
+title: INAZINA (시뮬레이터)
+aliases: [INAZINA 시뮬레이터, Laplace]
+category: [프로젝트, 시뮬레이션]
+description: 가상 국가의 통화와 국고, 대출과 증권 거래를 연결한 디스코드 경제 시뮬레이터.
+---
+# 개요
+**INAZINA**는 디스코드 서버에서 가상의 국가와 금융 시장을 운영하는 소프트웨어다. [[INAZINA (법인)|같은 이름의 법인]]과 구별된다.
+
+# 구성
+국가별 통화와 국고, 은행 계좌와 대출, 금융상품 거래를 한 데이터베이스에서 관리한다. 관리자는 대시보드를 사용하며 참가자는 거래용 웹 화면을 이용할 수 있다.
+||영역||주요 기능||
+||국가||통화와 국고 관리||
+||은행||계좌와 대출||
+||시장||주식, ETF, 채권, 펀드 및 파생상품 거래 시뮬레이션||
+
+# 버전
+공개 저장소의 README에는 초기 Simpsons와 ArcadiaBene에 이어 3.0 Dawn의 코드명이 Laplace로 기록되어 있다.
+
+# 출처
+[[https://github.com/winterliy/INAZINA/blob/83e3e4f0478641f116cabdbe657e257f0766ec7d/README.md|INAZINA 공개 README · 해당 버전]]

@@ -12,7 +12,9 @@ try {
   await page.goto(process.env.TEST_URL ?? "http://127.0.0.1:4199/");
   await page.fill("form input", "ㅅㄱㅎ");
   await page.press("form input", "Enter");
-  await page.click(".card");
+  await page.waitForSelector('.scopes')
+ assert.equal(await page.locator('.card h3').first().innerText(),'시각화')
+ await page.click(".card");
   await page.waitForSelector("canvas");
   await page.waitForSelector("article svg");
   assert.equal(await page.locator("canvas").count(), 2);
@@ -152,7 +154,28 @@ try {
     () => document.querySelector(".weatherNow strong")?.textContent === "17°",
   );
   assert.equal(await page.locator(".days div").count(), 3);
-  console.log("OK");
+  const openHash=async h=>{await page.evaluate(h=>location.hash=h,h)}
+ await openHash("w/문서 도구")
+ await page.waitForSelector(".plot canvas")
+ await page.waitForSelector(".qr canvas")
+ await page.click(".quiz button:nth-of-type(2)")
+ assert.match(await page.innerText(".quiz output"),/정답/)
+ await page.fill(".dataset input","퀴즈")
+ assert.equal(await page.locator(".dataset tbody tr").count(),1)
+ assert.equal(await page.locator(".addon").count(),13)
+ await page.click(".sectionTools a:nth-child(2)")
+ await page.waitForSelector('textarea')
+ assert.match(await page.locator("textarea").evaluate(a=>a.value.slice(a.selectionStart,a.selectionEnd)),/도구 사용법/)
+ await openHash("search/분류:법인")
+ await page.waitForSelector(".scopes")
+ await page.waitForSelector(".card h3")
+ assert.equal(await page.locator(".card h3").first().innerText(),"INAZINA (법인)")
+ await openHash("w/winterliy")
+ await page.waitForSelector("#star")
+ assert.equal(await page.locator("main h1").first().innerText(),"Winter Lanuarii Lee")
+ await page.getByRole('button',{name:'원문',exact:true}).click()
+ await page.waitForSelector('dialog a[download]')
+ console.log("OK");
 } finally {
   await browser.close();
   server.httpServer.close();

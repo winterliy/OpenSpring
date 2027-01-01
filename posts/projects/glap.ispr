@@ -1,0 +1,16 @@
+---
+title: GLAP1
+aliases: [GLAP]
+category: [프로젝트, 마인크래프트]
+description: Paper를 기반으로 전용 설정과 명령어를 추가한 마인크래프트 서버 소프트웨어.
+---
+# 개요
+**GLAP1**은 Paper를 기반으로 한 마인크래프트 서버 소프트웨어다. 기존 Paper 플러그인을 사용하면서 별도 설정 파일과 전용 명령어로 서버 동작을 조절할 수 있다.
+
+# 지도와 플러그인
+[[https://github.com/winterliy/ledge|Ledge]]는 서버와 클라이언트에서 지도 좌표와 타일 모델을 함께 사용하는 프로젝트다. GLAP1용 구성 요소는 서버에서 지도를 그려 웹으로 보여 주고, Fabric용 구성 요소는 게임 안에서 지도를 열고 이동하거나 확대할 수 있게 한다.
+
+[[https://github.com/winterliy/maple|maple]]은 이미지, [[https://github.com/winterliy/gesturing|gesturing]]은 동작 표현을 다루는 호환 플러그인이다.
+
+# 출처
+[[https://github.com/winterliy/GLAP|GLAP 공개 저장소]] · [[winterliy의 공개 저장소]]

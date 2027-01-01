@@ -62,22 +62,22 @@ func main() {
 	}
 }
 
-type Revision struct{ Hash, Date, Text string }
+type Revision struct{ Hash, Date, Text, Author, Summary string }
 
 func history(path string) error {
-	log, err := exec.Command("git", "log", "-30", "--format=%H %cI", "--", path).Output()
+	log, err := exec.Command("git", "log", "-30", "--format=%H%x09%cI%x09%an%x09%s", "--", path).Output()
 	if err != nil {
 		return err
 	}
 	rows := []Revision{}
 	for _, line := range strings.Split(string(log), "\n") {
-		fields := strings.Fields(line)
-		if len(fields) != 2 {
+		fields := strings.SplitN(line, "\t", 4)
+		if len(fields) != 4 {
 			continue
 		}
 		content, err := exec.Command("git", "show", fields[0]+":"+path).Output()
 		if err == nil {
-			rows = append(rows, Revision{fields[0], fields[1], string(content)})
+			rows = append(rows, Revision{fields[0], fields[1], string(content), fields[2], fields[3]})
 		}
 	}
 	target := filepath.Join("public", "revisions", path+".json")
