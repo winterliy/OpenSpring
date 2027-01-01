@@ -182,8 +182,67 @@ export function attach(
   file.multiple = true;
   file.accept = "image/*,video/*,audio/*";
   const info = document.createElement("div");
-  info.innerHTML =
-    '<small>로컬 첨부는 이 탭에서만 미리 볼 수 있습니다. 게시하려면 원본 파일도 <a target="_blank" href="https://github.com/winterliy/OpenSpring/upload/main/public/media">public/media/ ↗</a>에 같은 이름으로 올려 주세요.</small>';
+  const pending = new Map<string, File>();
+  const status = document.createElement("output");
+  const upload = button("첨부 공개 업로드", async () => {
+    const { client, currentMember, account } = await import("./cloud");
+    if (!currentMember()) return account();
+    const batch = [...pending].filter(([path]) => area.value.includes(path));
+    if (!batch.length) {
+      status.value = "이 탭에서 파일을 첨부하세요.";
+      return;
+    }
+    if (
+      !confirm(
+        "첨부 " +
+          batch.length +
+          "개가 게시 전에도 누구나 접근 가능한 공개 파일로 저장됩니다. 계속할까요?",
+      )
+    )
+      return;
+    const bucket = client.storage.from("wiki-media");
+    const types: Record<string, string> = {
+      "image/png": "png",
+      "image/jpeg": "jpg",
+      "image/webp": "webp",
+      "image/gif": "gif",
+      "video/webm": "webm",
+      "video/mp4": "mp4",
+      "audio/mpeg": "mp3",
+      "audio/ogg": "ogg",
+      "audio/wav": "wav",
+    };
+    upload.disabled = true;
+    try {
+      for (const [path, f] of batch) {
+        const ext = types[f.type];
+        if (!ext || f.size > 10485760) {
+          status.value = "지원하지 않는 형식이거나 10MB를 넘습니다.";
+          return;
+        }
+        status.value = "업로드 중…";
+        const key = crypto.randomUUID() + "." + ext;
+        const { error } = await bucket.upload(key, f);
+        if (error) throw error;
+        area.value = area.value.replaceAll(
+          path,
+          bucket.getPublicUrl(key).data.publicUrl,
+        );
+        pending.delete(path);
+        update();
+      }
+      status.value = "공개 주소를 본문에 넣었습니다.";
+    } catch {
+      status.value = "업로드 실패 · 형식, 계정과 일일 한도를 확인하세요.";
+    } finally {
+      upload.disabled = false;
+    }
+  });
+  info.append(
+    upload,
+    " 파일당 10MB · 하루 10개 · 업로드 전에는 이 탭에서만 표시됩니다. ",
+    status,
+  );
   tools.after(info);
   function add(list: FileList) {
     const photos: string[] = [];
@@ -194,7 +253,9 @@ export function attach(
         f.type === "image/svg+xml"
       )
         continue;
-      const path = "./media/" + encodeURIComponent(f.name);
+      const path =
+        "./media/" + crypto.randomUUID() + "-" + encodeURIComponent(f.name);
+      pending.set(path, f);
       files.set(path, URL.createObjectURL(f));
       const line = path + " | " + f.name.replace(/[\n\r|]/g, " ");
       if (type === "image") photos.push(line);

@@ -13,6 +13,18 @@ try {
   page.setDefaultTimeout(15000);
   page.on("pageerror", console.error);
   await page.goto(process.env.TEST_URL ?? "http://127.0.0.1:4199/");
+  await page.waitForSelector("body[data-post-count]");
+  assert.ok(
+    Number(await page.locator("body").getAttribute("data-post-count")) > 0,
+  );
+  assert.equal(
+    await page.evaluate(() =>
+      performance
+        .getEntriesByType("resource")
+        .some((e) => /posts\.json|changes\.json|\/revisions\//.test(e.name)),
+    ),
+    false,
+  );
   await page.focus("a.banner");
   await page.keyboard.press("Enter");
   await page.waitForSelector(".aboutHero");
@@ -59,17 +71,24 @@ try {
     ctx.fillStyle = "green";
     ctx.fillRect(0, 0, 300, 150);
     const stream = c.captureStream(20);
-    const rec = new MediaRecorder(stream, { mimeType: "video/webm" });
+    const rec = new MediaRecorder(stream, {
+      mimeType: "video/webm;codecs=vp8",
+    });
     const clip = new Promise(
       (resolve) => (rec.ondataavailable = (e) => resolve(e.data)),
     );
     rec.start();
+    await new Promise((resolve) => (rec.onstart = resolve));
     for (let i = 0; i < 10; i++) {
-      ctx.fillRect(0, 0, i, 10);
+      ctx.fillStyle = i % 2 ? "green" : "blue";
+      ctx.fillRect(0, 0, 300, 150);
+      stream.getVideoTracks()[0].requestFrame();
       await new Promise((r) => setTimeout(r, 40));
     }
     rec.stop();
     const dt = new DataTransfer();
+    if (!(await clip).size) throw Error("Empty test recording");
+    stream.getTracks().forEach((t) => t.stop());
     dt.items.add(new File([await clip], "test.webm", { type: "video/webm" }));
     const blob = await new Promise((r) => c.toBlob(r));
     for (let i = 0; i < 2; i++)

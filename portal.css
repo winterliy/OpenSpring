@@ -984,3 +984,164 @@ main > .utilities {
     gap: 10px;
   }
 }
+
+[data-mode="search"] .resultsLayout {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  position: relative;
+}
+.resultsLayout > div,
+.resultStream > .card {
+  width: 100%;
+  box-sizing: border-box;
+}
+.resultsLayout .searchTools {
+  order: -1;
+  width: 100%;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+}
+.searchTools summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.searchTools[open] summary {
+  margin-bottom: 18px;
+}
+.resultStream .mixedResult {
+  padding: 20px;
+  margin-bottom: 16px;
+  background: var(--paper);
+  box-shadow: var(--ring);
+  border-radius: 16px;
+  overflow-wrap: anywhere;
+}
+.mixedResult > small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.mixedResult p {
+  margin: 4px 0;
+  line-height: 1.6;
+}
+.mixedResult a {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--link);
+}
+.mixedResult a:visited {
+  color: var(--visited);
+}
+.mixedResult [role="status"] p {
+  display: inline-block;
+  margin: 8px 24px 4px 0;
+}
+.mixedResult [role="status"] a {
+  display: block;
+  font-size: 14px;
+}
+@media (min-width: 1500px) {
+  [data-mode="search"] main {
+    --rail: clamp(290px, 19vw, 390px);
+    width: min(1132px, calc(100% - 2 * var(--rail) - 96px));
+  }
+  .resultsLayout .searchTools {
+    position: absolute;
+    left: calc(100% + 24px);
+    top: 0;
+    width: var(--rail);
+  }
+  .searchTools[open] summary {
+    display: none;
+  }
+}
+[data-mode="search"] header .shortcuts {
+  display: none;
+}
+[data-mode="search"] .scopes {
+  display: flex;
+  position: relative;
+  z-index: 4;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 8px;
+  padding: 0;
+  margin: 18px 0;
+}
+.scopeRail {
+  position: relative;
+  display: flex;
+  gap: clamp(18px, 2vw, 36px);
+  flex: 1;
+  overflow-x: auto;
+  scrollbar-width: none;
+  white-space: nowrap;
+}
+.scopeRail a {
+  flex: none;
+}
+.scopes sup {
+  font-size: 10px;
+  margin-left: 2px;
+}
+.scopeMore {
+  position: relative;
+  flex: none;
+}
+.scopeMore summary {
+  cursor: pointer;
+  list-style: none;
+  padding: 8px 10px;
+  letter-spacing: 2px;
+  font-size: 14px;
+}
+.scopeMore summary::-webkit-details-marker {
+  display: none;
+}
+.scopeMore > div {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  width: 176px;
+  display: grid;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 6px 22px #0001;
+  padding: 8px 0;
+  max-height: 60vh;
+  overflow: auto;
+}
+.scopeMore > div a,
+.scopeMore strong {
+  padding: 8px 18px;
+  color: var(--ink);
+  font-size: 15px;
+  border: none;
+}
+.scopeMore > div a:hover {
+  background: var(--bg);
+}
+.scopeMore strong {
+  color: var(--muted);
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+.recentWord {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+}
+.recentWord .chip {
+  overflow-wrap: anywhere;
+  padding-right: 25px;
+}
+.recentWord button {
+  background: transparent;
+  color: var(--muted);
+  margin-left: -30px;
+  padding: 4px 6px;
+  margin-right: 5px;
+  border: none;
+}

@@ -1,4 +1,4 @@
-import { administrator } from "./cloud";
+import { administrator, account, currentMember } from "./cloud";
 import { setupSettings } from "./settings";
 import { mountAccount, showAccount, publishing, loadWiki } from "./cloud";
 import { codePicker } from "./runner";
@@ -30,18 +30,14 @@ import { parse, render, esc, url } from "./wiki";
 const $ = (q: string) => document.querySelector(q) as HTMLElement;
 const main = $("main"),
   input = $("input") as HTMLInputElement;
-const repo = "https://github.com/winterliy/OpenSpring";
 await mountAccount();
-const posts = await loadWiki(
-  (
-    (await (await fetch("./posts.json")).json()) as {
-      Title: string;
-      Path: string;
-      Source: string;
-      Date: string;
-    }[]
-  ).map((p) => ({ ...p, ...parse(p.Source) })),
-);
+const posts = await loadWiki();
+if (!posts.length) {
+  main.innerHTML =
+    "<p>문서 서버에 연결할 수 없습니다. <button>다시 시도</button></p>";
+  main.querySelector("button")!.onclick = () => location.reload();
+  throw Error("Wiki unavailable");
+}
 document.body.dataset.postCount = String(posts.length);
 $("#quickOpen").onclick = () => palette(posts);
 const lookup = (t: string) =>
@@ -103,6 +99,23 @@ function renderPage() {
   window.scrollTo(0, 0);
   input.value = mode === "search" ? q : "";
   document.title = (q ? q + " · " : "") + "OpenSpring";
+  if (mode === "login") {
+    document.title = "로그인 · OpenSpring";
+    main.replaceChildren();
+    requestAnimationFrame(() => {
+      if (location.hash !== "#login") return;
+      account();
+      document.querySelector("dialog.auth-shell[open]")?.addEventListener(
+        "close",
+        () => {
+          if (location.hash === "#login")
+            location.replace(currentMember() ? "#account" : "#");
+        },
+        { once: true },
+      );
+    });
+    return;
+  }
   if (mode === "admin") return administrator(main, posts);
   if (mode === "space") {
     document.title = "내 작업공간 · OpenSpring";
@@ -274,9 +287,7 @@ function renderPage() {
 }
 function writer(q: string) {
   main.innerHTML =
-    '<h1 class="writerTitle"><img class="wordmark" src="./brand/spring-writer.svg" alt="Spring Writer"></h1><nav><input type=file accept=".ispr"><button id="save">.ispr 다운로드</button><a target="_blank" href="' +
-    repo +
-    '/upload/main/public/media">미디어 업로드 ↗</a><output></output></nav><nav id="tools"></nav><div class="editor"><textarea aria-label="소스"></textarea><article></article></div>';
+    '<h1 class="writerTitle"><img class="wordmark" src="./brand/spring-writer.svg" alt="Spring Writer"></h1><nav><input type=file accept=".ispr"><button id="save">.ispr 다운로드</button><output></output></nav><nav id="tools"></nav><div class="editor"><textarea aria-label="소스"></textarea><article></article></div>';
   const area = $("textarea") as HTMLTextAreaElement,
     preview = $("article"),
     key = "draft:" + q;

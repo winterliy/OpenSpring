@@ -1,3 +1,4 @@
+import "./auth/auth.css";
 import { profile } from "./my";
 import { manage } from "./admin";
 import { createClient, type User } from "@supabase/supabase-js";
@@ -118,7 +119,7 @@ export function showAccount() {
     document.querySelector("main")!.prepend(alert);
   }
 }
-export async function loadWiki(fallback: Doc[]) {
+export async function loadWiki() {
   try {
     const fresh: Entry[] = [];
     for (let offset = 0; ; offset += 100) {
@@ -133,24 +134,38 @@ export async function loadWiki(fallback: Doc[]) {
       if (data.length < 100) break;
     }
     if (!fresh.length) throw Error("empty");
-    const docs = [...fallback];
+    const docs: Doc[] = [];
     for (const row of fresh) {
       live.set(row.title, row);
-      const i = docs.findIndex((p) => p.Title === row.title);
+
       const doc = {
         ...parse(row.source),
         Title: row.title,
         Source: row.source,
-        Path: docs[i]?.Path || "",
+        Path: "",
         Date: row.edited_at,
       };
-      if (i === -1) docs.push(doc);
-      else docs[i] = doc;
+      docs.push(doc);
     }
     online = true;
+    try {
+      localStorage.osWikiCache = JSON.stringify(fresh);
+    } catch {
+      /* Storage unavailable */
+    }
     return docs.sort((a, b) => Date.parse(b.Date) - Date.parse(a.Date));
   } catch {
-    return fallback;
+    try {
+      return JSON.parse(localStorage.osWikiCache || "[]").map((row: Entry) => ({
+        ...parse(row.source),
+        Title: row.title,
+        Source: row.source,
+        Path: "",
+        Date: row.edited_at,
+      })) as Doc[];
+    } catch {
+      return [] as Doc[];
+    }
   }
 }
 export async function changesFeed() {
@@ -161,15 +176,39 @@ export async function changesFeed() {
     .neq("author", "OpenSpring")
     .order("edited_at", { ascending: false })
     .limit(300);
-  if (error) return [];
-  return data.map((r) => ({
-    type: r.revision === 1 ? "생성" : "수정",
-    hash: "r" + r.revision,
-    date: r.edited_at,
-    path: r.title,
-    summary: r.summary,
-    author: r.author,
-  }));
+  if (error) throw error;
+  const archive = await client
+    .from("wiki_archive")
+    .select("title,summary,author,edited_at,snapshot")
+    .order("edited_at", { ascending: false });
+  if (archive.error) throw archive.error;
+  const seen = new Set<string>();
+  const past = archive.data
+    .reverse()
+    .map((r) => {
+      const type = seen.has(r.title) ? "수정" : "생성";
+      seen.add(r.title);
+      return {
+        type,
+        hash: r.snapshot,
+        date: r.edited_at,
+        path: r.title,
+        summary: r.summary,
+        author: r.author,
+      };
+    })
+    .reverse();
+  return [
+    ...data.map((r) => ({
+      type: r.revision === 1 ? "생성" : "수정",
+      hash: "r" + r.revision,
+      date: r.edited_at,
+      path: r.title,
+      summary: r.summary,
+      author: r.author,
+    })),
+    ...past,
+  ];
 }
 export async function wikiHistory(title: string) {
   if (!online) return [];
@@ -180,15 +219,30 @@ export async function wikiHistory(title: string) {
     .order("revision", { ascending: false })
     .limit(50);
   if (error) throw error;
-  return (data as Entry[])
-    .filter((x) => x.author !== "OpenSpring")
-    .map((x) => ({
-      Hash: "r" + x.revision,
+  const archive = await client
+    .from("wiki_archive")
+    .select("*")
+    .eq("title", title)
+    .order("edited_at", { ascending: false });
+  if (archive.error) throw archive.error;
+  return [
+    ...(data as Entry[])
+      .filter((x) => x.author !== "OpenSpring")
+      .map((x) => ({
+        Hash: "r" + x.revision,
+        Date: x.edited_at,
+        Text: x.source,
+        Author: x.author,
+        Summary: x.summary,
+      })),
+    ...archive.data.map((x) => ({
+      Hash: x.snapshot,
       Date: x.edited_at,
       Text: x.source,
       Author: x.author,
       Summary: x.summary,
-    }));
+    })),
+  ];
 }
 export function account(native = false) {
   if (user) {
@@ -196,17 +250,55 @@ export function account(native = false) {
     return;
   }
   const d = modal(native ? "관리자 로그인" : "OpenSpring", "member");
+  d.classList.add("auth-shell");
+  const close = d.querySelector("button")!;
+  d.innerHTML = `<div class="auth-visual" aria-hidden="true"><div class="auth-scene"><img src="./brand/openspring.svg" alt=""></div></div>
+  <section class="auth-panel"><header class="auth-wordmark"><img class="auth-logo" src="./brand/openspring.svg" alt="OpenSpring"></header><div class="auth-body"><h1>${native ? "관리자 로그인" : "로그인"}</h1></div><footer class="auth-foot">nO Springs attached</footer></section>`;
+  d.querySelector("header")!.append(close);
+  const scene = d.querySelector<HTMLElement>(".auth-scene")!;
+  if (
+    matchMedia("(min-width:901px) and (prefers-reduced-motion:no-preference)")
+      .matches
+  ) {
+    import("./auth/loginScene3d")
+      .then(({ mountLoginScene }) => {
+        if (!d.open) return;
+        let stopped = false;
+        const stop = () => {
+          if (stopped) return;
+          stopped = true;
+          dispose();
+          scene.classList.remove("is-3d");
+        };
+        const dispose = mountLoginScene(scene, stop);
+        scene.classList.add("is-3d");
+        d.addEventListener("close", stop, { once: true });
+      })
+      .catch(() => scene.classList.remove("is-3d"));
+  }
   const form = document.createElement("form");
-  form.className = "memberFields";
+  form.className = "auth-form";
   form.innerHTML = `<div class="sbar"><button type="button" aria-pressed="true">로그인</button><button type="button" aria-pressed="false">회원가입</button></div>
  <label>이메일<input type="email" required autocomplete="email" placeholder="name@example.com"></label>
- <label>비밀번호<input type="password" required minlength="8" autocomplete="current-password" placeholder="8자 이상"></label>
+ <label>비밀번호<span class="auth-secret"><input type="password" required minlength="8" autocomplete="current-password" placeholder="8자 이상"><button class="auth-eye" type="button" aria-label="비밀번호 보기">보기</button></span></label>
+ <label hidden>비밀번호 확인<input disabled type="password" autocomplete="new-password" required></label>
  <small>이메일 인증 후 바로 편집할 수 있습니다. 이메일 가입용 인증 메일은 현재 Supabase 조직 팀원에게만 발송됩니다. 로그인은 이 탭에서 유지됩니다.</small>
- <button type="submit" class="cloudPrimary">로그인</button><output role="status"></output>`;
-  const [login, join, submit] = form.querySelectorAll("button"),
-    [email, password] = form.querySelectorAll("input"),
+ <button type="submit" class="auth-primary">로그인</button><output role="status"></output>`;
+  const [login, join, eye, submit] = form.querySelectorAll("button"),
+    [email, password, confirmation] = form.querySelectorAll("input"),
     msg = form.querySelector("output")!;
+  eye.onclick = () => {
+    password.type = password.type === "password" ? "text" : "password";
+    eye.textContent = password.type === "password" ? "보기" : "숨김";
+    eye.setAttribute("aria-label", "비밀번호 " + eye.textContent);
+  };
   function mode(create: boolean) {
+    d.querySelector("h1")!.textContent = create ? "회원가입" : "로그인";
+    confirmation.disabled = confirmation.parentElement!.hidden = !create;
+    confirmation.value = "";
+    if (password.type === "text") eye.click();
+    password.minLength = create ? 12 : 8;
+    password.placeholder = create ? "12자 이상" : "8자 이상";
     login.setAttribute("aria-pressed", String(!create));
     join.setAttribute("aria-pressed", String(create));
     password.autocomplete = create ? "new-password" : "current-password";
@@ -220,6 +312,10 @@ export function account(native = false) {
     if (submit.disabled) return;
     const create = join.getAttribute("aria-pressed") === "true",
       fields = { email: email.value.trim(), password: password.value };
+    if (create && password.value !== confirmation.value) {
+      msg.value = "비밀번호가 일치하지 않습니다.";
+      return;
+    }
     submit.disabled = login.disabled = join.disabled = true;
     msg.value = "확인 중…";
     try {
@@ -227,7 +323,7 @@ export function account(native = false) {
         ? await client.auth.signUp({
             ...fields,
             options: {
-              emailRedirectTo: "https://winterliy.github.io/OpenSpring/",
+              emailRedirectTo: new URL("./", location.href).href,
             },
           })
         : await client.auth.signInWithPassword(fields);
@@ -257,7 +353,8 @@ export function account(native = false) {
     form.querySelector("small")!.textContent =
       "관리자 전용 이메일 계정만 사용할 수 있습니다.";
   }
-  d.append(form);
+  d.querySelector(".auth-body")!.append(form);
+  email.focus();
 }
 export function publishing(
   area: HTMLTextAreaElement,
@@ -272,6 +369,10 @@ export function publishing(
     localStorage.setItem(base, String(revision));
   const original = Number(localStorage.getItem(base));
   const publish = btn("사이트에 게시", () => {
+    if (/\.\/media\/[a-f0-9-]{36}-/.test(area.value)) {
+      toast("게시 전 첨부 공개 업로드를 완료하세요.");
+      return;
+    }
     if (!user) {
       account();
       return;

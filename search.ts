@@ -126,8 +126,14 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
       location.hash.split("/");
     const href = (s = scope, o = order, n = 1, text = q) =>
       "#search/" + url(text) + "/" + s + "/" + o + "/" + n;
-    const tabs = [
-      ["all", "통합"],
+    const term = url(q);
+    const tab = (id: string, label: string) =>
+      `<a href="${href(id)}" ${scope === id ? 'class="active" aria-current="page"' : ""}>${label}</a>`;
+    const outbound = (label: string, path: string) =>
+      `<a target="_blank" rel="noopener noreferrer" href="${esc(path + term)}">${label}<sup aria-label="새 창">↗</sup></a>`;
+    const naver = (where: string) =>
+      "https://search.naver.com/search.naver?where=" + where + "&query=";
+    const opts = [
       ["title", "제목"],
       ["body", "본문"],
       ["cat", "분류"],
@@ -135,25 +141,97 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
       ["repos", "저장소"],
       ["external", "외부 검색"],
     ];
-    host.innerHTML =
-      '<nav class="scopes">' +
-      tabs
-        .map(
-          ([k, name]) =>
-            '<a class="' +
-            (scope === k ? "active" : "") +
-            '" href="' +
-            href(k) +
-            '">' +
-            name +
-            "</a>",
-        )
-        .join("") +
-      "</nav>";
+    host.innerHTML = `<nav class="scopes" aria-label="분야별 검색"><div class="scopeRail">
+      ${tab("all", "통합")}
+      ${outbound("AI", "https://chatgpt.com/?q=")}
+      ${outbound("어학사전", "https://dict.naver.com/search.nhn?query=")}
+      ${outbound("뉴스", naver("news"))}
+      ${outbound("클립", naver("clip"))}
+      ${tab("image", "이미지")}${tab("blog", "블로그")}${tab("cafe", "카페")}
+      ${outbound("지식iN", naver("kin"))}
+      ${tab("video", "동영상")}
+      ${outbound("쇼핑", "https://search.shopping.naver.com/search/all?query=")}
+      ${opts
+        .filter(([id]) => id === scope)
+        .map(([id, name]) => tab(id, name))
+        .join("")}
+    </div><details class="scopeMore"><summary aria-label="검색 더보기">•••</summary><div>
+      ${outbound("지도", "https://map.naver.com/p/search/")}
+      ${outbound("인플루언서", naver("influencer"))}
+      <strong>검색옵션</strong>
+      ${opts.map(([id, name]) => tab(id, name)).join("")}
+    </div></details></nav>`;
+    const more = host.querySelector<HTMLDetailsElement>(".scopeMore")!;
+    more.onkeydown = (e) => {
+      if (e.key === "Escape") {
+        more.open = false;
+        more.querySelector("summary")!.focus();
+      }
+    };
+    more.addEventListener("focusout", (e) => {
+      if (!more.contains(e.relatedTarget as Node)) more.open = false;
+    });
+    more.onclick = (e) => {
+      if ((e.target as Element).closest("a")) more.open = false;
+    };
+    const rail = host.querySelector<HTMLElement>(".scopeRail")!;
+    const active = rail.querySelector<HTMLElement>(".active");
+    if (active) rail.scrollLeft = active.offsetLeft - rail.clientWidth / 2;
+
     if (q && localStorage.osSaveQueries !== "off")
       localStorage.osQueries = JSON.stringify(
         [q, ...history().filter((s) => s !== q)].slice(0, 15),
       );
+    if (scope === "blog" || scope === "cafe") {
+      const result = document.createElement("div");
+      host.append(result);
+      result.textContent = "공개 글 검색 중…";
+      const { client } = await import("./cloud");
+      const kind = scope === "blog" ? "블로그" : "카페";
+      const match = "%" + q.replace(/[\\%_]/g, "\\$&") + "%";
+      const posts = () =>
+        client
+          .from("wiki_posts")
+          .select("id,subject,body,author,created_at")
+          .eq("category", scope)
+          .is("parent", null)
+          .order("created_at", { ascending: false })
+          .limit(50);
+      const [rooms, titles, bodies] = await Promise.all([
+        client
+          .from("community_spaces")
+          .select("id,title,description")
+          .eq("kind", scope)
+          .ilike("title", match)
+          .limit(20),
+        posts().ilike("subject", match),
+        posts().ilike("body", match),
+      ]);
+      if (rooms.error || titles.error || bodies.error) {
+        result.textContent = "검색 결과를 불러오지 못했습니다.";
+        return;
+      }
+      const unique = [
+        ...new Map(
+          [...titles.data, ...bodies.data].map((p) => [p.id, p]),
+        ).values(),
+      ];
+      const card = (href: string, title: string, body: string, by: string) =>
+        `<a class="card" href="${href}"><small>${esc(by)}</small><h3>${markTerms(title, [q])}</h3><p>${markTerms(bestExcerpt(body, "", [q]), [q])}</p></a>`;
+      result.innerHTML =
+        `<h2>${kind} ${rooms.data.length}개 · 공개 글 ${unique.length}건</h2>` +
+        rooms.data
+          .map((r) =>
+            card("#" + scope + "/" + r.id, r.title, r.description, kind),
+          )
+          .join("") +
+        unique
+          .map((p) => card("#thread/" + p.id, p.subject, p.body, p.author))
+          .join("") +
+        `<a href="#${scope}">${kind} 둘러보기 →</a>`;
+      return;
+    }
+
     if (scope === "external") {
       await external(host, q);
       return;
@@ -269,6 +347,10 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
           score,
           ok:
             (matches || fuzzy || converted) &&
+            (scope !== "image" ||
+              /^\x60{3}(photo|gallery)|!\[|\[\[파일:/m.test(p.body)) &&
+            (scope !== "video" ||
+              /^\x60{3}(video|youtube)|\[youtube\(/m.test(p.body)) &&
             (scope !== "media" || hasMedia) &&
             (scope !== "repos" || !!repo),
         };
@@ -295,7 +377,7 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
         return (
           '<a class="card" href="#w/' +
           url(p.Title) +
-          '"><small>' +
+          '"><small>OpenSpring · ' +
           esc(p.cats.join(" · ")) +
           "</small><h3>" +
           highlight(p.Title) +
@@ -317,11 +399,11 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
     const exact = docs.find((d) => d.t.includes(norm(q)));
     host.insertAdjacentHTML(
       "beforeend",
-      '<div class="columnsOS"><div><h2>' +
+      '<div class="columnsOS resultsLayout"><div><h2>' +
         esc(q || "전체 문서") +
-        " · " +
+        " · 위키 " +
         ranked.length +
-        "건</h2><nav>" +
+        '건<span class="outsideCount"></span></h2><nav>' +
         [
           ["score", "관련도"],
           ["date", "최신순"],
@@ -342,8 +424,9 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
           : "") +
         "</nav>" +
         (alt ? "한영 변환 " + link(alt) : "") +
-        (cards ||
-          "<p>검색 결과가 없습니다. 단어를 줄이거나 검색 범위를 바꿔 보세요.</p>") +
+        '<div class="resultStream">' +
+        (cards || "<p>위키에서 일치하는 문서를 찾지 못했습니다.</p>") +
+        "</div>" +
         "<nav>" +
         (page > 1
           ? '<a href="' + href(scope, order, page - 1) + '">이전</a>'
@@ -354,7 +437,7 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
         (page < pages
           ? '<a href="' + href(scope, order, page + 1) + '">다음</a>'
           : "") +
-        '</nav></div><div class="panel"><h3>관련 분류</h3>' +
+        '</nav></div><details class="panel searchTools"><summary>관련 분류 · 최근 검색</summary><h3>관련 분류</h3>' +
         related
           .map(
             (c) =>
@@ -368,11 +451,29 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
           )
           .join("") +
         '<h3>최근 검색</h3><div id="recentQ">' +
-        history().map(link).join("") +
+        history()
+          .map(
+            (word, i) =>
+              `<span class="recentWord">${link(word)}<button data-remove="${i}" aria-label="${esc(word)} 기록 삭제">×</button></span>`,
+          )
+          .join("") +
         '</div><button id="forgetQ">검색 기록 지우기</button><hr><p>“정확한 문구”는 큰따옴표(")로 감싸세요. 제외는 -단어, 범위는 분류:문법, 제목:표, 본문:문서로 지정합니다.</p><a href="#writer/' +
         url(q) +
-        '">문서 작성하기 ↗</a></div></div>',
+        '">문서 작성하기 ↗</a></details></div>',
     );
+    const previousQueries = history();
+    host.querySelectorAll<HTMLButtonElement>("[data-remove]").forEach(
+      (button) =>
+        (button.onclick = () => {
+          const word = previousQueries[Number(button.dataset.remove)];
+          localStorage.osQueries = JSON.stringify(
+            history().filter((w) => w !== word),
+          );
+          button.parentElement!.remove();
+        }),
+    );
+    const tools = host.querySelector<HTMLDetailsElement>(".searchTools")!;
+    tools.open = matchMedia("(min-width:1500px)").matches;
     if (scope === "all" && page === 1 && q && localStorage.osExternal !== "off")
       void external(host.querySelector(".columnsOS>div")!, q);
     host.querySelector<HTMLButtonElement>("#forgetQ")!.onclick = () => {
@@ -383,6 +484,25 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
 }
 async function external(host: HTMLElement, q: string) {
   if (!q) return;
+  const stream = host.querySelector<HTMLElement>(".resultStream");
+  const native = Array.from(stream?.querySelectorAll(".card") || []);
+  const sources: HTMLElement[][] = [];
+  function mix() {
+    if (!stream) return;
+    const external: HTMLElement[] = [];
+    for (let i = 0; i < Math.max(...sources.map((s) => s.length)); i++) {
+      for (const group of sources) if (group[i]) external.push(group[i]);
+    }
+    const count = host.querySelector(".outsideCount")!;
+    count.textContent = external.length
+      ? " · 외부 " + external.length + "건"
+      : "";
+    external.forEach((item, i) => {
+      const next = native[i + 1] || null;
+      if (!item.isConnected || item.nextElementSibling !== next)
+        stream.insertBefore(item, next);
+    });
+  }
   const section = document.createElement("section");
   section.className = "outsideResults";
   host.append(section);
@@ -390,7 +510,7 @@ async function external(host: HTMLElement, q: string) {
     `<a target="_blank" rel="noopener noreferrer" href="${esc(target)}">${esc(title)} ↗</a>`;
   const term = url(q);
   section.innerHTML =
-    "<h2>외부 자료</h2><nav>" +
+    (stream ? "<nav>" : "<h2>외부 자료</h2><nav>") +
     [
       ["Google", "https://www.google.com/search?q="],
       ["Google 학술검색", "https://scholar.google.com/scholar?q="],
@@ -413,6 +533,8 @@ async function external(host: HTMLElement, q: string) {
     path: string,
     render: (data: any) => string,
   ) {
+    const group: HTMLElement[] = [];
+    sources.push(group);
     const block = document.createElement("div");
     block.innerHTML = "<h3>" + title + "</h3><div role='status'>검색 중…</div>";
     section.append(block);
@@ -424,7 +546,23 @@ async function external(host: HTMLElement, q: string) {
         referrerPolicy: "no-referrer",
       });
       if (!res.ok) throw Error();
-      out.innerHTML = render(await res.json()) || "결과가 없습니다.";
+      const html = render(await res.json());
+      out.innerHTML = html || "결과가 없습니다.";
+      if (stream && html) {
+        const parts = title.startsWith("세계은행")
+          ? [out]
+          : Array.from(out.children);
+        for (const part of parts) {
+          const row = document.createElement("div");
+          row.className = "mixedResult";
+          const label = document.createElement("small");
+          label.textContent = title;
+          row.append(label, part);
+          group.push(row);
+        }
+        block.remove();
+        mix();
+      }
     } catch {
       out.textContent = "자료를 불러오지 못했습니다. 잠시 후 다시 시도하세요.";
     }
