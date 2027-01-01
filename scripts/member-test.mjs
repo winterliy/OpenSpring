@@ -450,8 +450,22 @@ export async function memberTest(browser, base) {
       .waitFor();
     assert.equal(letters[0].channel, "response");
     await page.goto(base + "#mail");
-    await page.locator(".serviceHub input").first().fill("회원-test");
-    await page.locator(".serviceHub input").last().fill("연습");
+    await page
+      .locator(".serviceHub input[type=file]")
+      .setInputFiles({
+        name: "sample.eml",
+        mimeType: "message/rfc822",
+        buffer: Buffer.from(
+          "From: guest@example.invalid\r\nSubject: Sample\r\n\r\nLocal mail body",
+        ),
+      });
+    await page.locator("dialog pre").getByText("Local mail body").waitFor();
+    await page.keyboard.press("Escape");
+    await page
+      .locator(".serviceHub form")
+      .getByLabel("받는 회원 필명")
+      .fill("회원-test");
+    await page.locator(".serviceHub form").getByLabel("제목").fill("연습");
     await page.locator(".serviceHub textarea").fill("메일 내용");
     await page.getByText("메일 보내기", { exact: true }).click();
     await page
