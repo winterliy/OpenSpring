@@ -1,3 +1,4 @@
+import { projectMenu, watchlist, inazina, related } from "./projects";
 import { community, changes } from "./community";
 import { searchSetup } from "./search";
 import { reading, editTools, jumpToSection } from "./reading";
@@ -90,6 +91,9 @@ function route() {
   window.scrollTo(0, 0);
   input.value = mode === "search" ? q : "";
   document.title = (q ? q + " · " : "") + "OpenSpring";
+  if (mode === "projects") return projectMenu(main, posts);
+  if (mode === "inazina") return inazina(main, posts);
+  if (mode === "watch") return watchlist(main, posts);
   if (services(main, mode)) return;
   if (["talk", "thread", "requests"].includes(mode)) {
     community(main, mode, q);
@@ -203,6 +207,7 @@ function route() {
     article.dataset.modified = p.Date.slice(0, 10);
     const done = render(article, p.body, lookup);
     reading(article, doc, posts, refs, cards);
+    related(article, doc, posts);
     const anchor = location.hash.split("/")[2];
     if (anchor)
       done.then(() =>

@@ -1,0 +1,22 @@
+---
+title: polixit
+aliases: []
+category: [프로젝트, 마인크래프트]
+description: EngineHub의 WorldEdit에서 갈라진 공개 포크다.
+---
+# 개요
+**polixit** · EngineHub의 WorldEdit에서 갈라진 공개 포크다.
+
+## 원본과의 관계
+WorldEdit은 게임 안에서 영역을 선택해 지형과 구조물을 편집하는 도구다. GitHub가 표시하는 상위 저장소는 [[https://github.com/EngineHub/WorldEdit|EngineHub/WorldEdit]]이다.
+
+## 특징과 범위
+이 저장소의 README에는 상위 프로젝트의 소개가 남아 있다. 원본 기능 전체를 포크 작성자의 독자적인 변경으로 볼 수 없으며, 별도 수정 범위는 두 저장소의 커밋을 비교해야 한다.
+
+# 저장소 정보
+||저장소||[[https://github.com/winterliy/polixit|winterliy/polixit]]||
+||생성일||2026-11-04||
+||주 언어||Java||
+||기본 브랜치||26.3||
+
+[[https://github.com/winterliy/polixit#readme|README와 사용 안내]] · [[Motopoly]] · [[winterliy의 공개 저장소|프로젝트 목록]]

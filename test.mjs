@@ -261,6 +261,48 @@ try {
   await page.waitForSelector(".suggest li");
   await page.getByText("닫기", { exact: true }).click();
   assert.equal(await page.locator("form.open").count(), 0);
+  await openHash("projects");
+  await page.waitForSelector(".repoList");
+  const repoLinks = await page
+    .locator(".repoList h2 a")
+    .evaluateAll((as) => as.map((a) => a.hash));
+  assert.equal(new Set(repoLinks).size, 19);
+  await page.selectOption('[aria-label="주 언어"]', "Kotlin");
+  assert.equal(await page.locator(".repoList h2 a").count(), 7);
+  for (const hash of repoLinks) {
+    await openHash(hash.slice(1));
+    const t = decodeURIComponent(hash.slice(3));
+    await page.waitForFunction(
+      (title) =>
+        document.querySelector("main section h1")?.textContent === title,
+      t,
+    );
+    assert.ok(
+      await page
+        .locator('main nav a[href^="https://github.com/winterliy/"]')
+        .count(),
+    );
+  }
+  await openHash("inazina");
+  await page.waitForSelector(".cmdList>div");
+  assert.equal(await page.locator(".cmdList>div").count(), 39);
+  await page.fill('[aria-label="명령어 검색"]', "/송금");
+  assert.equal(await page.locator(".cmdList>div").count(), 1);
+  await page.click(".guideGrid a:first-child");
+  await page.waitForSelector(".inaJump");
+  await page.getByRole("button", { name: "구독", exact: true }).click();
+  await openHash("watch");
+  await page.waitForSelector("#watched .row");
+  assert.match(await page.innerText("#watched"), /시작하기/);
+  await page.click("#watched button");
+  assert.equal(await page.locator("#watched .row").count(), 0);
+  await openHash("search/Kotlin/repos");
+  await page.waitForSelector(".card");
+  assert.equal(await page.locator(".card").count(), 8);
+  await openHash("search/언어:Kotlin/repos");
+  await page.waitForFunction(
+    () => document.querySelectorAll(".card").length === 7,
+  );
   console.log("OK");
 } finally {
   await browser.close();

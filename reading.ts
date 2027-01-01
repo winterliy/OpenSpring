@@ -71,7 +71,7 @@ export function reading(
     tools.innerHTML =
       '<a href="' +
       permalink +
-      '">`</a> ' +
+      '">§</a> ' +
       (canEdit
         ? '<a href="#writer/' + url(doc.Title) + "/" + i + '">편집</a>'
         : "");

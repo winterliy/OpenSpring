@@ -1,0 +1,22 @@
+---
+title: Ledge
+aliases: [ledge]
+category: [프로젝트, 마인크래프트]
+description: 서버의 웹 지도와 Fabric 클라이언트의 전체 화면 지도를 연결하는 프로젝트다.
+---
+# 개요
+**Ledge** · 서버의 웹 지도와 Fabric 클라이언트의 전체 화면 지도를 연결하는 프로젝트다.
+
+## 공통 지도 모델
+좌표, 지도 타일, 해상도, 마커와 영역을 common 모듈에서 정의한다. 서버 쪽은 변경된 블록에 맞춰 지도 타일을 다시 그리고 클라이언트는 화면 이동과 확대, 좌표 확인을 제공한다.
+
+## 특징과 범위
+지형을 직접 고치는 편집기와 용도가 다르다. 지형을 바꾸는 도구가 필요하다면 [[Motopoly]]도 볼 수 있다.
+
+# 저장소 정보
+||저장소||[[https://github.com/winterliy/ledge|winterliy/ledge]]||
+||생성일||2026-11-03||
+||주 언어||Java||
+||기본 브랜치||26.3||
+
+[[https://github.com/winterliy/ledge#readme|README와 사용 안내]] · [[GLAP1]] · [[winterliy의 공개 저장소|프로젝트 목록]]

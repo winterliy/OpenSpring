@@ -14,3 +14,6 @@ description: Paper를 기반으로 전용 설정과 명령어를 추가한 마�
 
 # 출처
 [[https://github.com/winterliy/GLAP|GLAP 공개 저장소]] · [[winterliy의 공개 저장소]]
+
+# 함께 쓰는 도구
+서버와 클라이언트를 구분하면 설치 대상을 고르기 쉽다. [[Gesturing]]과 [[Maple]]은 서버에 기능을 더하며 [[Ledge]]는 서버와 클라이언트 쪽 구성 요소가 나뉜다. [[Aemil]]과 [[Penetra]]는 클라이언트 쪽 프로젝트다. 설치 전에는 각 프로젝트가 명시한 게임 버전과 실행 환경을 확인해야 한다.

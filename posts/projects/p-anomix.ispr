@@ -1,0 +1,22 @@
+---
+title: p-anomix
+aliases: []
+category: [프로젝트, 마인크래프트]
+description: 연주자가 만든 입력을 여덟 레인에 표시하고 참가자의 타이밍을 판정하는 리듬 게임 플러그인이다.
+---
+# 개요
+**p-anomix** · 연주자가 만든 입력을 여덟 레인에 표시하고 참가자의 타이밍을 판정하는 리듬 게임 플러그인이다.
+
+## 입력 방식
+연습장에 선수와 연주자를 등록한다. 기본 입력 모드에서는 가운데 5번을 제외한 핫바 여덟 칸을 사용한다. MIDI 모드에서는 Navier가 전달한 음 번호를 8로 나눈 나머지로 레인을 정한다.
+
+## 특징과 범위
+노트가 내려오는 시간은 40틱이다. 공개 설명에서 판정선 기준 오차가 1틱 이내이면 PERFECT, 4틱 이내이면 GOOD으로 구분한다.
+
+# 저장소 정보
+||저장소||[[https://github.com/winterliy/p-anomix|winterliy/p-anomix]]||
+||생성일||2026-11-11||
+||주 언어||Kotlin||
+||기본 브랜치||26.3||
+
+[[https://github.com/winterliy/p-anomix#readme|README와 사용 안내]] · [[Navier]] · [[winterliy의 공개 저장소|프로젝트 목록]]

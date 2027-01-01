@@ -1,3 +1,4 @@
+import repositories from "./repositories.json";
 import MiniSearch from "minisearch";
 import Hangul from "hangul-js";
 import { esc, url } from "./wiki";
@@ -25,6 +26,48 @@ function convert(q: string) {
         letters[keys.indexOf(c)] || letters[keys.indexOf(c.toLowerCase())] || c,
     ),
   );
+}
+export function bestExcerpt(raw: string, description: string, terms: string[]) {
+  const text = raw
+    .replace(/^`{3}[^]*?^`{3}/gm, " ")
+    .replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g, "$2")
+    .replace(/[\[\]#*`]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  const lower = text.toLowerCase();
+  const keys = [...new Set(terms.map((s) => s.toLowerCase()).filter(Boolean))];
+  let score = 0,
+    best = -1;
+  for (const k of keys) {
+    let pos = lower.indexOf(k);
+    for (let i = 0; i < 24 && pos >= 0; i++) {
+      const start = Math.max(0, pos - 36);
+      const span = lower.slice(start, start + 138);
+      const points = keys.reduce((n, t) => n + Number(span.includes(t)), 0);
+      if (points > score) {
+        score = points;
+        best = start;
+      }
+      pos = lower.indexOf(k, pos + k.length);
+    }
+  }
+  if (best < 0) return description;
+  return (
+    (best ? "…" : "") +
+    text.slice(best, best + 138) +
+    (best + 138 < text.length ? "…" : "")
+  );
+}
+function markTerms(s: string, terms: string[]) {
+  const parts = terms
+    .filter(Boolean)
+    .sort((a, b) => b.length - a.length)
+    .map((term) => term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  if (!parts.length) return esc(s);
+  return s
+    .split(new RegExp("(" + parts.join("|") + ")", "ig"))
+    .map((piece, i) => (i % 2 ? "<mark>" + esc(piece) + "</mark>" : esc(piece)))
+    .join("");
 }
 export function searchSetup(posts: Doc[], input: HTMLInputElement) {
   const index = fetch("./search-index.json")
@@ -93,6 +136,7 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
       ["body", "본문"],
       ["cat", "분류"],
       ["media", "미디어"],
+      ["repos", "저장소"],
       ["external", "외부 검색"],
     ];
     host.innerHTML =
@@ -123,11 +167,14 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
     const tokens = Array.from(q.matchAll(/(-?)"([^"]+)"|(-?)(\S+)/g), (m) => ({
       negative: !!(m[1] || m[3]),
       phrase: !!m[2],
-      raw: m[2] || m[4],
+      raw: m[2] || m[4].replace(/^\+(?=.)/, ""),
+      required: !m[2] && m[4].startsWith("+"),
     })).slice(0, 30);
     const query = tokens
       .filter(
-        (t) => !t.negative && !/^(분류|제목|본문|category|title):/.test(t.raw),
+        (t) =>
+          !t.negative &&
+          !/^(분류|제목|본문|category|title|언어|lang):/.test(t.raw),
       )
       .map((t) => t.raw)
       .join(" ");
@@ -149,18 +196,24 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
         : "";
     const ranked = docs
       .map(({ p, t, b, cats }) => {
+        const repo = repositories.find((r) => r.title === p.Title);
         const fields =
-          scope === "title"
-            ? t
-            : scope === "body"
-              ? [b]
-              : scope === "cat"
-                ? cats
-                : [...t, b, ...cats, norm(p.desc)];
+          scope === "repos"
+            ? [...t, b, norm(repo?.slug || ""), norm(repo?.lang || "")]
+            : scope === "title"
+              ? t
+              : scope === "body"
+                ? [b]
+                : scope === "cat"
+                  ? cats
+                  : [...t, b, ...cats, norm(p.desc)];
         const matches = tokens.every(({ negative, phrase, raw }) => {
           const f =
-            !phrase && raw.match(/^(분류|제목|본문|category|title):(.+)$/);
+            !phrase &&
+            raw.match(/^(분류|제목|본문|category|title|언어|lang):(.+)$/);
           const term = f ? f[2] : raw;
+          if (f && ["언어", "lang"].includes(f[1]))
+            return (norm(repo?.lang || "") === norm(term)) !== negative;
           const group = f
             ? ["분류", "category"].includes(f[1])
               ? cats
@@ -188,6 +241,7 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
           scope === "all" &&
           tokens.length === 1 &&
           !tokens[0].negative &&
+          !tokens[0].required &&
           !tokens[0].phrase &&
           query.length >= 3 &&
           scores.has(p.Title);
@@ -199,6 +253,11 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
           );
         const score =
           (matches ? 100 : 0) +
+          (query &&
+          t.some((x) => x.startsWith(norm(query))) &&
+          !p.Title.includes("/")
+            ? 80
+            : 0) +
           (t.includes(norm(q))
             ? 500
             : t.some((x) => initial(x) === norm(q))
@@ -213,7 +272,9 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
           p,
           score,
           ok:
-            (matches || fuzzy || converted) && (scope !== "media" || hasMedia),
+            (matches || fuzzy || converted) &&
+            (scope !== "media" || hasMedia) &&
+            (scope !== "repos" || !!repo),
         };
       })
       .filter((r) => r.ok)
@@ -230,27 +291,11 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
       .filter((t) => !t.negative)
       .map((t) => t.raw.split(":").pop()!)
       .filter(Boolean);
-    const highlight = (s: string) => {
-      const term = terms.find((t) => s.toLowerCase().includes(t.toLowerCase()));
-      if (!term) return esc(s);
-      const i = s.toLowerCase().indexOf(term.toLowerCase());
-      return (
-        esc(s.slice(0, i)) +
-        "<mark>" +
-        esc(s.slice(i, i + term.length)) +
-        "</mark>" +
-        esc(s.slice(i + term.length))
-      );
-    };
+    const highlight = (s: string) => markTerms(s, terms);
     const cards = ranked
       .slice((page - 1) * 10, page * 10)
       .map(({ p }) => {
-        const text = p.body.replace(/[\n#*`]+/g, " ");
-        const i = text.toLowerCase().indexOf(terms[0]?.toLowerCase() || "");
-        const snippet =
-          i < 0
-            ? p.desc
-            : (i > 38 ? "…" : "") + text.slice(Math.max(0, i - 38), i + 100);
+        const snippet = bestExcerpt(p.body, p.desc, terms);
         return (
           '<a class="card" href="#w/' +
           url(p.Title) +
@@ -314,7 +359,18 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
           ? '<a href="' + href(scope, order, page + 1) + '">다음</a>'
           : "") +
         '</nav></div><div class="panel"><h3>관련 분류</h3>' +
-        related.map((c) => link("분류:" + c)).join("") +
+        related
+          .map(
+            (c) =>
+              '<a class="chip" href="' +
+              href(scope, order, 1, (q + " 분류:" + c).trim()) +
+              '">' +
+              esc(c) +
+              " (" +
+              ranked.filter((r) => r.p.cats.includes(c)).length +
+              ")</a>",
+          )
+          .join("") +
         '<h3>최근 검색</h3><div id="recentQ">' +
         history().map(link).join("") +
         '</div><button id="forgetQ">검색 기록 지우기</button><hr><p>“정확한 문구”는 큰따옴표(")로 감싸세요. 제외는 -단어, 범위는 분류:문법, 제목:표, 본문:문서로 지정합니다.</p><a href="#writer/' +

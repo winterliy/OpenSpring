@@ -1,0 +1,22 @@
+---
+title: Gesturing
+aliases: [gesturing]
+category: [프로젝트, 마인크래프트]
+description: 서거나 걷는 기본 동작 외에 앉기, 눕기, 기어가기 등의 자세를 지원한다.
+---
+# 개요
+**Gesturing** · 서거나 걷는 기본 동작 외에 앉기, 눕기, 기어가기 등의 자세를 지원한다.
+
+## 자세와 블록
+계단이나 반 블록처럼 지지면 높이가 다른 곳에서도 앉을 수 있다. `/lay`는 누울 방향을 지정할 수 있고, `/stand`는 현재 자세를 끝내고 원래 서 있던 위치로 돌아간다.
+
+## 특징과 범위
+Paper·GLAP1용 플러그인과 Fabric 서버용 모드가 구분된다. README에 따르면 좌석 처리 일부는 GSit에서 가져왔으며 실행할 때 GSit 설치를 요구하지 않는다.
+
+# 저장소 정보
+||저장소||[[https://github.com/winterliy/gesturing|winterliy/gesturing]]||
+||생성일||2026-11-03||
+||주 언어||Java||
+||기본 브랜치||26.3||
+
+[[https://github.com/winterliy/gesturing#readme|README와 사용 안내]] · [[GLAP1]] · [[winterliy의 공개 저장소|프로젝트 목록]]

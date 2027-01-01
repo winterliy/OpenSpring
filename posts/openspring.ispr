@@ -18,3 +18,8 @@ description: nO Springs attached · 문서 작성부터 검토와 발행까지
 
 == 프로젝트 둘러보기 ==
 [[winterliy의 공개 저장소]]에서 프로젝트를 찾아보거나 [[문서 도구]]에서 인터랙티브 예제를 실행할 수 있습니다.
+
+== 저장소 구성 ==
+Rust로 문서의 기본 형식을 확인하고 Go로 문서 목록과 이력을 만든다. 검색 색인은 MiniSearch로 작성하며 TypeScript 프런트엔드가 문서와 검색 결과를 표시한다. [[OpenSpring 엔진 비교]]에서 각 기능의 참고 구현과 차이를 확인할 수 있다.
+
+[[https://github.com/winterliy/OpenSpring|공개 저장소]] · [[기여하기]] · [[검색 가이드]]

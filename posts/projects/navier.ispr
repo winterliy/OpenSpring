@@ -1,0 +1,22 @@
+---
+title: Navier
+aliases: []
+category: [프로젝트, 마인크래프트]
+description: MIDI 키보드의 연주 입력을 Fabric 클라이언트와 Paper 서버 사이에 전달한다.
+---
+# 개요
+**Navier** · MIDI 키보드의 연주 입력을 Fabric 클라이언트와 Paper 서버 사이에 전달한다.
+
+## 입력과 출력
+접속할 때 MIDI 입력 장치를 열고 접속이 끝나면 닫는다. 서버는 연주자마다 한 틱에 최대 16개 음을 전달하며 각 음의 높이와 세기를 구분한다.
+
+## 특징과 범위
+바닐라 하프 출력에서는 MIDI 54~78 밖의 음이 범위 끝으로 제한된다. 연주 입력을 타일로 변환해 사용하는 별도 프로젝트가 있다.
+
+# 저장소 정보
+||저장소||[[https://github.com/winterliy/Navier|winterliy/Navier]]||
+||생성일||2026-11-11||
+||주 언어||Kotlin||
+||기본 브랜치||26.3||
+
+[[https://github.com/winterliy/Navier#readme|README와 사용 안내]] · [[p-anomix]] · [[winterliy의 공개 저장소|프로젝트 목록]]
