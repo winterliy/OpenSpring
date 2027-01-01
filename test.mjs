@@ -247,6 +247,27 @@ try {
   // 검색 자동완성
   await page.evaluate(() => localStorage.removeItem("osQueries"));
   await openHash("special");
+  const finder = page.getByLabel("서비스 찾기");
+  for (const [term, key, name] of [
+    ["카페", "cafe", "봄뜰"],
+    ["블로그", "blog", "글숲"],
+    ["지식iN", "qa", "궁금해"],
+    ["클립", "clip", "찰나"],
+    ["톡톡", "chat", "도란"],
+    ["지도", "places", "봄길"],
+  ]) {
+    for (const word of [term, name]) {
+      await finder.fill(word);
+      assert.ok(
+        (
+          await page
+            .locator('.directoryList a[href="#' + key + '"]')
+            .innerText()
+        ).includes(name),
+      );
+    }
+  }
+  await finder.fill("");
   await page.click(".directory button:nth-of-type(2)");
   await page.getByText("문서 탐색", { exact: false }).first().waitFor();
   await page.click(".top .brand");

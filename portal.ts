@@ -1,3 +1,4 @@
+import { brand, display } from "./catalog";
 import { wikiHistory, restoreBase } from "./cloud";
 import { directory } from "./directory";
 import { weather, toolsNav } from "./services";
@@ -45,8 +46,8 @@ const items = [
   ["분류", "#cats", Library],
   ["관계도", "#map", Network],
   ["즐겨찾기", "#stars", Star],
-  ["카페", "#cafe", Coffee],
-  ["블로그", "#blog", Notebook],
+  [brand.cafe, "#cafe", Coffee],
+  [brand.blog, "#blog", Notebook],
   ["토론", "#talk", MessagesSquare],
   ["더보기", "#special", Ellipsis],
 ] as const;
@@ -274,7 +275,35 @@ export function portal(
   }
   const tabs = ["문서스탠드", "분류", "최근 변경", "특수 기능"];
   main.innerHTML =
-    '<div class="columnsOS"><div><a class="banner" href="#about" aria-label="OpenSpring 프로젝트와 팀 소개"><div><img class="wordmark" src="./brand/openspring.svg" alt="OpenSpring"><br>nO Springs attached</div><img class="leaf" src="./brand/openspring-icon.svg" alt=""></a><div class="projectNav"><a href="#places">지도</a><a href="#mail">메일</a><a href="#clip">클립</a><a href="#live">라이브</a><a href="#memo">메모</a><a href="#calendar">캘린더</a><a href="#keep">Keep</a><a href="#space">내 작업공간</a><a href="#components">컴포넌트</a><a href="#projects">공개 저장소</a><a href="#inazina">INAZINA 가이드 ↗</a><a href="#watch">문서 구독</a></div><div class="panel stand"><div class="tabs">' +
+    '<div class="columnsOS"><div><a class="banner" href="#about" aria-label="OpenSpring 프로젝트와 팀 소개"><div><img class="wordmark" src="./brand/openspring.svg" alt="OpenSpring"><br>nO Springs attached</div><img class="leaf" src="./brand/openspring-icon.svg" alt=""></a><div class="projectNav"><a href="#places" title="' +
+    display("places") +
+    '">' +
+    brand.places +
+    '</a><a href="#mail" title="' +
+    display("mail") +
+    '">' +
+    brand.mail +
+    '</a><a href="#clip" title="' +
+    display("clip") +
+    '">' +
+    brand.clip +
+    '</a><a href="#live" title="' +
+    display("live") +
+    '">' +
+    brand.live +
+    '</a><a href="#memo" title="' +
+    display("memo") +
+    '">' +
+    brand.memo +
+    '</a><a href="#calendar" title="' +
+    display("calendar") +
+    '">' +
+    brand.calendar +
+    '</a><a href="#keep" title="' +
+    display("keep") +
+    '">' +
+    brand.keep +
+    '</a><a href="#space">내 작업공간</a><a href="#components">컴포넌트</a><a href="#projects">공개 저장소</a><a href="#inazina">INAZINA 가이드 ↗</a><a href="#watch">문서 구독</a></div><div class="panel stand"><div class="tabs">' +
     tabs.map((t) => "<button>" + t + "</button>").join("") +
     '</div><div class="ticker"><a href="#recent">최근 변경  ﹀</a>　' +
     (posts[0] ? link(posts[0]) : "") +

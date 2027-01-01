@@ -1,9 +1,10 @@
+import { brand } from "./catalog";
 import { client, account, currentMember } from "./cloud";
 import { btn, toast } from "./blocks";
 import { esc } from "./wiki";
 const names: Record<string, string> = {
-  blog: "블로그",
-  cafe: "카페",
+  blog: brand.blog,
+  cafe: brand.cafe,
   talk: "토론",
   requests: "편집 요청",
   help: "고객센터",
@@ -92,7 +93,7 @@ export function community(
       save.disabled = false;
       if (error) {
         msg.value = error.message.includes("JOIN_FIRST")
-          ? "카페 가입 후 작성할 수 있습니다."
+          ? "모임 가입 후 작성할 수 있습니다."
           : error.message.includes("SLOW_DOWN")
             ? "5초 후 다시 등록하세요."
             : error.message.includes("CLOSED")

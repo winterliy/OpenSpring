@@ -1,4 +1,4 @@
-import { names as serviceNames } from "./catalog";
+import { brand as serviceNames, display } from "./catalog";
 import repositories from "./repositories.json";
 import MiniSearch from "minisearch";
 import Hangul from "hangul-js";
@@ -145,19 +145,19 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
     host.innerHTML = `<nav class="scopes" aria-label="분야별 검색"><div class="scopeRail">
       ${tab("all", "통합")}
       ${outbound("AI", "https://chatgpt.com/?q=")}
-      <a href="#dictionary/${term}">어학사전</a>
-      ${tab("news", "뉴스")}
-      ${tab("clip", "클립")}
-      ${tab("image", "이미지")}${tab("blog", "블로그")}${tab("cafe", "카페")}
-      ${tab("qa", "지식iN")}
+      <a href="#dictionary/${term}">${serviceNames.dictionary}</a>
+      ${tab("news", serviceNames.news)}
+      ${tab("clip", serviceNames.clip)}
+      ${tab("image", "이미지")}${tab("blog", serviceNames.blog)}${tab("cafe", serviceNames.cafe)}
+      ${tab("qa", serviceNames.qa)}
       ${tab("video", "동영상")}
-      ${tab("shop", "쇼핑")}
+      ${tab("shop", serviceNames.shop)}
       ${opts
         .filter(([id]) => id === scope)
         .map(([id, name]) => tab(id, name))
         .join("")}
     </div><details class="scopeMore"><summary aria-label="검색 더보기">•••</summary><div>
-      <a href="#places/${term}">지도</a>
+      <a href="#places/${term}">${display("places")}</a>
       ${outbound("인플루언서", naver("influencer"))}
       <strong>검색옵션</strong>
       ${opts.map(([id, name]) => tab(id, name)).join("")}
@@ -228,7 +228,7 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
       host.append(result);
       result.textContent = "공개 글 검색 중…";
       const { client } = await import("./cloud");
-      const kind = scope === "blog" ? "블로그" : "카페";
+      const kind = serviceNames[scope];
       const match = "%" + q.replace(/[\\%_]/g, "\\$&") + "%";
       const posts = () =>
         client
