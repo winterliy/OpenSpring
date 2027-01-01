@@ -1,0 +1,514 @@
+.studio {
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  min-width: 0;
+  accent-color: var(--green);
+}
+.studio [hidden] {
+  display: none !important;
+}
+.studio :is(input, select, textarea, button) {
+  border-radius: 9px;
+  background: var(--paper);
+  border: 1px solid var(--line-strong);
+  padding: 9px 12px;
+  color: inherit;
+  font: inherit;
+  max-width: 100%;
+  min-width: 0;
+}
+.studio button {
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  line-height: 1.5;
+  transition: background 0.15s;
+}
+.studio button:hover,
+.studio button:focus-visible {
+  background: var(--bg);
+  color: var(--green);
+  border-color: var(--green);
+}
+.studio button[aria-pressed="true"],
+.studio .picker > div + div > .sbar button:first-child,
+#tools button[data-plus]:first-child {
+  background: #08764c;
+  color: white;
+  border-color: #08764c;
+}
+.studio button:disabled {
+  opacity: 0.52;
+  cursor: default;
+}
+.studio a {
+  color: var(--green);
+  font-weight: 600;
+}
+.studio small {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+}
+.studio label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.studio textarea,
+.studio output,
+.studio progress,
+.studio meter {
+  width: 100%;
+  display: block;
+  margin: 8px 0;
+}
+.studio input:is([type="checkbox"], [type="radio"]) {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+}
+.studio input[type="color"] {
+  padding: 3px;
+  width: 70px;
+  height: 38px;
+}
+.studio input[type="number"] {
+  max-width: 100px;
+  text-align: center;
+}
+.studio input[type="range"] {
+  width: 100%;
+  padding: 0;
+}
+.studio input[role="switch"] {
+  appearance: none;
+  width: 42px;
+  height: 24px;
+  border-radius: 14px;
+  background: var(--line-strong);
+  cursor: pointer;
+}
+.studio input[role="switch"]:before {
+  content: "";
+  display: block;
+  background: white;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  margin: 2px;
+  transition: transform 0.18s;
+}
+.studio input[role="switch"]:checked {
+  background: #08764c;
+}
+.studio input[role="switch"]:checked:before {
+  transform: translateX(18px);
+}
+.studio .sbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 14px 0;
+}
+.studio .sbar h1,
+.studio .sbar strong {
+  margin: 0 auto 0 0;
+}
+.studio .sbar input[type="search"] {
+  flex: 1;
+  min-width: min(200px, 100%);
+}
+.studio .sbar a {
+  padding: 6px;
+}
+.studio.desk {
+  padding: 24px 0;
+}
+.studio .picker {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  border: 1px solid var(--line-strong);
+  border-radius: 18px;
+  overflow: hidden;
+}
+.studio .picker > div:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  overflow: auto;
+  max-height: min(64vh, 660px);
+  padding: 10px;
+  background: var(--bg);
+}
+.studio .picker > div:first-child button,
+.studio.chooser > div + div button {
+  text-align: left;
+  border: none;
+}
+.studio .picker > div + div {
+  padding: clamp(15px, 3vw, 38px);
+  min-width: 0;
+}
+.studio .picker > div + div > label,
+.studio .props label {
+  display: block;
+  font-weight: 600;
+  margin-top: 18px;
+}
+.studio .picker textarea {
+  font: 14px/1.6 monospace;
+  resize: vertical;
+}
+.studio .picker .widgets {
+  padding: 24px 0;
+  min-height: 185px;
+}
+.studio .picker small {
+  color: var(--green);
+  letter-spacing: 0.1em;
+  font-weight: bold;
+}
+.studio fieldset {
+  min-width: 0;
+  background: var(--bg);
+  padding: 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  margin: 12px 0;
+}
+.studio legend {
+  font-weight: 700;
+  padding: 0 7px;
+}
+.studio fieldset :is(button, input:not([type="range"]), label) {
+  margin: 4px 6px 4px 0;
+}
+.studio fieldset.dropzone {
+  border: 2px dashed var(--green);
+}
+.studio fieldset[data-widget="badge"] {
+  display: inline-block;
+  padding: 0;
+  color: var(--green);
+  border: 0;
+}
+.studio fieldset[data-widget="alert"] {
+  border-left: 5px solid #eca136;
+}
+.studio fieldset[data-widget="rail"] a,
+.studio.pop a {
+  display: block;
+  padding: 7px;
+}
+.studio details {
+  padding: 10px 4px;
+  border-bottom: 1px solid var(--line);
+}
+.studio summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.studio .compareRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.compareRow p {
+  min-width: 0;
+  padding: 12px;
+  border-left: 3px solid var(--green);
+}
+.studio.sheet,
+.studio.pop {
+  width: min(92vw, 540px);
+  padding: 22px;
+  border-radius: 18px;
+  max-height: 90dvh;
+  overflow: auto;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  box-shadow: 0 18px 62px #0002;
+}
+.studio.sheet > .sbar:first-child {
+  margin-top: 0;
+  font-size: 18px;
+}
+.studio.sheet.side {
+  margin: 0 0 0 auto;
+  max-height: 100dvh;
+  height: 100dvh;
+  border-radius: 16px 0 0 16px;
+}
+.studio.sheet.bottom {
+  margin: auto auto 0;
+  border-radius: 22px 22px 0 0;
+  min-height: 25dvh;
+}
+.studio.sheet.splash {
+  width: 100vw;
+  max-width: none;
+  max-height: none;
+  height: 100dvh;
+  padding: 20vh 10%;
+  font-size: 32px;
+}
+.studio.sheet.wideStudio {
+  width: min(94vw, 920px);
+}
+.studio.chooser input,
+.studio.chooser > div + div button,
+.studio .props :is(input, select, textarea) {
+  display: block;
+  width: 100%;
+}
+.studio.chooser > div + div {
+  max-height: 50vh;
+  overflow: auto;
+  margin-top: 12px;
+}
+.osToast.studio {
+  position: fixed;
+  bottom: 28px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #162b24;
+  color: white;
+  padding: 12px 20px;
+  border-radius: 16px;
+  box-shadow: 0 4px 25px #0003;
+  z-index: 9999;
+  width: max-content;
+  max-width: 90vw;
+}
+.osToast.studio button {
+  margin-left: 12px;
+  color: var(--green);
+}
+.studio .item {
+  padding: 14px;
+  border: 1px solid var(--line-strong);
+  background: var(--paper);
+  border-radius: 12px;
+  margin: 8px 0;
+  min-width: 0;
+}
+.studio .item small {
+  margin: 6px 0;
+}
+.studio .item a {
+  color: var(--title);
+  font-size: 16px;
+  margin-right: auto;
+}
+.studio .item a:hover {
+  text-decoration: underline;
+}
+.studio .rowsOS .item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--line);
+  margin: 0;
+}
+.studio .item button {
+  color: var(--green);
+  background: var(--bg);
+  padding: 5px 9px;
+}
+.studio .results > div {
+  overflow: auto;
+  margin: 16px 0;
+}
+.studio .tiles,
+.studio .lanes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 12px;
+}
+.studio .lanes {
+  grid-template-columns: repeat(4, minmax(218px, 1fr));
+}
+.studio .lanes > div {
+  padding: 12px;
+  background: var(--bg);
+  border-radius: 14px;
+  min-height: 180px;
+}
+.studio .lanes h3 {
+  margin: 6px;
+  font-size: 16px;
+}
+.studio .month {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(116px, 1fr));
+  gap: 3px;
+}
+.studio .month > * {
+  padding: 6px;
+  background: var(--bg);
+}
+.studio .month div {
+  min-height: 94px;
+}
+.studio .month button {
+  display: block;
+  width: 100%;
+  padding: 4px;
+  margin: 3px 0;
+  font-size: 12px;
+}
+.studio .timeList {
+  border-left: 3px solid var(--green);
+  padding-left: 18px;
+}
+.studio table {
+  width: 100%;
+  text-align: left;
+  border-collapse: collapse;
+  min-width: 740px;
+}
+.studio :is(td, th) {
+  padding: 12px;
+  border-bottom: 1px solid var(--line-strong);
+}
+.studio .boardArea {
+  height: 65vh;
+  border: 1px solid var(--line-strong);
+}
+.boardArea > div {
+  position: relative;
+  width: 1100px;
+  background: radial-gradient(var(--line-strong) 1px, transparent 1px) 0 0/18px
+    18px;
+}
+.boardArea .item {
+  position: absolute;
+  width: 245px;
+  max-height: 150px;
+  overflow: auto;
+}
+.boardArea .grip {
+  touch-action: none;
+  cursor: grab;
+  float: right;
+}
+@media (max-width: 700px) {
+  .studio .picker {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .studio .picker > div:first-child {
+    flex-direction: row;
+    max-height: none;
+  }
+  .studio .picker > div:first-child button {
+    white-space: nowrap;
+  }
+  .studio .rowsOS .item small {
+    width: 100%;
+    order: 3;
+  }
+  .studio .filters select {
+    flex: 1;
+  }
+  .studio .modes {
+    overflow: auto;
+    flex-wrap: nowrap;
+  }
+  .studio .modes button {
+    flex-shrink: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .studio .spinning:before {
+    content: "";
+    display: inline-block;
+    width: 13px;
+    height: 13px;
+    border: 2px solid var(--green);
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: osSpin 0.6s linear infinite;
+    margin-right: 8px;
+  }
+  @keyframes osSpin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  .studio.sheet[open] {
+    animation: osEntry 0.2s ease-out;
+  }
+  @keyframes osEntry {
+    from {
+      opacity: 0;
+      translate: 0 15px;
+    }
+  }
+}
+.studio .dbBody {
+  overflow: auto;
+}
+.studio .dbBody table {
+  min-width: 330px;
+}
+.studio .dbBody.lanes {
+  grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr));
+}
+.studio .dbBody.lanes > div {
+  background: var(--paper);
+}
+.studio .dbBody.timeList > div {
+  margin: 10px 0;
+}
+@media (max-width: 700px) {
+  .studio .filters input[type="search"] {
+    flex-basis: 100%;
+  }
+  .studio .filters select {
+    flex: 1 1 106px;
+    font-size: 13px;
+    padding-inline: 6px;
+  }
+  .studio .filters label {
+    flex: 1 1 108px;
+  }
+  .studio .modes {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .studio .modes button {
+    padding: 7px 10px;
+  }
+}
+.osSpotlight {
+  outline: 3px solid var(--green);
+  outline-offset: 4px;
+  scroll-margin-top: 20px;
+  border-radius: 8px;
+}
+.studio.sheet.guidePanel {
+  margin: auto auto 4vh;
+  max-height: 52dvh;
+}
+.studio.sheet.guidePanel::backdrop {
+  background: transparent;
+}
+.studio.sheet.guidePanel button + button {
+  margin-left: 8px;
+}
+body:has(.guidePanel[open]) .desk > :not(.osSpotlight) {
+  opacity: 0.25;
+}
+.dock .quickOpen {
+  background: #08764c;
+  color: white;
+  font-weight: bold;
+  font-size: 18px;
+}

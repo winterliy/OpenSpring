@@ -1,3 +1,4 @@
+import { components } from "./blocks";
 import { richBlock, richExamples } from "./rich";
 import { esc } from "./wiki";
 export const examples: Record<string, [string, string]> = {
@@ -34,6 +35,10 @@ export async function addon(
   key = "",
 ) {
   if (data.length > 50000) throw Error("블록이 너무 깁니다.");
+  if (kind === "ui") {
+    components(box, data);
+    return true;
+  }
   const lines = data.split("\n").filter((x) => x.trim());
   const rows = lines.map((l) => l.split("|").map((v) => v.trim()));
   box.className = "addon " + kind;
