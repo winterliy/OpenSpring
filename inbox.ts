@@ -201,7 +201,55 @@ export async function inbox(host: HTMLElement, kind: string, peer: string) {
     const app = document.createElement("a");
     app.href = "mailto:";
     app.textContent = "외부 메일 앱 열기 ↗";
-    bar.append(app);
+    const file = document.createElement("input");
+    file.type = "file";
+    file.accept = ".eml,message/rfc822";
+    file.hidden = true;
+    file.onchange = async () => {
+      const message = file.files?.[0];
+      file.value = "";
+      if (!message) return;
+      if (message.size > 8000000) {
+        toast("8 MB 이하 메일만 열 수 있습니다.");
+        return;
+      }
+      try {
+        const { default: PostalMime } = await import("postal-mime");
+        const data = await PostalMime.parse(await message.arrayBuffer());
+        const { modal } = await import("./blocks");
+        const d = modal("메일 파일 읽기", "side");
+        const pre = document.createElement("pre");
+        pre.style.whiteSpace = "pre-wrap";
+        pre.textContent = data.text || "일반 텍스트 본문이 없습니다.";
+        d.append(
+          data.subject || "제목 없음",
+          " · ",
+          data.from?.address || "발신자 미상",
+          pre,
+          "첨부 파일 " +
+            data.attachments.length +
+            "개 · 자동 실행하지 않습니다.",
+        );
+      } catch {
+        toast("메일 파일을 읽지 못했습니다.");
+      }
+    };
+    host.append(file);
+    bar.append(
+      btn("메일 파일 열기", () => file.click()),
+      btn("외부 메일 작성", () => {
+        const email = prompt("받는 이메일 주소")?.trim();
+        if (!email || !/^[a-z0-9._+%-]+@[a-z0-9.-]+$/i.test(email)) return;
+        location.href =
+          "mailto:" +
+          email +
+          "?subject=" +
+          encodeURIComponent(title.value) +
+          "&body=" +
+          encodeURIComponent(text.value);
+      }),
+      app,
+    );
   }
   show();
 }

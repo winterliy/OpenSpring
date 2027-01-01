@@ -1,3 +1,4 @@
+import { changes, reconcile } from "./merge";
 import { diffLines } from "diff";
 import { btn, modal, toast } from "./blocks";
 import { parse } from "./wiki";
@@ -198,7 +199,7 @@ export function workshop(
       d.append(row);
     }
   }
-  let current: { id: string; rev: number } | undefined;
+  let current: { id: string; rev: number; body: string } | undefined;
   async function notebooks() {
     const { client, currentMember, account } = await import("./cloud");
     if (!currentMember()) {
@@ -209,7 +210,7 @@ export function workshop(
       list = document.createElement("div"),
       out = document.createElement("p");
     const alias = document.createElement("input");
-    alias.placeholder = "공동 편집자 별칭 (비우면 비공개)";
+    alias.placeholder = "편집자 별칭 최대 12명 · 쉼표로 구분";
     const call = async (
       action: string,
       params: Record<string, unknown> = {},
@@ -276,15 +277,47 @@ export function workshop(
         if (row.id === current?.id)
           wrap.append(
             btn("현재 내용 저장", async () => {
-              const saved = await call("save", {
-                book: row.id,
-                version: current?.rev,
-                content: area.value,
-              });
-              if (saved) {
-                current = saved;
-                out.textContent = "저장했습니다.";
-                await refresh();
+              if (!current || current.id !== row.id) return;
+              const base = current,
+                mine = area.value;
+              try {
+                for (let i = 0; i < 3; i++) {
+                  const latest = await call("read", { book: row.id });
+                  if (!latest) return;
+                  const body = await reconcile(base.body, mine, latest.body);
+                  if (
+                    body === null ||
+                    !d.open ||
+                    area.value !== mine ||
+                    current !== base
+                  )
+                    return;
+                  const edits = changes(latest.body, body);
+                  const { data, error } = edits.length
+                    ? await client.rpc("save_changes", {
+                        book_id: row.id,
+                        expected: latest.rev,
+                        edits,
+                      })
+                    : { data: latest, error: null };
+                  if (error?.message.includes("CONFLICT")) continue;
+                  if (error || !data) {
+                    out.textContent = "저장 실패 · 크기와 권한을 확인하세요.";
+                    return;
+                  }
+                  if (current !== base) return;
+                  current = data;
+                  if (area.isConnected && area.value === mine && body !== mine)
+                    apply(body, 0);
+                  out.textContent =
+                    "v" + data.rev + " · 변경 구간 " + edits.length + "개 반영";
+                  await refresh();
+                  return;
+                }
+                out.textContent =
+                  "동시에 여러 편집이 있었습니다. 다시 저장하세요.";
+              } catch {
+                out.textContent = "변경 범위 또는 연결을 확인하세요.";
               }
             }),
           );
@@ -310,10 +343,17 @@ export function workshop(
       }
     }
     d.append(
-      "현재 원문 전체를 저장합니다. 초대된 편집자도 읽고 수정할 수 있습니다. 공개 게시와 별도로 관리합니다.",
+      "처음엔 전체를 저장하고 이후 변경된 줄만 병합합니다. 초대된 편집자도 읽고 수정할 수 있습니다. 공개 게시와 별도로 관리합니다.",
       alias,
       btn("새 사본 저장", async () => {
-        const guest = alias.value.trim();
+        const guest = [
+          ...new Set(
+            alias.value
+              .split(",")
+              .map((x) => x.trim())
+              .filter(Boolean),
+          ),
+        ].join(",");
         if (
           guest &&
           !confirm(guest + "에게 초안 전체의 읽기·쓰기 권한을 줄까요?")

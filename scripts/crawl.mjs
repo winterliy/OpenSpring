@@ -9,6 +9,14 @@ const sites = [
   "https://go.dev/doc/",
   "https://www.python.org/about/",
   "https://doc.rust-lang.org/book/",
+  "https://developer.mozilla.org/ko/docs/Web/",
+  "https://ko.react.dev/learn",
+  "https://docs.github.com/ko/",
+  "https://kubernetes.io/ko/docs/",
+  "https://docs.djangoproject.com/ko/",
+  "https://www.postgresql.org/docs/current/",
+  "https://www.typescriptlang.org/docs/",
+  "https://git-scm.com/book/ko/",
 ];
 async function read(url) {
   const r = await fetch(url, {
@@ -41,7 +49,7 @@ async function crawl(seed) {
     const path = new URL("/robots.txt", seed).href;
     const rules = robots(path, await read(path));
     const wait = Math.max(2, rules.getCrawlDelay(agent) || 0);
-    if (wait > 15) return [];
+    if (wait > 15) return previous.filter((x) => x.url.startsWith(seed));
     for (const url of queue) {
       if (!rules.isAllowed(url, agent)) continue;
       await delay(wait * 1000);
@@ -67,7 +75,7 @@ async function crawl(seed) {
           });
         if (/nofollow|none/.test(tags)) continue;
         for (const a of $("a[href]:not([rel~=nofollow])")) {
-          if (queue.size >= 8) break;
+          if (queue.size >= 24) break;
           try {
             let link = new URL($(a).attr("href"), url);
             link.hash = "";
@@ -88,7 +96,7 @@ async function crawl(seed) {
     return previous.filter((x) => x.url.startsWith(seed));
   }
   console.log(seed, rows.length);
-  return rows;
+  return rows.length ? rows : previous.filter((x) => x.url.startsWith(seed));
 }
 const rows = (await Promise.all(sites.map(crawl))).flat();
 if (!rows.length) throw Error("no index");

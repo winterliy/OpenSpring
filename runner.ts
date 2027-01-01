@@ -7,10 +7,19 @@ type Result = {
   tables?: { columns: string[]; values: string[][] }[];
 };
 type Row = { name: string; state: string; day: string };
+const remote = new Map([
+  ["cpp", "gcc-13.2.0"],
+  ["c", "gcc-13.2.0-c"],
+  ["rust", "rust-1.100.0"],
+  ["go", "go-1.27.4"],
+  ["php", "php-8.3.12"],
+  ["java", "openjdk-jdk-21+35"],
+  ["csharp", "mono-6.12.0.199"],
+]);
 const languages = new Map([
   ["run-js", "JavaScript · 실행"],
   ["run-sql", "SQL · 실행"],
-  ["python", "Python"],
+  ["python", "Python · 실행"],
   ["typescript", "TypeScript · 실행"],
   ["go", "Go"],
   ["php", "PHP"],
@@ -99,7 +108,12 @@ export function codebox(
     if (active !== title.value) drafts.set(active, editor.value);
     active = title.value;
     sql = active === "run-sql";
-    const canRun = active === "typescript" || sql || active === "run-js";
+    const canRun =
+      remote.has(active) ||
+      active === "python" ||
+      active === "typescript" ||
+      sql ||
+      active === "run-js";
     run.hidden = !canRun;
     editor.value = drafts.get(active) ?? seed(active);
     editor.rows = Math.max(
@@ -107,11 +121,15 @@ export function codebox(
       Math.min(15, editor.value.split("\n").length + 1),
     );
     editor.setAttribute("aria-label", languages.get(active) + " 코드");
-    const note = rows
-      ? "items(name, state, day) · 현재 전체 행의 복사본"
-      : sql
-        ? "매 실행마다 새 메모리 데이터베이스"
-        : "QuickJS · 동기 실행 · 브라우저 API 없음";
+    const note = remote.has(active)
+      ? "Wandbox · 동의 후 외부 실행"
+      : active === "python"
+        ? "Skulpt · Python 일부 표준 라이브러리 지원"
+        : rows
+          ? "items(name, state, day) · 현재 전체 행의 복사본"
+          : sql
+            ? "매 실행마다 새 메모리 데이터베이스"
+            : "QuickJS · 동기 실행 · 브라우저 API 없음";
     status.textContent = canRun
       ? note + " · Ctrl/⌘ + Enter"
       : "표시 전용 · 코드를 수정하거나 구문 강조로 확인하세요.";
@@ -153,20 +171,34 @@ export function codebox(
       return;
     }
     try {
-      const worker = sql
-        ? new Worker(new URL("./sql.worker.ts", import.meta.url), {
+      if (
+        remote.has(active) &&
+        !confirm(
+          "현재 코드 전체를 wandbox.org에 전송하여 실행할까요? 개인 정보와 키가 포함된 코드는 전송하지 마세요.",
+        )
+      )
+        return;
+      const worker = remote.has(active)
+        ? new Worker(new URL("./compiler.worker.ts", import.meta.url), {
             type: "module",
           })
-        : new Worker(new URL("./js.worker.ts", import.meta.url), {
-            type: "module",
-          });
+        : sql
+          ? new Worker(new URL("./sql.worker.ts", import.meta.url), {
+              type: "module",
+            })
+          : new Worker(new URL("./js.worker.ts", import.meta.url), {
+              type: "module",
+            });
       current = worker;
       run.textContent = "■ 중지";
       result.textContent = "실행 중…";
-      timer = window.setTimeout(() => {
-        finish();
-        result.textContent = "실행 시간 초과 · 8초";
-      }, 8000);
+      timer = window.setTimeout(
+        () => {
+          finish();
+          result.textContent = "실행 시간 초과";
+        },
+        remote.has(active) ? 25000 : 8000,
+      );
       worker.onerror = (e) => {
         finish();
         result.textContent = e.message || "실행 모듈을 불러올 수 없습니다.";
@@ -197,6 +229,7 @@ export function codebox(
       };
       worker.postMessage({
         language: active,
+        compiler: remote.get(active),
         source: editor.value,
         rows: rows?.(),
       });

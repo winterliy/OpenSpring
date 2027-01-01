@@ -1,3 +1,4 @@
+import { changes, reconcile } from "./merge";
 import { names as hubNames } from "./catalog";
 import { profile } from "./my";
 import { manage } from "./admin";
@@ -390,14 +391,15 @@ export function publishing(
       message.value = "같은 제목의 문서가 있습니다. 해당 문서에서 편집하세요.";
       return;
     }
-    if (existing?.Source === source) {
+    if (original === revision && existing?.Source === source) {
       message.value = "변경된 내용이 없습니다.";
       return;
     }
-    if (existing && original !== revision) {
-      message.value =
-        "초안 작성 후 문서가 변경됐습니다. 초안을 내려받고 최신 버전과 비교하세요.";
-      return;
+    if (existing) {
+      const note = document.createElement("p");
+      note.textContent =
+        "기준 r" + original + " · 다른 편집자의 변경과 줄 단위로 병합합니다.";
+      d.append(note);
     }
     const form = document.createElement("form");
     form.className = "memberFields";
@@ -411,15 +413,71 @@ export function publishing(
       save.disabled = true;
       message.value = "저장 중…";
       try {
-        const { error } = await client
-          .from("wiki_revisions")
-          .insert({
-            title: name,
-            revision: (existing ? original : 0) + 1,
-            source,
-            summary,
-          })
-          .abortSignal(AbortSignal.timeout(12000));
+        let error;
+        if (existing) {
+          const origin =
+            original === revision
+              ? existing.Source
+              : (
+                  await client
+                    .from("wiki_revisions")
+                    .select("source")
+                    .eq("title", name)
+                    .eq("revision", original)
+                    .single()
+                ).data?.source;
+          if (typeof origin !== "string") {
+            message.value = "기준 버전을 찾지 못했습니다. 원문을 비교하세요.";
+            return;
+          }
+          for (let attempt = 0; attempt < 3; attempt++) {
+            const { data: latest } = await client
+              .from("wiki_current")
+              .select("revision,source")
+              .eq("title", name)
+              .single();
+            if (!latest) {
+              message.value = "최신 문서를 읽지 못했습니다.";
+              return;
+            }
+            const merged = await reconcile(origin, source, latest.source);
+            if (merged === null) {
+              message.value = "병합을 취소했습니다. 초안은 유지됩니다.";
+              return;
+            }
+            if (!d.open || area.value !== source || !area.isConnected) return;
+            if (merged === latest.source) {
+              message.value = "최신 버전에 이미 반영된 변경입니다.";
+              return;
+            }
+            if (parse(merged).title !== name || !parse(merged).body.trim()) {
+              message.value = "병합 후 제목과 본문을 확인하세요.";
+              return;
+            }
+            const result = await client
+              .rpc("publish_changes", {
+                document_name: name,
+                expected: latest.revision,
+                edits: changes(latest.source, merged),
+                description: summary,
+              })
+              .abortSignal(AbortSignal.timeout(12000));
+            error = result.error;
+            if (
+              !error ||
+              !(
+                error.code === "23505" ||
+                error.message.includes("STALE_REVISION")
+              )
+            )
+              break;
+          }
+        } else {
+          ({ error } = await client
+            .from("wiki_revisions")
+            .insert({ title: name, revision: 1, source, summary })
+            .abortSignal(AbortSignal.timeout(12000)));
+        }
         if (error) {
           message.value = error.message.includes("EDIT_LOCKED")
             ? "관리자가 편집을 제한한 문서입니다."
@@ -441,7 +499,11 @@ export function publishing(
         }
         history.replaceState(null, "", "#w/" + url(name));
         location.reload();
-      } catch {
+      } catch (err) {
+        if (err instanceof Error && err.message === "PATCH_LIMIT") {
+          message.value = "변경 범위가 큽니다. 나누어 게시하세요.";
+          return;
+        }
         message.value =
           "저장 결과를 확인할 수 없습니다. 새로고침 후 확인하세요.";
       } finally {

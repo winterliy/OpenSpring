@@ -1,3 +1,4 @@
+import "./scripts/merge-test.mjs";
 import { memberTest } from "./scripts/member-test.mjs";
 import { runnerTest } from "./scripts/runner-test.mjs";
 import { studioTest } from "./scripts/studio-test.mjs";

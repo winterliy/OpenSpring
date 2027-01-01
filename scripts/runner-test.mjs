@@ -20,7 +20,8 @@ export async function runnerTest(page) {
   await js.locator("textarea").fill("const x:number=13;console.log(x*3)");
   assert.match(await run(js), /39/);
   await js.locator("select").selectOption("python");
-  assert.equal(await js.getByText("▶ 실행").isVisible(), false);
+  await js.locator("textarea").fill("print(sum(range(8)))");
+  assert.match(await run(js), /28/);
   await js.locator("textarea").fill('print("hello")');
   await action(js, "구문 강조");
   await js.locator(".execution pre").waitFor();
