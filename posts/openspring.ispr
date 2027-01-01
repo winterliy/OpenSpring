@@ -1,0 +1,17 @@
+---
+title: OpenSpring
+aliases: [OS, 오픈스프링]
+category: [프로젝트]
+description: nO Springs attached · 문서 작성부터 검토와 발행까지
+---
+= 오픈스프링 =
+**nO Springs attached**
+
+누구나 Writer에서 문서를 제안할 수 있습니다.[* 발행은 관리자의 검토를 거칩니다.]
+
+== 참여하기 ==
+1. [[문법 안내]]에서 원하는 문법을 확인합니다.
+2. Writer에서 초안을 작성하고 .ispr 파일을 내려받습니다.
+3. 저장소의 posts 폴더에 파일을 추가하고 Pull Request를 엽니다.
+
+[[시각화]]에서 다이어그램과 그래프를 살펴보세요.
