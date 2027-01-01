@@ -105,7 +105,7 @@ function renderPage() {
     requestAnimationFrame(() => {
       if (location.hash !== "#login") return;
       account();
-      document.querySelector("dialog.auth-shell[open]")?.addEventListener(
+      document.querySelector("dialog.signin[open]")?.addEventListener(
         "close",
         () => {
           if (location.hash === "#login")
