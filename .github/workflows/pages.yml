@@ -20,6 +20,7 @@ jobs:
           node-version: 24
       - run: npm ci
       - run: node scripts/check-coordination.mjs
+      - run: node --test modules/AJ/*.test.mjs
       - run: node scripts/quality-test.mjs
       - run: node scripts/wiki-inline-test.mjs
       - uses: actions/cache@v4
@@ -34,6 +35,7 @@ jobs:
         run: node scripts/crawl.mjs --restore
       - run: npm run build
         env:
+          VITE_INAZINA_WORKSPACE_PATH: ${{ vars.VITE_INAZINA_WORKSPACE_PATH }}
           VITE_YOUTUBE_API_KEY: ${{ vars.VITE_YOUTUBE_API_KEY }}
       - run: npm test
       - uses: actions/upload-pages-artifact@v3

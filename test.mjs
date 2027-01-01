@@ -1,3 +1,4 @@
+import "./scripts/document-index-test.mjs";
 import "./scripts/merge-test.mjs";
 import "./scripts/relevance-test.mjs";
 import { memberTest } from "./scripts/member-test.mjs";
@@ -12,6 +13,19 @@ const server = await preview({
 const browser = await chromium.launch({ channel: "chrome" });
 try {
   const page = await browser.newPage();
+  // Core flows must also work on a static host without repository access.
+  const repoRequests = [];
+  await page.route(
+    /^https?:\/\/(?:[a-z0-9-]+\.)*(?:github\.com|githubusercontent\.com)\//i,
+    (r) => {
+      repoRequests.push(new URL(r.request().url()).host);
+      return r.abort();
+    },
+  );
+  await page.route("https://winterliy.github.io/INAZINA/**", (r) => {
+    repoRequests.push("INAZINA");
+    return r.abort();
+  });
   page.setDefaultTimeout(15000);
   page.on("pageerror", console.error);
   await page.goto(process.env.TEST_URL ?? "http://127.0.0.1:4199/");
@@ -27,6 +41,7 @@ try {
     ),
     false,
   );
+  assert.deepEqual(repoRequests, []);
   await page.focus("a.banner");
   await page.keyboard.press("Enter");
   await page.waitForSelector(".aboutHero");
@@ -358,6 +373,7 @@ try {
       );
     }
   }
+  assert.deepEqual(repoRequests, []);
   await finder.fill("");
   for (const [key, name] of Object.entries({
     cafe: "카페",

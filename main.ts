@@ -1,3 +1,4 @@
+import { documentIndex } from "./document-index";
 import { trends } from "./topics";
 import { workshop } from "./authoring";
 import { takeRecovery, administrator, account, currentMember } from "./cloud";
@@ -45,8 +46,8 @@ if (!posts.length) {
 }
 document.body.dataset.postCount = String(posts.length);
 $("#quickOpen").onclick = () => palette(posts);
-const lookup = (t: string) =>
-  posts.find((p) => p.Title === t) || posts.find((p) => p.aliases.includes(t));
+const index = documentIndex(posts, references);
+const { lookup } = index;
 const stars = new Set<string>(JSON.parse(localStorage.stars || "[]"));
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 $("form").onsubmit = (e) => {
@@ -221,9 +222,7 @@ function renderPage() {
     const doc = p,
       t = p.Title;
     remember(t);
-    const refs = posts.filter((x) =>
-      [t, ...doc.aliases].some((k) => references(x).includes(k)),
-    );
+    const refs = index.backlinks(doc);
     main.innerHTML =
       "<section><small>" +
       (visited.size
@@ -312,7 +311,7 @@ function renderPage() {
       );
     return;
   }
-  if (!portal(main, mode, posts, cards))
+  if (!portal(main, mode, posts, cards, index))
     main.innerHTML =
       '<div class="studio spaceEmpty lost"><h1>찾는 화면이 없습니다.</h1><p>주소가 바뀌었거나 잘못 입력되었습니다.</p><a class="primary" href="#">홈으로 돌아가기</a></div>';
 }

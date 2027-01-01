@@ -39,4 +39,4 @@
 | AG | DONE | [인계](handoffs/AG.md) |
 | AH | READY | [인계](handoffs/AH.md) |
 | AI | READY | [인계](handoffs/AI.md) |
-| AJ | READY | [인계](handoffs/AJ.md) |
+| AJ | REVIEW | [인계](handoffs/AJ.md) |

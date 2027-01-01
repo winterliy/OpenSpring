@@ -8,3 +8,11 @@
 - `node_modules/.bin/tsc --noEmit --target esnext --moduleResolution bundler --skipLibCheck --types vite/client *.ts` 통과.
 
 한 줄 안에서 경계에 공백이 없는 구문을 처리한다. 같은 종류의 취소선을 중첩하는 경우와 내부에 닫는 구분자가 담긴 복합 마크업은 별도 검증이 필요하다. 기존 색상 처리에서 3자리 색상과 테마별 조합, 루비 주석의 색상 옵션은 추가 점검 대상이다. DB 변경은 없다. 로컬 의존성 링크는 인계 대상에서 제외한다.
+
+## OS-A-002 · OS-A-003 · REVIEW
+
+- 작업 경로 ~/OpenSpring-forks/A · fork/A · 기준 8abaec8. 기존 인계 기록은 보존했다.
+- 독립 검토자 /root/review (하위 ID). 동일 링크 중복 조회와 포함 한도 이전의 불필요한 조회를 확인했고 중첩, 코드 블록, 문단 경계 시험을 제안했다.
+- wiki.ts는 렌더마다 제목 조회 결과와 누락을 캐시한다. 순환·한도 초과를 조회 전에 처리한다. scripts/wiki-inline-test.mjs에 modules/A/fixtures.mjs를 연결했다. modules/A/compatibility.md에 엔진별 입력 차이와 제한을 정리했다.
+- node scripts/wiki-inline-test.mjs 실행 결과 동일 제목의 틀 1개와 링크 100개 조회가 변경 전 201회에서 변경 후 1회로 줄었다. 새 회귀 단언은 수정 전 실패하고 수정 후 통과했다. 중첩과 문단 경계 등도 통과했다. 루트 TS 타입 검사와 git diff --check 통과.
+- 해당 조회는 메모리 연산이고 wiki.ts에는 GitHub 런타임 요청이 없다. 이 경로의 전송량 절감은 없다. 앱 전역 네트워크 측정 및 외부 위키 엔진 호환 실행은 하지 않았다. DB 변경 없음. MAIN이 네 파일과 이 인계서를 함께 통합하고 필요 시 같은 단위로 복구한다.

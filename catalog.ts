@@ -59,10 +59,10 @@ export const names: Record<string, string> = Object.assign(
   {},
   ...Object.values(sections),
 );
-export const destinations: Record<string, string> = {
+export const destinations: Readonly<Record<string, string>> = Object.freeze({
   works: "https://winterliy.github.io/INAZINA/",
   plaza: "https://winterliy.github.io/INAZINA/naru/?route=/board",
-};
+});
 export const personalNames = sections["일상 기록"];
 export const publishingKinds = [
   "forms",
@@ -88,31 +88,19 @@ export const serviceAliases: Record<string, [string, string]> = {
   works: ["웍스", "업무 공간"],
 };
 
-let check: Promise<string> | undefined;
-export function workspaceURL() {
-  if (!check) {
-    check = probeWorkspace();
-    setTimeout(() => {
-      check = undefined;
-    }, 60000);
-  }
-  return check;
+// Publish a verified route at build time. Browsing the directory must never
+// fetch another site's HTML or send account, search or session data to it.
+export function resolveWorkspace(path?: string) {
+  return path === "workspace" || path === "work"
+    ? destinations.works + path + "/"
+    : destinations.works;
 }
-async function probeWorkspace() {
-  const base = destinations.works;
-  for (const path of ["workspace/", "work/"]) {
-    try {
-      const response = await fetch(base + path, {
-        credentials: "omit",
-        redirect: "error",
-        signal: AbortSignal.timeout(3500),
-      });
-      if (
-        response.ok &&
-        /<title>[^<]*workspace[^<]*<\/title>/i.test(await response.text())
-      )
-        return base + path;
-    } catch {}
-  }
-  return base;
+
+export const workspaceLink = resolveWorkspace(
+  import.meta.env?.VITE_INAZINA_WORKSPACE_PATH,
+);
+
+// Keep the promise contract for existing callers in the portal.
+export async function workspaceURL() {
+  return workspaceLink;
 }
