@@ -1,3 +1,5 @@
+import { wikiHistory, restoreBase } from "./cloud";
+import { directory } from "./directory";
 import { weather, toolsNav } from "./services";
 import {
   createElement,
@@ -13,7 +15,7 @@ import {
   MessagesSquare,
   Ellipsis,
   Search,
-  Moon,
+  Command,
   Settings,
   ArrowUp,
   Bookmark,
@@ -63,8 +65,10 @@ export function shell() {
     icon(Menu) +
     '</a><a class="brand" href="#"><img class="wordmark" src="./brand/openspring.svg" alt="OpenSpring"></a><a href="#help" class="help">고객센터</a><a aria-label="저장 문서" href="#stars">' +
     icon(Bookmark) +
-    '</a><button id="theme" aria-label="테마 전환">' +
-    icon(Moon) +
+    '</a><button id="quickOpen" aria-label="빠른 명령" title="빠른 명령 (Ctrl / ⌘ K)">' +
+    icon(Command) +
+    '</button><button id="settings" title="설정" aria-label="설정">' +
+    icon(Settings) +
     '</button></div><form><a href="#" class="mark" aria-label="OpenSpring"><img width="31" height="31" alt="" src="./brand/openspring-icon.svg"></a><input disabled aria-label="검색" placeholder="검색어를 입력해 주세요"><button disabled aria-label="검색">' +
     icon(Search) +
     '</button></form><nav class="shortcuts">' +
@@ -73,21 +77,9 @@ export function shell() {
   const dock = document.createElement("div");
   dock.className = "dock";
   dock.innerHTML =
-    '<button aria-label="맨 위로">' +
-    icon(ArrowUp) +
-    '</button><button aria-label="글자 크기">' +
-    icon(Settings) +
-    "</button>";
+    '<button aria-label="맨 위로">' + icon(ArrowUp) + "</button>";
   dock.children[0].addEventListener("click", () =>
     window.scrollTo({ top: 0, behavior: "smooth" }),
-  );
-  function size(n: number) {
-    document.documentElement.style.setProperty("--reading", n + "px");
-    localStorage.reading = String(n);
-  }
-  size(+localStorage.reading || 16);
-  dock.children[1].addEventListener("click", () =>
-    size(+localStorage.reading >= 22 ? 16 : +localStorage.reading + 2),
   );
   document.body.append(dock);
 }
@@ -117,6 +109,7 @@ const special = [
 ];
 export const read = () => JSON.parse(localStorage.readOS || "[]") as string[];
 export function remember(t: string) {
+  if (localStorage.osSaveRead === "off") return;
   localStorage.readOS = JSON.stringify(
     [t, ...read().filter((x) => x !== t)].slice(0, 30),
   );
@@ -173,17 +166,8 @@ export function portal(
     let content = "";
     switch (mode) {
       case "special":
-        content =
-          '<div class="tiles">' +
-          specialLinks +
-          '</div><nav><a href="' +
-          repo +
-          '/pulls">편집 요청</a><a href="' +
-          repo +
-          '/issues">최근 토론</a><a href="' +
-          repo +
-          '/commits/main">전체 변경 기록</a></nav>';
-        break;
+        directory(main, special);
+        return true;
       case "cats":
         content = '<div class="tiles">' + categories + "</div>";
         break;
@@ -301,11 +285,7 @@ export function portal(
       "지식 둘러보기",
       '<div class="grid">' + cards(posts.slice(0, 6)) + "</div>",
     ) +
-    '</div><div><div class="panel login">오픈스프링에서 새로운 문서를 작성해 보세요<a href="#writer"><img src="./brand/spring-writer-dark.svg" alt="Spring Writer"></a><div><a href="#w/문법 안내">문법 안내</a>　│　<a href="' +
-    repo +
-    '/pulls">편집 요청</a>　│　<a href="' +
-    repo +
-    '">GitHub</a></div></div>' +
+    '</div><div><div class="panel login"><span data-greeting></span><button data-account class="cloudPrimary">로그인</button><div><a href="#writer">글쓰기</a>　│　<a href="#space">내 작업공간</a>　│　<a href="#w/기여하기">기여 안내</a></div></div>' +
     '<div class="panel" id="weather"></div><div class="panel">' +
     toolsNav +
     "</div>" +
@@ -380,16 +360,21 @@ export async function revisions(main: HTMLElement, p: Doc, lookup: Function) {
   main.replaceChildren(host);
   host.innerHTML = "<h1>" + link(p) + " 문서 역사</h1>";
   try {
-    const response = await fetch(
-      "./revisions/" + p.Path.split("/").map(url).join("/") + ".json",
-    );
+    const response = p.Path
+      ? await fetch(
+          "./revisions/" + p.Path.split("/").map(url).join("/") + ".json",
+        )
+      : null;
     const rows: {
       Hash: string;
       Date: string;
       Text: string;
       Author: string;
       Summary: string;
-    }[] = await response.json();
+    }[] = [
+      ...(await wikiHistory(p.Title)),
+      ...(response?.ok ? await response.json() : []),
+    ];
     if (!rows.length) throw Error();
     const options = rows
       .map(
@@ -431,13 +416,15 @@ export async function revisions(main: HTMLElement, p: Doc, lookup: Function) {
       const row = document.createElement("div");
       row.className = "row";
       row.innerHTML =
-        '<a href="' +
-        repo +
-        "/commit/" +
-        r.Hash +
-        '">' +
-        r.Hash.slice(0, 7) +
-        "</a>" +
+        (r.Hash.startsWith("r")
+          ? "<b>" + esc(r.Hash) + "</b>"
+          : '<a href="' +
+            repo +
+            "/commit/" +
+            r.Hash +
+            '">' +
+            r.Hash.slice(0, 7) +
+            "</a>") +
         esc(r.Date.slice(0, 10)) +
         " " +
         esc(r.Author || "") +
@@ -471,6 +458,7 @@ export async function revisions(main: HTMLElement, p: Doc, lookup: Function) {
           )
         )
           return;
+        restoreBase(p.Title);
         localStorage[key] = r.Text;
         location.hash = "writer/" + url(p.Title);
       };
@@ -479,6 +467,12 @@ export async function revisions(main: HTMLElement, p: Doc, lookup: Function) {
     });
     compare();
   } catch {
+    if (!p.Path) {
+      host.append(
+        "사이트 기록을 불러오지 못했습니다. 잠시 후 다시 시도하세요.",
+      );
+      return;
+    }
     host.insertAdjacentHTML(
       "beforeend",
       '<a href="' +

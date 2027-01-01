@@ -1,3 +1,4 @@
+import { memberTest } from "./scripts/member-test.mjs";
 import { runnerTest } from "./scripts/runner-test.mjs";
 import { studioTest } from "./scripts/studio-test.mjs";
 import { chromium } from "playwright";
@@ -134,16 +135,12 @@ try {
     );
     assert.ok(u.searchParams.get("body").includes("###"));
   }
-  await page.click('.utilities [href="#units"]');
-  await page.selectOption('[aria-label="종류"]', "넓이");
-  await page.fill(".service input", "100");
-  assert.equal(await page.innerText(".service output"), "= 30.25 평");
-  await page.click('.utilities [href="#calc"]');
-  await page.selectOption('[aria-label="연산"]', "÷");
-  assert.equal(await page.innerText(".service output"), "= 4");
-  await page.click('.utilities [href="#clock"]');
-  await page.waitForSelector(".service .row");
-  assert.equal(await page.locator(".service .row").count(), 8);
+  assert.equal(
+    await page
+      .locator('[href="#calc"],[href="#units"],[href="#clock"]')
+      .count(),
+    0,
+  );
   await page.route("https://api.open-meteo.com/**", (r) =>
     r.fulfill({
       json: {
@@ -250,6 +247,10 @@ try {
   // 검색 자동완성
   await page.evaluate(() => localStorage.removeItem("osQueries"));
   await openHash("special");
+  await page.click(".directory button:nth-of-type(2)");
+  await page.getByText("문서 탐색", { exact: false }).first().waitFor();
+  await page.click(".top .brand");
+  await page.waitForSelector(".panel.login");
   await page.fill("form input", "문법");
   await page.waitForSelector(".suggest li");
   assert.equal(
@@ -377,6 +378,7 @@ try {
   assert.match(await page.inputValue("textarea"), /title: 문법 안내/);
   await studioTest(page);
   await runnerTest(page);
+  await memberTest(browser, process.env.TEST_URL ?? "http://127.0.0.1:4199/");
   console.log("OK");
 } finally {
   await browser.close();

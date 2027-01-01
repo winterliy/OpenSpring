@@ -506,9 +506,3 @@
 body:has(.guidePanel[open]) .desk > :not(.osSpotlight) {
   opacity: 0.25;
 }
-.dock .quickOpen {
-  background: #08764c;
-  color: white;
-  font-weight: bold;
-  font-size: 18px;
-}

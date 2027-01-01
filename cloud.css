@@ -1,0 +1,283 @@
+.studio .memberFields {
+  display: grid;
+  gap: 16px;
+  max-width: none;
+  border: 0;
+  padding: 0;
+}
+.studio .memberFields .sbar {
+  margin: 0;
+}
+.studio .memberFields label {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+}
+.studio .memberFields input {
+  width: 100%;
+  padding: 14px;
+  font-weight: 400;
+}
+.studio .memberFields output:empty,
+.studio.member > output:empty {
+  display: none;
+}
+.studio.member output {
+  color: var(--green);
+  font-weight: 600;
+}
+.studio.member {
+  max-width: min(94vw, 430px);
+}
+.studio .memberFields button.cloudPrimary,
+.login .cloudPrimary,
+main nav button.cloudPrimary {
+  background: #00894b;
+  color: white;
+  border-radius: 8px;
+  padding: 11px 20px;
+  font-weight: 700;
+}
+.login .cloudPrimary {
+  width: 100%;
+  margin: 14px 0;
+  font-size: 17px;
+}
+.login [data-greeting] {
+  overflow-wrap: anywhere;
+}
+.top button[data-account] {
+  font-size: 14px;
+  color: var(--green);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.cloudNotice {
+  padding: 10px;
+  background: var(--bg);
+  text-align: center;
+}
+[data-mode="about"] .top button[data-account] {
+  display: none;
+}
+@media (min-width: 851px) and (max-width: 1240px) {
+  body:not([data-mode="special"]) header form {
+    width: calc(100% - 590px);
+  }
+}
+@media (max-width: 520px) {
+  .top {
+    gap: 10px;
+  }
+  .top .help {
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .top .brand img {
+    max-width: 110px;
+  }
+}
+body[data-mode="special"] header {
+  width: 100%;
+  max-width: none;
+  background: #00b945;
+  padding: 0 16px;
+}
+[data-mode="special"] header :is(form, .shortcuts),
+[data-mode="special"]
+  .top
+  > :not(.brand, [data-account], #settings, #quickOpen, a:first-child) {
+  display: none;
+}
+[data-mode="special"] .top {
+  max-width: 780px;
+  margin: auto;
+  color: white;
+  gap: 20px;
+  height: 56px;
+}
+[data-mode="special"] .top .brand {
+  color: white;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+[data-mode="special"] .top .brand img {
+  width: 104px;
+  filter: brightness(0) invert(1);
+}
+[data-mode="special"] .brand:after {
+  content: "전체서비스";
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -1px;
+}
+[data-mode="special"] .top button[data-account] {
+  border: 1px solid #ffffff70;
+  color: white;
+  padding: 3px 10px;
+  font-size: 13px;
+}
+[data-mode="special"] .top > a:first-child {
+  order: 3;
+  color: white;
+}
+[data-mode="special"] .top > a:first-child svg {
+  display: none;
+}
+[data-mode="special"] .top > a:first-child:after {
+  content: "";
+  width: 18px;
+  height: 18px;
+  background: radial-gradient(circle, white 1.5px, transparent 2px) 0 0/6px 6px;
+}
+body[data-mode="special"] main {
+  max-width: 780px;
+  width: calc(100% - 32px);
+  margin: 26px auto 70px;
+}
+.directory > div:first-child {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 20px;
+}
+.directory h1 {
+  margin: 0 auto 0 0;
+  font-size: 27px;
+  letter-spacing: -1.1px;
+}
+.directory button {
+  padding: 9px 16px;
+  border-radius: 30px;
+  border: 1px solid var(--line-strong);
+  color: var(--muted);
+  background: var(--paper);
+  font-size: 16px;
+  font-weight: 600;
+}
+.directory button[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--green);
+}
+.directoryList h2 {
+  background: var(--bg);
+  padding: 14px 20px;
+  font-size: 16px;
+  margin: 24px 0 0;
+  border-radius: 4px;
+}
+.directoryList h2 span {
+  color: var(--blue);
+}
+.directoryList > div {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+}
+.directoryList a {
+  padding: 14px 19px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+.directoryList a:hover {
+  color: var(--green);
+  text-decoration: underline;
+}
+@media (max-width: 640px) {
+  .directoryList > div {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .directory h1 {
+    font-size: 22px;
+  }
+  .directory button {
+    font-size: 14px;
+    padding: 8px 12px;
+  }
+  .directoryList a {
+    padding: 13px 10px;
+  }
+}
+
+@media (max-width: 365px) {
+  .top {
+    gap: 6px;
+  }
+  .top .brand img {
+    max-width: 85px;
+  }
+  .top svg {
+    width: 21px;
+  }
+}
+.studio.preferences {
+  width: min(92vw, 480px);
+  padding: 24px;
+}
+.studio.preferences label {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin: 14px 0;
+  gap: 8px;
+}
+.preferences h3 {
+  font-size: 16px;
+  margin: 16px 0;
+  color: var(--green);
+}
+.preferences .typeSample {
+  padding: 14px;
+  background: var(--bg);
+  border-radius: 10px;
+}
+.preferences .typeSample,
+body article {
+  font-size: var(--reading);
+  line-height: var(--leading);
+}
+.top #quickOpen:hover,
+.top #settings:hover {
+  color: var(--green);
+}
+@media (min-width: 761px) {
+  .about > nav {
+    margin-right: 104px;
+  }
+}
+@media (max-width: 850px) {
+  .top svg {
+    width: 21px;
+    height: 21px;
+  }
+}
+@media (max-width: 520px) {
+  .top {
+    gap: 9px;
+  }
+  [data-mode="special"] .top {
+    gap: 10px;
+  }
+  [data-mode="special"] .brand:after {
+    font-size: 14px;
+  }
+  [data-mode="special"] .top .brand img {
+    width: 84px;
+  }
+}
+@media (max-width: 365px) {
+  .top {
+    gap: 6px;
+  }
+  .top .brand img {
+    max-width: 78px;
+  }
+  .top a[aria-label="즐겨찾기"] {
+    display: none;
+  }
+  [data-mode="special"] .top .brand img {
+    display: none;
+  }
+}
