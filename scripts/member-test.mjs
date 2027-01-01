@@ -177,6 +177,16 @@ export async function memberTest(browser, base) {
     assert.equal(await dialog.locator(".googleLogin").count(), 0);
     await dialog.getByText("회원가입", { exact: true }).click();
     await dialog.getByText("가입 인증 메일 받기").waitFor();
+    await dialog.locator("[type=email]").fill("test@example.invalid");
+    await dialog.locator("[name=password]").fill("long-test-password");
+    await dialog.locator("[name=confirm]").fill("other-test-password");
+    await dialog.locator("[type=submit]").click();
+    await dialog.getByText(/비밀번호가 서로 다릅니다/).waitFor();
+    await dialog.getByRole("button", { name: "비밀번호 보기" }).click();
+    assert.equal(
+      await dialog.locator("[name=password]").getAttribute("type"),
+      "text",
+    );
     await dialog
       .locator("button[type=button]")
       .filter({ hasText: "로그인" })

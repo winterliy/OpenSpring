@@ -1,0 +1,225 @@
+/* 로그인 · 회원가입: 화면 전체를 쓰는 대화상자, 가운데 카드 하나 */
+dialog.studio.signin[open] {
+  display: grid;
+  justify-items: center;
+  align-items: start;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: clamp(24px, 13vh, 140px) 20px 32px;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: var(--canvas);
+}
+.signin [hidden] {
+  display: none !important;
+}
+.studio .signinClose {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+}
+.signinBox {
+  width: min(100%, 460px);
+  text-align: center;
+}
+.signinBox .wordmark {
+  width: 196px;
+  max-width: 60%;
+  margin: 0 auto 28px;
+}
+.signinBox h1 {
+  margin: 0 0 20px;
+  font-size: 20px;
+}
+/* 탭이 제목을 대신할 때는 화면 낭독기에만 남긴다 */
+.signinBox h1:has(+ form > .signinTabs:not([hidden])) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.signin form {
+  display: block;
+  width: auto;
+  max-width: none;
+  height: auto;
+  margin: 0;
+  padding: 0 28px 28px;
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  background: var(--paper);
+  text-align: left;
+}
+.signinTabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 0 -28px;
+  border-bottom: 1px solid var(--line-strong);
+}
+.studio .signinTabs button,
+.studio .signinTabs button[aria-pressed="true"] {
+  padding: 16px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 16px;
+}
+.studio .signinTabs button[aria-pressed="true"] {
+  color: var(--title);
+  box-shadow: inset 0 -2px var(--title);
+}
+.studio .signinTabs button:focus-visible {
+  outline-offset: -4px;
+}
+/* 이어 붙은 입력칸 */
+.signin .fields {
+  margin-top: 28px;
+}
+.signin .field {
+  position: relative;
+  display: block;
+}
+.signin .field + .secret,
+.signin .secret + .field {
+  margin-top: -1px;
+}
+.signin .secret {
+  position: relative;
+}
+.signin .field input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 58px;
+  padding: 24px 16px 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: 0;
+  outline: 0;
+  background: var(--paper);
+  color: var(--title);
+  font-size: 16px;
+  caret-color: var(--green);
+  transition: border-color var(--ease);
+}
+.signin .fields > :first-child input {
+  border-radius: 8px 8px 0 0;
+}
+.signin .fields:has(> .field:last-child[hidden]) .secret input,
+.signin .fields > .field:last-child input {
+  border-radius: 0 0 8px 8px;
+}
+.signin .secret input {
+  padding-right: 56px;
+}
+.signin .field input:focus {
+  position: relative;
+  z-index: 1;
+  border-color: var(--green);
+  box-shadow: inset 0 0 0 1px var(--green);
+}
+.signin .field span {
+  position: absolute;
+  z-index: 2;
+  left: 17px;
+  top: 17px;
+  color: var(--muted);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 24px;
+  pointer-events: none;
+  transform-origin: 0 0;
+  transition:
+    transform var(--ease),
+    color var(--ease);
+}
+.signin .field input:is(:focus, :not(:placeholder-shown), :autofill) + span {
+  transform: translateY(-11px) scale(0.75);
+}
+.signin .field input:focus + span {
+  color: var(--green);
+}
+.studio .secret button {
+  position: absolute;
+  z-index: 2;
+  top: 7px;
+  right: 7px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+}
+.signin button svg {
+  width: 22px;
+  height: 22px;
+}
+.signin .rule {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.studio.signin output {
+  display: block;
+  margin: 14px 0 0;
+  font-size: 14px;
+  font-weight: 500;
+  word-break: keep-all;
+}
+.studio.signin output:empty {
+  display: none;
+}
+.studio.signin output.bad {
+  color: var(--negative);
+}
+.studio.signin [type="submit"] {
+  width: 100%;
+  height: 54px;
+  margin-top: 24px;
+  border: 0;
+  border-radius: 8px;
+  background: #00804a;
+  color: #fff;
+  font-size: 18px;
+  font-weight: 700;
+}
+.studio.signin [type="submit"]:hover:not(:disabled) {
+  background-image: linear-gradient(#0000001a, #0000001a);
+}
+.signinNote {
+  margin: 20px auto 0;
+  max-width: 380px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+  word-break: keep-all;
+  text-wrap: balance;
+}
+@media (max-width: 520px) {
+  dialog.studio.signin[open] {
+    padding: 76px 16px 24px;
+  }
+  .signin form {
+    padding: 0 18px 20px;
+  }
+  .signinTabs {
+    margin: 0 -18px;
+  }
+}

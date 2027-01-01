@@ -42,7 +42,7 @@ photo, gallery, video, audio, youtube, link 코드 블록은 한 줄당 주소 |
 
 [엔진별 비교](https://winterliy.github.io/OpenSpring/#w/OpenSpring%20%EC%97%94%EC%A7%84%20%EB%B9%84%EA%B5%90) · [문서 도구](https://winterliy.github.io/OpenSpring/#w/%EB%AC%B8%EC%84%9C%20%EB%8F%84%EA%B5%AC) · [검색 예시](https://winterliy.github.io/OpenSpring/#w/%EA%B2%80%EC%83%89%20%EA%B0%80%EC%9D%B4%EB%93%9C)
 
-통합검색은 웹에서 현재 문서를 가져온 뒤 구성합니다. INAZINA 로그인 화면의 원본 MIT 라이선스는 auth/LICENSE에 있습니다.
+통합검색은 웹에서 현재 문서를 가져온 뒤 구성합니다.
 
 문단의 편집 링크는 Writer에서 전체 파일을 열고 해당 부분을 선택합니다. 호환되는 제목 수가 다른 문서에서는 잘못된 위치 선택을 피하기 위해 문단 편집 링크를 숨깁니다. § 기호는 문단 주소를 복사합니다. 번호 기반이라 문단 순서가 바뀌면 다른 문단으로 연결될 수 있습니다.
 

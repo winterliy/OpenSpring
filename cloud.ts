@@ -1,4 +1,3 @@
-import "./auth/auth.css";
 import { names as hubNames } from "./catalog";
 import { profile } from "./my";
 import { manage } from "./admin";
@@ -7,6 +6,7 @@ import { modal, btn, toast } from "./blocks";
 import { parse, url } from "./wiki";
 import type { Doc } from "./portal";
 import { adminLogin } from "./admin";
+import { loginDialog } from "./login";
 import "./cloud.css";
 
 const api = "https://ajpopxowvacbpeovkokm.supabase.co";
@@ -252,112 +252,7 @@ export function account(native = false) {
     location.hash = "account";
     return;
   }
-  const d = modal(native ? "관리자 로그인" : "OpenSpring", "member");
-  d.classList.add("auth-shell");
-  const close = d.querySelector("button")!;
-  d.innerHTML = `<div class="auth-visual" aria-hidden="true"><div class="auth-scene"><img src="./brand/openspring.svg" alt=""></div></div>
-  <section class="auth-panel"><header class="auth-wordmark"><img class="auth-logo" src="./brand/openspring.svg" alt="OpenSpring"></header><div class="auth-body"><h1>${native ? "관리자 로그인" : "로그인"}</h1></div><footer class="auth-foot">nO Springs attached</footer></section>`;
-  d.querySelector("header")!.append(close);
-  const scene = d.querySelector<HTMLElement>(".auth-scene")!;
-  if (
-    matchMedia("(min-width:901px) and (prefers-reduced-motion:no-preference)")
-      .matches
-  ) {
-    import("./auth/loginScene3d")
-      .then(({ mountLoginScene }) => {
-        if (!d.open) return;
-        let stopped = false;
-        const stop = () => {
-          if (stopped) return;
-          stopped = true;
-          dispose();
-          scene.classList.remove("is-3d");
-        };
-        const dispose = mountLoginScene(scene, stop);
-        scene.classList.add("is-3d");
-        d.addEventListener("close", stop, { once: true });
-      })
-      .catch(() => scene.classList.remove("is-3d"));
-  }
-  const form = document.createElement("form");
-  form.className = "auth-form";
-  form.innerHTML = `<div class="sbar"><button type="button" aria-pressed="true">로그인</button><button type="button" aria-pressed="false">회원가입</button></div>
- <label>이메일<input type="email" required autocomplete="email" placeholder="name@example.com"></label>
- <label>비밀번호<span class="auth-secret"><input type="password" required minlength="8" autocomplete="current-password" placeholder="8자 이상"><button class="auth-eye" type="button" aria-label="비밀번호 보기">보기</button></span></label>
- <label hidden>비밀번호 확인<input disabled type="password" autocomplete="new-password" required></label>
- <small>이메일 인증 후 바로 편집할 수 있습니다. 이메일 가입용 인증 메일은 현재 Supabase 조직 팀원에게만 발송됩니다. 로그인은 이 탭에서 유지됩니다.</small>
- <button type="submit" class="auth-primary">로그인</button><output role="status"></output>`;
-  const [login, join, eye, submit] = form.querySelectorAll("button"),
-    [email, password, confirmation] = form.querySelectorAll("input"),
-    msg = form.querySelector("output")!;
-  eye.onclick = () => {
-    password.type = password.type === "password" ? "text" : "password";
-    eye.textContent = password.type === "password" ? "보기" : "숨김";
-    eye.setAttribute("aria-label", "비밀번호 " + eye.textContent);
-  };
-  function mode(create: boolean) {
-    d.querySelector("h1")!.textContent = create ? "회원가입" : "로그인";
-    confirmation.disabled = confirmation.parentElement!.hidden = !create;
-    confirmation.value = "";
-    if (password.type === "text") eye.click();
-    password.minLength = create ? 12 : 8;
-    password.placeholder = create ? "12자 이상" : "8자 이상";
-    login.setAttribute("aria-pressed", String(!create));
-    join.setAttribute("aria-pressed", String(create));
-    password.autocomplete = create ? "new-password" : "current-password";
-    submit.textContent = create ? "가입 인증 메일 받기" : "로그인";
-    msg.value = "";
-  }
-  login.onclick = () => mode(false);
-  join.onclick = () => mode(true);
-  form.onsubmit = async (e) => {
-    e.preventDefault();
-    if (submit.disabled) return;
-    const create = join.getAttribute("aria-pressed") === "true",
-      fields = { email: email.value.trim(), password: password.value };
-    if (create && password.value !== confirmation.value) {
-      msg.value = "비밀번호가 일치하지 않습니다.";
-      return;
-    }
-    submit.disabled = login.disabled = join.disabled = true;
-    msg.value = "확인 중…";
-    try {
-      const { data, error } = create
-        ? await client.auth.signUp({
-            ...fields,
-            options: {
-              emailRedirectTo: new URL("./", location.href).href,
-            },
-          })
-        : await client.auth.signInWithPassword(fields);
-      if (error) {
-        msg.value =
-          error.status === 429
-            ? "요청이 많습니다. 잠시 후 다시 시도하세요."
-            : create
-              ? "가입 메일 발송에 실패했습니다. 발송 가능 주소와 비밀번호를 확인하세요."
-              : "이메일과 비밀번호 또는 메일 인증 여부를 확인하세요.";
-        return;
-      }
-      if (data.session) {
-        d.close();
-        return;
-      }
-      msg.value = "인증 메일의 링크를 연 뒤 이 탭으로 돌아와 로그인하세요.";
-      password.value = "";
-    } catch {
-      msg.value = "연결 실패 · 다시 시도하세요.";
-    } finally {
-      submit.disabled = login.disabled = join.disabled = false;
-    }
-  };
-  if (native) {
-    login.hidden = join.hidden = true;
-    form.querySelector("small")!.textContent =
-      "관리자 전용 이메일 계정만 사용할 수 있습니다.";
-  }
-  d.querySelector(".auth-body")!.append(form);
-  email.focus();
+  loginDialog(client, native);
 }
 export function publishing(
   area: HTMLTextAreaElement,
