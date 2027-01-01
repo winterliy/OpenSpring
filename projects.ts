@@ -46,7 +46,7 @@ export function projectMenu(main: HTMLElement, posts: Doc[]) {
 export function watchlist(main: HTMLElement, posts: Doc[]) {
   const saved = watch();
   main.innerHTML =
-    '<section><h1>문서 구독</h1><p>이 브라우저에서 마지막으로 읽은 뒤 변경된 문서를 표시합니다.</p><div id="watched"></div></section>';
+    '<section class="studio forum spacePage"><div class="spaceHead"><div><h1>문서 구독</h1><p>이 브라우저에서 마지막으로 읽은 뒤 변경된 문서를 표시합니다.</p></div></div><div id="watched"></div></section>';
   const box = main.querySelector("#watched")!;
   for (const [title, date] of saved) {
     const p = posts.find((doc) => doc.Title === title);
@@ -60,7 +60,9 @@ export function watchlist(main: HTMLElement, posts: Doc[]) {
     };
     box.append(row);
   }
-  if (!saved.size) box.textContent = "문서 위쪽의 구독 버튼으로 추가하세요.";
+  if (!saved.size)
+    box.innerHTML =
+      '<p class="spaceEmpty">문서 위쪽의 구독 버튼으로 추가하세요.</p>';
 }
 export function related(root: HTMLElement, p: Doc, posts: Doc[]) {
   const saved = watch(),

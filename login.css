@@ -205,3 +205,19 @@ dialog.studio.signin[open] {
     padding: 18px 18px 14px;
   }
 }
+
+.studio.signin .signinForgot {
+  display: block;
+  margin: 0 auto;
+  padding: 6px 4px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+.studio.signin .signinForgot:hover {
+  color: var(--title);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

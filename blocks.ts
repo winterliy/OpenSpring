@@ -79,6 +79,28 @@ export function modal(title: string, kind = "") {
   d.showModal();
   return d;
 }
+export function note(text: string) {
+  const p = document.createElement("p");
+  p.className = "sheetNote";
+  p.textContent = text;
+  return p;
+}
+export function sheetRow(title: string, detail: string, ...actions: Node[]) {
+  const row = document.createElement("div"),
+    name = document.createElement("strong"),
+    info = document.createElement("small"),
+    bar = document.createElement("div");
+  row.className = "sheetRow";
+  name.textContent = title;
+  info.textContent = detail;
+  bar.append(...actions);
+  row.append(name, info, bar);
+  return row;
+}
+export function lead(button: HTMLButtonElement, kind = "primary") {
+  button.classList.add(kind);
+  return button;
+}
 function closeSignal(d: HTMLDialogElement) {
   const c = new AbortController();
   d.addEventListener("close", () => c.abort(), { once: true });

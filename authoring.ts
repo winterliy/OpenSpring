@@ -1,6 +1,7 @@
 import { changes, reconcile } from "./merge";
 import { diffLines } from "diff";
-import { btn, modal, toast } from "./blocks";
+import { btn, lead, modal, note, sheetRow, toast } from "./blocks";
+import { empty } from "./shell";
 import { parse } from "./wiki";
 import { references, type Doc } from "./portal";
 export function headings(text: string) {
@@ -74,12 +75,13 @@ export function workshop(
   function arrange() {
     const d = modal("문단 구성", "side"),
       list = document.createElement("div");
-    d.append("하위 문단도 함께 이동합니다.", list);
+    list.className = "sheetList";
+    d.append(note("하위 문단도 함께 이동합니다."), list);
     function paint() {
       list.replaceChildren();
       const text = area.value,
         all = headings(text);
-      if (!all.length) list.textContent = "제목 줄을 먼저 추가하세요.";
+      if (!all.length) list.append(empty("제목 줄을 먼저 추가하세요."));
       all.forEach((h, i) => {
         const next = all.slice(i + 1).find((x) => x.depth <= h.depth);
         const prev = all
@@ -88,7 +90,6 @@ export function workshop(
           .find((x) => x.depth <= h.depth);
         const end = next?.at ?? text.length;
         const row = document.createElement("div");
-        row.className = "sbar";
         row.draggable = true;
         row.ondragstart = (event) =>
           event.dataTransfer?.setData("application/x-section", String(i));
@@ -122,7 +123,8 @@ export function workshop(
           );
           paint();
         };
-        row.style.marginLeft = (h.depth - 1) * 8 + "px";
+        row.className = "sectionRow";
+        row.style.paddingLeft = (h.depth - 1) * 14 + "px";
         const title = btn(h.title, () => {
           d.close();
           area.focus();
@@ -214,22 +216,26 @@ export function workshop(
       depth = h.depth;
     }
     d.append(
-      "검사 결과 " +
-        issues.length +
-        "건 · " +
-        headings(text).length +
-        "개 문단",
+      note(
+        "검사 결과 " +
+          issues.length +
+          "건 · " +
+          headings(text).length +
+          "개 문단",
+      ),
     );
+    const list = document.createElement("div");
+    list.className = "sheetList";
+    d.append(list);
+    if (!issues.length) list.append(empty("고칠 부분이 없습니다."));
     for (const { msg, at } of issues.slice(0, 100)) {
-      const row = document.createElement("p");
-      row.append(
+      list.append(
         btn(text.slice(0, at).split("\n").length + "행 · " + msg, () => {
           d.close();
           area.focus();
           area.setSelectionRange(at, at);
         }),
       );
-      d.append(row);
     }
   }
   let current: { id: string; rev: number; body: string } | undefined;
@@ -242,8 +248,15 @@ export function workshop(
     const d = modal("클라우드 초안", "side"),
       list = document.createElement("div"),
       out = document.createElement("p");
-    const alias = document.createElement("input");
+    const field = document.createElement("label"),
+      actions = document.createElement("div"),
+      alias = document.createElement("input");
+    list.className = "sheetList";
+    out.className = "sheetStatus";
+    out.setAttribute("role", "status");
+    field.className = "sheetField";
     alias.placeholder = "편집자 별칭 최대 12명 · 쉼표로 구분";
+    field.append("함께 편집할 회원 (선택)", alias);
     const call = async (
       action: string,
       params: Record<string, unknown> = {},
@@ -265,22 +278,21 @@ export function workshop(
       if (!rows) return;
       list.replaceChildren();
       for (const row of rows) {
-        const wrap = document.createElement("div");
-        wrap.className = "sbar";
-        wrap.append(
-          row.label +
-            " · v" +
-            row.rev +
-            " · " +
-            (row.mine ? row.guest || "개인" : "공유받음"),
-        );
+        const entry = sheetRow(
+            row.label,
+            "v" +
+              row.rev +
+              " · " +
+              (row.mine ? row.guest || "개인" : "공유받음"),
+          ),
+          wrap = entry.lastElementChild!;
         wrap.append(
           btn("비교 및 열기", async () => {
             const data = await call("read", { book: row.id });
             if (!data) return;
             const preview = modal("현재 초안과 비교", "side");
             const pre = document.createElement("pre");
-            pre.style.whiteSpace = "pre-wrap";
+            pre.className = "sheetCode";
             const before = area.value;
             const changes = diffLines(before, data.body, { timeout: 200 });
             if (!changes) pre.textContent = data.body;
@@ -289,20 +301,28 @@ export function workshop(
                 const el = document.createElement(
                   part.added ? "ins" : part.removed ? "del" : "span",
                 );
+                el.className = part.added
+                  ? "added"
+                  : part.removed
+                    ? "removed"
+                    : "";
                 el.textContent = part.value;
                 pre.append(el);
               }
             preview.append(
-              btn("Writer로 불러오기", () => {
-                if (area.value !== before) {
-                  toast("현재 초안이 변경되었습니다. 다시 비교하세요.");
-                  return;
-                }
-                apply(data.body, 0);
-                current = data;
-                preview.close();
-                d.close();
-              }),
+              note("초록은 불러오면 추가되고, 빨강은 사라지는 내용입니다."),
+              lead(
+                btn("Writer로 불러오기", () => {
+                  if (area.value !== before) {
+                    toast("현재 초안이 변경되었습니다. 다시 비교하세요.");
+                    return;
+                  }
+                  apply(data.body, 0);
+                  current = data;
+                  preview.close();
+                  d.close();
+                }),
+              ),
               pre,
             );
           }),
@@ -357,56 +377,65 @@ export function workshop(
         if (row.mine)
           for (const action of row.guest ? ["revoke", "delete"] : ["delete"]) {
             const label = action === "delete" ? "영구 삭제" : "공유 해제";
-            wrap.append(
-              btn(label, async () => {
-                if (!confirm(row.label + " · " + label + "할까요?")) return;
-                const result = await call(action, {
-                  book: row.id,
-                  version: row.rev,
-                });
-                if (result) {
-                  if (current?.id === row.id)
-                    current = action === "delete" ? undefined : result;
-                  await refresh();
-                }
-              }),
-            );
+            const remove = btn(label, async () => {
+              if (!confirm(row.label + " · " + label + "할까요?")) return;
+              const result = await call(action, {
+                book: row.id,
+                version: row.rev,
+              });
+              if (result) {
+                if (current?.id === row.id)
+                  current = action === "delete" ? undefined : result;
+                await refresh();
+              }
+            });
+            if (action === "delete") lead(remove, "erase");
+            wrap.append(remove);
           }
-        list.append(wrap);
+        list.append(entry);
       }
+      if (!rows.length) list.append(empty("저장한 초안이 없습니다."));
     }
     d.append(
-      "처음엔 전체를 저장하고 이후 변경된 줄만 병합합니다. 초대된 편집자도 읽고 수정할 수 있습니다. 공개 게시와 별도로 관리합니다.",
-      alias,
-      btn("새 사본 저장", async () => {
-        const guest = [
-          ...new Set(
-            alias.value
-              .split(",")
-              .map((x) => x.trim())
-              .filter(Boolean),
-          ),
-        ].join(",");
-        if (
-          guest &&
-          !confirm(guest + "에게 초안 전체의 읽기·쓰기 권한을 줄까요?")
-        )
-          return;
-        const saved = await call("create", {
-          heading: parse(area.value).title || "새 초안",
-          content: area.value,
-          collaborator: guest || null,
-        });
-        if (saved) {
-          current = saved;
-          alias.value = "";
-          out.textContent = "저장했습니다.";
-          await refresh();
-        }
-      }),
-      btn("새로고침", refresh),
+      note(
+        "처음엔 전체를 저장하고 이후 변경된 줄만 병합합니다. 초대된 편집자도 읽고 수정할 수 있습니다. 공개 게시와 별도로 관리합니다.",
+      ),
+      field,
+      actions,
       out,
       list,
+    );
+    actions.className = "sheetActions";
+    actions.append(
+      lead(
+        btn("새 사본 저장", async () => {
+          const guest = [
+            ...new Set(
+              alias.value
+                .split(",")
+                .map((x) => x.trim())
+                .filter(Boolean),
+            ),
+          ].join(",");
+          if (
+            guest &&
+            !confirm(guest + "에게 초안 전체의 읽기·쓰기 권한을 줄까요?")
+          )
+            return;
+          const saved = await call("create", {
+            heading: parse(area.value).title || "새 초안",
+            content: area.value,
+            collaborator: guest || null,
+          });
+          if (saved) {
+            current = saved;
+            alias.value = "";
+            out.textContent = "저장했습니다.";
+            await refresh();
+          }
+        }),
+      ),
+      btn("새로고침", refresh),
     );
     await refresh();
   }

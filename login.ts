@@ -32,8 +32,9 @@ export function loginDialog(
     message = form.querySelector("output")!;
   const forgot = document.createElement("button");
   forgot.type = "button";
+  forgot.className = "signinForgot";
   forgot.textContent = "비밀번호 찾기";
-  d.querySelector(".signinBox")!.append(forgot);
+  form.append(forgot);
   forgot.onclick = async () => {
     if (!email.reportValidity()) return;
     forgot.disabled = true;
@@ -64,6 +65,7 @@ export function loginDialog(
   };
   function mode(joining: boolean) {
     create = joining;
+    forgot.hidden = joining;
     d.querySelector("h1")!.textContent = native
       ? "관리자 로그인"
       : create

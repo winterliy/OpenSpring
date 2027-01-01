@@ -1,6 +1,15 @@
 import { newDraft } from "./blocks";
 import { esc, parse, url } from "./wiki";
-import { btn, modal, toast, library, samples, fence } from "./blocks";
+import {
+  btn,
+  lead,
+  modal,
+  note,
+  toast,
+  library,
+  samples,
+  fence,
+} from "./blocks";
 import { references } from "./portal";
 type Post = ReturnType<typeof parse> & {
   Title: string;
@@ -149,7 +158,8 @@ const modes = [
   "초안",
 ];
 function backup(posts: Post[]) {
-  const d = modal("작업공간 백업", "side");
+  const d = modal("작업공간 백업", "side"),
+    bar = document.createElement("div");
   const choose = document.createElement("input");
   choose.type = "file";
   choose.accept = ".json";
@@ -167,17 +177,25 @@ function backup(posts: Post[]) {
     (k) => k.startsWith("draft:") || k.startsWith("os:meta:"),
   );
   d.append(
-    "이 브라우저의 초안과 개인 속성 " +
-      drafts.length +
-      "건을 평문 파일에 담습니다. 다른 사람과 공유하지 마세요. 복원할 때 기존 항목은 건너뜁니다.",
+    note(
+      "이 브라우저의 초안과 개인 속성 " +
+        drafts.length +
+        "건을 평문 파일에 담습니다. 다른 사람과 공유하지 마세요. 복원할 때 기존 항목은 건너뜁니다.",
+    ),
     choose,
-    btn("백업 다운로드", () =>
-      download(
-        "openspring-" + today() + ".json",
-        JSON.stringify({
-          format: "os-v1",
-          items: drafts.map((k) => [k, localStorage.getItem(k)]),
-        }),
+    bar,
+  );
+  bar.className = "sheetActions stack";
+  bar.append(
+    lead(
+      btn("백업 다운로드", () =>
+        download(
+          "openspring-" + today() + ".json",
+          JSON.stringify({
+            format: "os-v1",
+            items: drafts.map((k) => [k, localStorage.getItem(k)]),
+          }),
+        ),
       ),
     ),
     btn("백업 파일 복원", () => choose.click()),

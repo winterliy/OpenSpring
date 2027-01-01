@@ -514,6 +514,9 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
     };
   };
 }
+/** 위키백과 발췌문은 태그와 &amp;amp; 같은 문자 참조를 함께 담고 있다 */
+const plain = (html: string) =>
+  new DOMParser().parseFromString(html, "text/html").body.textContent || "";
 async function external(
   host: HTMLElement,
   q: string,
@@ -812,7 +815,7 @@ async function external(
             "<p>" +
             link("https://ko.wikipedia.org/wiki/" + url(r.title), r.title) +
             "<br>" +
-            esc(r.snippet.replace(/<[^>]*>/g, "")) +
+            esc(plain(r.snippet)) +
             "</p>",
         )
         .join(""),

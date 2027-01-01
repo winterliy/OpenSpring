@@ -388,3 +388,44 @@
     gap: 2px;
   }
 }
+
+/* 토론·문의·변경 기록: 상자 없이 탭과 머리말로 */
+.forum.spacePage {
+  max-width: 1000px;
+  width: 100%;
+  margin: 12px auto 0;
+  padding: 0 0 64px;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: none;
+}
+.forum.spacePage .service {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  box-shadow: none;
+  background: none;
+}
+.forum.spacePage .row {
+  padding: 14px 4px;
+}
+.forum.spacePage .changeList:not(:has(.panel)) {
+  padding: 40px 8px;
+  color: var(--muted);
+  text-align: center;
+}
+.forum.spacePage .utilities {
+  justify-content: flex-start;
+  gap: 20px;
+  max-width: none;
+}
+.forum.spacePage .utilities a {
+  color: var(--muted);
+  font-weight: 500;
+}
+@media (max-width: 820px) {
+  .forum.spacePage .sbar h1 {
+    flex: 1 0 100%;
+  }
+}

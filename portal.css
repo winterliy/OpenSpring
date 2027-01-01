@@ -913,6 +913,8 @@ dialog {
   font-size: 14px;
 }
 main > .utilities {
+  justify-content: center;
+  gap: 28px;
   margin: 24px auto;
 }
 .service {
@@ -1158,3 +1160,36 @@ main > .utilities {
 #trendList li{padding:6px 0 6px 4px}
 #trendList small,#trendList p{color:var(--muted)}
 #trendList summary{cursor:pointer;margin-bottom:10px}
+/* 색을 칠한 표 칸 */
+article .onLight {
+  color: #1e1e1e;
+}
+article .onLight a {
+  color: #0c43b7;
+}
+article .onDark {
+  color: #fff;
+}
+article .onDark a {
+  color: #b9d3ff;
+}
+/* 목록 머리와 빈 화면 */
+.listHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 20px;
+  margin: 28px 0 20px;
+}
+.listHead h1 {
+  margin: 0;
+  font-size: 26px;
+}
+.lost {
+  padding-block: 88px;
+}
+.lost h1 {
+  margin: 0 0 8px;
+  font-size: 24px;
+}

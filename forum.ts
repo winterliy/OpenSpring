@@ -25,6 +25,20 @@ type Post = {
 };
 const stamp = (p: Post) =>
   esc(p.author) + " · " + esc(new Date(p.created_at).toLocaleString("ko-KR"));
+export const forumTabs = (now: string) =>
+  '<nav class="spaceTabs" aria-label="토론과 문의">' +
+  [
+    ["talk", "최근 토론"],
+    ["requests", "편집 요청"],
+    ["support", "공개 문의"],
+    ["help", "고객센터"],
+  ]
+    .map(
+      ([key, name]) =>
+        `<a href="#${key}"${key === now ? ' aria-current="page"' : ""}>${name}</a>`,
+    )
+    .join("") +
+  "</nav>";
 export function community(
   host: HTMLElement,
   mode: string,
@@ -32,13 +46,11 @@ export function community(
   room?: { id: string; write: boolean },
 ) {
   const box = document.createElement("section");
-  box.className = "studio forum";
+  box.className = room ? "studio forum" : "studio forum spacePage";
   host.replaceChildren(box);
   const category =
     mode === "support" ? "help" : mode === "thread" ? "talk" : mode;
-  box.innerHTML =
-    '<nav class="sbar"><a href="#talk">최근 토론</a><a href="#requests">편집 요청</a><a href="#support">공개 문의</a><a href="#help">고객센터</a></nav>';
-  if (room) box.replaceChildren();
+  if (!room) box.innerHTML = forumTabs(mode === "thread" ? "talk" : mode);
   const pane = document.createElement("div");
   box.append(pane);
   const fail = () =>
@@ -183,7 +195,7 @@ export function community(
   head.className = "sbar";
   head.innerHTML = room
     ? "<h2>글 목록</h2>"
-    : "<h1>" + names[category] + "</h1>";
+    : "<h1>" + (mode === "support" ? "공개 문의" : names[category]) + "</h1>";
   const search = document.createElement("input"),
     state = document.createElement("select"),
     list = document.createElement("div"),

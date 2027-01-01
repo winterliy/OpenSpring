@@ -70,10 +70,15 @@ export function takeRecovery() {
       return;
     }
     const d = modal("비밀번호 재설정", "member");
-    const f = document.createElement("form");
+    const f = document.createElement("form"),
+      who = document.createElement("p");
+    f.className = "memberFields";
+    who.className = "sheetNote";
+    who.textContent = data.user.email || "";
     f.innerHTML =
-      '<label>새 비밀번호<input required type="password" minlength="12" autocomplete="new-password"></label><label>새 비밀번호 확인<input required type="password" minlength="12" autocomplete="new-password"></label><output>12자 이상 입력하세요.</output><button>변경 후 로그아웃</button>';
-    d.append(data.user.email || "", f);
+      '<label>새 비밀번호<input required type="password" minlength="12" autocomplete="new-password"></label><label>새 비밀번호 확인<input required type="password" minlength="12" autocomplete="new-password"></label><output role="status">12자 이상 입력하세요.</output><button class="cloudPrimary">변경 후 로그아웃</button>';
+    d.append(who, f);
+    f.querySelector("input")!.focus();
     d.addEventListener("close", () => void auth.signOut({ scope: "local" }), {
       once: true,
     });

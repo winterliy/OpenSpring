@@ -307,6 +307,7 @@ export async function publish(
   if (kind === "live" && !streamingEnabled) {
     const start = btn("방송 시작 중지됨", () => {});
     start.disabled = true;
+    start.className = "entryPlay";
     host.append(start);
   } else if (
     kind === "live" &&
@@ -372,6 +373,7 @@ export async function publish(
         }
       },
     );
+    play.className = "primary entryPlay";
     host.append(play, player, status);
   } else if (kind === "live" && host.isConnected) {
     const { studio } = await import("./broadcast");
@@ -390,6 +392,7 @@ export async function publish(
     for (const path of comic ? r.resource.split("\n") : [r.resource]) {
       if (!safe(path)) continue;
       const media = document.createElement(video ? "video" : "img");
+      let again: HTMLElement | undefined;
       media.className = "hubMedia " + kind;
       if (media instanceof HTMLVideoElement) {
         media.controls = true;
@@ -408,7 +411,9 @@ export async function publish(
           }
         };
         media.onended = () => localStorage.removeItem(key);
-        host.append(
+        again = document.createElement("div");
+        again.className = "quiet entryAgain";
+        again.append(
           btn("처음부터", () => {
             media.currentTime = 0;
             localStorage.removeItem(key);
@@ -420,6 +425,7 @@ export async function publish(
       }
       media.src = safe(path);
       host.append(media);
+      if (again) host.append(again);
     }
   } else if (!product && kind !== "live" && safe(r.resource)) {
     const a = document.createElement("a");
@@ -513,8 +519,12 @@ export async function publish(
     }
   };
   await show();
-  if (forms && me === r.author)
-    host.append(
+  if (forms && me === r.author) {
+    const saver = document.createElement("div"),
+      limit = document.createElement("small");
+    saver.className = "entrySave";
+    limit.textContent = "최근 300건까지 저장합니다.";
+    saver.append(
       btn("응답 내려받기", async () => {
         const { data, error } = await client
           .from("portal_letters")
@@ -536,8 +546,10 @@ export async function publish(
         a.click();
         setTimeout(() => URL.revokeObjectURL(a.href), 1500);
       }),
-      "최근 조회 범위와 동일한 첫 300건",
+      limit,
     );
+    host.append(saver);
+  }
   const poll = async () => {
     if (!replies.isConnected) return;
     if (!document.hidden && !replies.contains(document.activeElement))

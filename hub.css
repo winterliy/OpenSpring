@@ -853,3 +853,17 @@ video.hubMedia.clip {
     flex-basis: 100%;
   }
 }
+
+.studio .entryPlay {
+  margin-bottom: 14px;
+}
+.entryAgain {
+  margin: -12px 0 16px;
+}
+.entrySave {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 20px;
+}
