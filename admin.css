@@ -1,0 +1,388 @@
+/* 사이트 관리: 검색과 바로가기를 접고 관리 작업만 남긴다 */
+[data-mode="admin"] :is(header form, .shortcuts, .dock) {
+  display: none;
+}
+body[data-mode="admin"] main {
+  max-width: 1120px;
+}
+.adminGate {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  max-width: 400px;
+  margin: clamp(24px, 12vh, 120px) auto;
+  text-align: center;
+}
+.adminGate > svg {
+  width: 44px;
+  height: 44px;
+  stroke-width: 1.5;
+  color: var(--green);
+}
+.adminGate h1 {
+  margin: 0;
+  font-size: 26px;
+}
+.adminGate p {
+  margin: 0 0 12px;
+  word-break: keep-all;
+}
+.adminGate button {
+  width: 100%;
+  padding: 13px;
+  font-size: 16px;
+}
+.adminGate small {
+  word-break: keep-all;
+}
+.adminGate > a {
+  padding: 8px;
+}
+.adminGate button:first-of-type,
+.studio button.primary {
+  background: #08764c;
+  border-color: #08764c;
+  color: #fff;
+}
+.studio button.danger {
+  background: #c42612;
+  border-color: #c42612;
+  color: #fff;
+}
+.adminGate button:first-of-type:hover,
+.studio button:is(.primary, .danger):hover:not(:disabled) {
+  background-image: linear-gradient(#0000001f, #0000001f);
+}
+.adminLoading {
+  grid-column: 1 / -1;
+  padding: 80px 0;
+  text-align: center;
+  color: var(--muted);
+}
+.adminDesk {
+  display: grid;
+  grid-template-columns: 208px minmax(0, 1fr);
+  gap: 48px;
+  padding: 24px 0 64px;
+}
+.adminDesk[aria-busy="true"] .adminView {
+  opacity: 0.6;
+  cursor: progress;
+}
+.adminDesk aside {
+  position: sticky;
+  top: 24px;
+  align-self: start;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.adminDesk h1 {
+  margin: 0 0 16px;
+  padding-left: 12px;
+  font-size: 22px;
+}
+.adminDesk nav {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+}
+.adminDesk nav button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+}
+.adminDesk nav button:hover {
+  background: var(--hover);
+  color: var(--title);
+}
+.adminDesk nav button[aria-current] {
+  background: var(--bg);
+  color: var(--title);
+  font-weight: 700;
+}
+.adminDesk nav svg {
+  width: 19px;
+  height: 19px;
+  color: var(--muted);
+}
+.adminDesk nav [aria-current] svg {
+  color: var(--green);
+}
+.adminDesk nav em {
+  margin-left: auto;
+  color: var(--ink);
+  font-style: normal;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.adminView {
+  min-width: 0;
+  transition: opacity var(--ease);
+}
+.adminView > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: auto;
+  max-width: none;
+  min-height: 40px;
+  margin: 0 0 12px;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+.adminView > * + header {
+  margin-top: 40px;
+}
+.adminView h2 {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: 20px;
+}
+.adminView h3 {
+  margin: 24px 0 4px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.adminView > p {
+  margin: 0 0 16px;
+  color: var(--muted);
+  word-break: keep-all;
+}
+.adminView > header button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.adminView > header svg {
+  width: 15px;
+  height: 15px;
+}
+.adminStatus,
+.adminList {
+  border-top: 1px solid var(--line-strong);
+}
+.adminStatus > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 18px 4px;
+  border-bottom: 1px solid var(--line);
+}
+.adminStatus > div > div {
+  min-width: 0;
+}
+.adminStatus strong {
+  color: var(--title);
+  font-size: 16px;
+}
+.adminStatus p {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  margin: 2px 0 0;
+  color: var(--muted);
+}
+.adminStatus p.warn {
+  color: var(--negative);
+  font-weight: 600;
+}
+.adminStatus button,
+.adminStatus input {
+  flex: none;
+}
+.studio .adminStatus input[role="switch"] {
+  border: 0;
+  width: 46px;
+  height: 26px;
+  border-radius: 13px;
+  background: #8b8f94;
+  transition: background-color var(--ease);
+}
+.studio .adminStatus input[role="switch"]::before {
+  width: 20px;
+  height: 20px;
+  margin: 3px;
+}
+.studio .adminStatus input[role="switch"]:checked {
+  background: #08764c;
+}
+.studio .adminStatus input[role="switch"]:checked::before {
+  transform: translateX(20px);
+}
+.adminEvent {
+  display: grid;
+  grid-template-columns: 84px 84px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 12px;
+  padding: 11px 4px;
+  border-bottom: 1px solid var(--line);
+}
+.adminEvent :is(time, small) {
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.adminEvent strong {
+  color: var(--title);
+  font-size: 14px;
+}
+.adminEvent span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.studio .adminView textarea {
+  margin: 0;
+  padding: 14px;
+  min-height: 112px;
+  resize: vertical;
+}
+.adminView #noticeCount {
+  margin-top: 6px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.adminView .cloudNotice {
+  margin-top: 8px;
+  border-radius: 8px;
+}
+.adminView .cloudNotice.blank {
+  color: var(--muted);
+}
+.adminActions {
+  display: flex;
+  gap: 8px;
+  margin-top: 24px;
+}
+.adminTools {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.adminTools input {
+  flex: 1;
+}
+.adminTools button {
+  flex: none;
+}
+.adminList > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 8px 4px;
+  border-bottom: 1px solid var(--line);
+}
+.adminList > div > :first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--title);
+  font-weight: 500;
+}
+.adminList mark {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  color: var(--green);
+  font-size: 12px;
+  font-weight: 700;
+}
+.adminList mark.blocked {
+  color: var(--negative);
+}
+.adminList button {
+  flex: none;
+  margin-left: auto;
+  padding: 6px 12px;
+  font-size: 13px;
+}
+.adminEmpty {
+  padding: 32px 4px;
+  text-align: center;
+  color: var(--muted);
+  word-break: keep-all;
+}
+.studio.adminConfirm {
+  width: min(92vw, 400px);
+}
+.adminConfirm p {
+  margin: 4px 0 20px;
+  white-space: pre-line;
+  word-break: keep-all;
+}
+.adminConfirm > div:last-child {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+@media (max-width: 740px) {
+  .adminDesk {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    padding-top: 12px;
+  }
+  .adminDesk aside {
+    position: static;
+  }
+  .adminDesk h1 {
+    padding: 0;
+    margin-bottom: 8px;
+  }
+  .adminDesk nav {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    border-bottom: 1px solid var(--line-strong);
+  }
+  .adminDesk nav button,
+  .adminDesk nav button[aria-current] {
+    flex: none;
+    padding: 12px 8px;
+    border-radius: 0;
+    background: none;
+  }
+  .adminDesk nav button[aria-current] {
+    box-shadow: inset 0 -2px var(--title);
+  }
+  .adminDesk nav svg {
+    display: none;
+  }
+  .adminList button {
+    min-height: 40px;
+  }
+  .adminEvent {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .adminEvent span {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    white-space: normal;
+  }
+  .adminEvent span:empty {
+    display: none;
+  }
+}

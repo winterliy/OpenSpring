@@ -4,6 +4,7 @@ import { createClient, type User } from "@supabase/supabase-js";
 import { modal, btn, toast } from "./blocks";
 import { parse, url } from "./wiki";
 import type { Doc } from "./portal";
+import { adminLogin } from "./admin";
 import "./cloud.css";
 
 const api = "https://ajpopxowvacbpeovkokm.supabase.co";
@@ -85,11 +86,7 @@ export function administrator(main: HTMLElement, posts: Doc[]) {
     );
     return;
   }
-  main.innerHTML =
-    "<section><h1>사이트 관리</h1><p>관리자 전용 이메일과 비밀번호로 로그인하세요.</p></section>";
-  main
-    .querySelector("section")!
-    .append(btn("관리자 로그인", () => account(true)));
+  adminLogin(main, () => account(true));
 }
 export function showAccount() {
   refreshAccount();

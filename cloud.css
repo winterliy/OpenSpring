@@ -281,39 +281,9 @@ body article {
     display: none;
   }
 }
-.adminGrid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  margin-bottom: 18px;
-}
-.adminDesk section {
-  border: 1px solid var(--line-strong);
-  border-radius: 16px;
-  padding: 20px;
-  background: var(--paper);
-  min-width: 0;
-}
-.adminDesk h2 {
-  font-size: 18px;
-  margin-top: 0;
-}
-.adminGrid select {
-  width: 100%;
-  margin-bottom: 12px;
-}
-.adminGrid button {
-  background: #08764c;
-  color: white;
-}
 .cloudNotice {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-}
-@media (max-width: 740px) {
-  .adminGrid {
-    grid-template-columns: 1fr;
-  }
 }
 .accountPage,
 .outsideResults {

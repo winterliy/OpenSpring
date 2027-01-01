@@ -217,16 +217,50 @@ export async function memberTest(browser, base) {
     await dialog.locator("[type=email]").fill("test@example.invalid");
     await dialog.locator("[type=password]").fill("test-only-password");
     await dialog.locator("[type=submit]").click();
-    await page.waitForSelector(".adminGrid");
-    page.on("dialog", (d) => d.accept());
-    await page.getByRole("button", { name: "문서 보호", exact: true }).click();
-    await page
-      .getByRole("button", { name: "보호 해제", exact: true })
-      .waitFor();
-    await page.getByRole("button", { name: "편집 차단", exact: true }).click();
-    await page
-      .getByRole("button", { name: "차단 해제", exact: true })
-      .waitFor();
+    await page.waitForSelector(".adminStatus");
+    const tab = (name) =>
+      page
+        .getByRole("navigation", { name: "관리 메뉴" })
+        .getByRole("button", { name })
+        .click();
+    const confirm = page.locator("dialog.adminConfirm[open]");
+    const editing = page.getByRole("switch", { name: /문서 편집 허용/ });
+    await editing.click();
+    assert.equal(await editing.isChecked(), true);
+    await confirm.getByText("취소", { exact: true }).click();
+    assert.equal(await editing.isChecked(), true);
+    await editing.click();
+    await confirm.getByRole("button", { name: "편집 중지" }).click();
+    await page.getByText(/^중지됨/).waitFor();
+    assert.equal(await editing.isChecked(), false);
+    await tab("사이트 공지");
+    const save = page.getByRole("button", { name: "공지 게시" });
+    assert(await save.isDisabled());
+    await page.getByLabel("공지 내용").fill("점검 안내");
+    await tab("문서 보호");
+    await page.getByLabel("문서 제목 검색").fill("없는 문서");
+    await page.getByText(/조건에 맞는 항목이 없습니다/).waitFor();
+    await page.getByLabel("문서 제목 검색").fill("봄 실습");
+    await page.getByRole("button", { name: "봄 실습 문서 보호" }).click();
+    await page.getByRole("button", { name: "봄 실습 보호 해제" }).waitFor();
+    await page.getByRole("button", { name: "실행 취소" }).click();
+    await page.getByRole("button", { name: "봄 실습 문서 보호" }).waitFor();
+    await tab("회원 편집");
+    await page.getByRole("button", { name: "회원-test 편집 차단" }).click();
+    await confirm.getByRole("button", { name: "편집 차단" }).click();
+    await page.getByRole("button", { name: "회원-test 차단 해제" }).waitFor();
+    await tab("사이트 공지");
+    assert.equal(await page.getByLabel("공지 내용").inputValue(), "점검 안내");
+    await save.click();
+    await page.getByText("공지를 게시했습니다.").waitFor();
+    await page.getByRole("button", { name: "게시 종료" }).waitFor();
+    await tab("관리 이력");
+    await page.getByText(/아직 기록이 없습니다/).waitFor();
+    assert.ok(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    );
     await page.goto(base);
     await page.waitForSelector(".signedIn .initial");
     if (!process.env.TEST_URL)
@@ -273,7 +307,7 @@ export async function memberTest(browser, base) {
     adminSession = false;
     await page.goto(base + "#admin");
     await page.getByText(/관리 권한을 확인할 수 없습니다/).waitFor();
-    assert.equal(await page.locator(".adminGrid").count(), 0);
+    assert.equal(await page.locator(".adminDesk").count(), 0);
     console.log("membership, native admin and settings OK");
   } finally {
     await page.close();
