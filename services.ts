@@ -129,18 +129,11 @@ export function weather(host: HTMLElement) {
   host.querySelector("button")!.onclick = () => load(true);
   load();
 }
-const units: Record<string, Record<string, number>> = {
-  길이: { m: 1, km: 1000, cm: 0.01, mm: 0.001, 인치: 0.0254, 마일: 1609.344 },
-  넓이: { "㎡": 1, 평: 400 / 121, ha: 10000, "㎢": 1000000 },
-  무게: { kg: 1, g: 0.001, lb: 0.45359237, t: 1000 },
-  시간: { 초: 1, 분: 60, 시간: 3600, 일: 86400 },
-};
 const issues = "https://github.com/winterliy/OpenSpring/issues";
 export const toolsNav =
-  '<nav class="utilities"><a href="#weather">날씨</a><a href="#clock">세계 시계</a><a href="#calc">계산기</a><a href="#units">단위 변환</a><a href="#help">고객센터</a></nav>';
+  '<nav class="utilities"><a href="#weather">날씨</a><a href="#special">전체서비스</a><a href="#help">고객센터</a></nav>';
 export function services(main: HTMLElement, mode: string) {
-  if (!["weather", "clock", "calc", "units", "help"].includes(mode))
-    return false;
+  if (!["weather", "help"].includes(mode)) return false;
   main.innerHTML = toolsNav + '<section class="service"></section>';
   const box = main.querySelector("section")!;
   if (mode === "help") {
@@ -175,82 +168,5 @@ export function services(main: HTMLElement, mode: string) {
       issues +
       '">문의 목록 ↗</a><a href="#w/문법 안내">문법 안내</a><a href="#w/기여하기">기여 방법</a></nav>';
   } else if (mode === "weather") weather(box);
-  else if (mode === "clock") {
-    const zones = {
-      서울: "Asia/Seoul",
-      도쿄: "Asia/Tokyo",
-      싱가포르: "Asia/Singapore",
-      런던: "Europe/London",
-      파리: "Europe/Paris",
-      뉴욕: "America/New_York",
-      로스앤젤레스: "America/Los_Angeles",
-      시드니: "Australia/Sydney",
-    };
-    box.innerHTML = "<h1>세계 시계</h1>";
-    const clocks = Object.entries(zones).map(([name, timeZone]) => {
-      const row = document.createElement("div");
-      row.className = "row";
-      row.textContent = name;
-      const b = document.createElement("b");
-      row.append(b);
-      box.append(row);
-      const fmt = new Intl.DateTimeFormat("ko-KR", {
-        timeZone,
-        month: "short",
-        day: "numeric",
-        weekday: "short",
-        hour: "2-digit",
-        minute: "2-digit",
-        second: "2-digit",
-        hour12: false,
-      });
-      return (t: Date) => (b.textContent = fmt.format(t));
-    });
-    function tick() {
-      if (!box.isConnected) return;
-      const t = new Date();
-      clocks.forEach((f) => f(t));
-      setTimeout(tick, 1000);
-    }
-    tick();
-  } else {
-    const calc = mode === "calc";
-    box.innerHTML =
-      "<h1>" +
-      (calc ? "계산기" : "단위 변환") +
-      '</h1><div class="equation">' +
-      (calc
-        ? '<input type="number" aria-label="첫 번째 값" value="12"><select aria-label="연산">' +
-          options({ "+": 0, "−": 0, "×": 0, "÷": 0 }) +
-          '</select><input type="number" aria-label="두 번째 값" value="3">'
-        : '<select aria-label="종류">' +
-          options(units) +
-          '</select><input type="number" aria-label="값" value="1"><select aria-label="기준 단위"></select> → <select aria-label="변환 단위"></select>') +
-      "</div><output></output>";
-    const [op, from, to] = box.querySelectorAll("select"),
-      [a, b] = box.querySelectorAll("input"),
-      out = box.querySelector("output")!;
-    function compute() {
-      const x = a.valueAsNumber,
-        y = b?.valueAsNumber,
-        u = units[op.value];
-      const value = calc
-        ? [x + y, x - y, x * y, x / y][op.selectedIndex]
-        : (x * u[from.value]) / u[to.value];
-      out.textContent = Number.isFinite(value)
-        ? "= " + Number(value.toPrecision(12)) + (calc ? "" : " " + to.value)
-        : "값을 확인하세요.";
-    }
-    function reset() {
-      if (!calc) {
-        from.innerHTML = to.innerHTML = options(units[op.value]);
-        to.selectedIndex = 1;
-      }
-      compute();
-    }
-    op.onchange = reset;
-    box.oninput = compute;
-    reset();
-  }
   return true;
 }

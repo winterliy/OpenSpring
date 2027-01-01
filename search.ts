@@ -70,12 +70,8 @@ function markTerms(s: string, terms: string[]) {
     .join("");
 }
 export function searchSetup(posts: Doc[], input: HTMLInputElement) {
-  const index = fetch("./search-index.json")
-    .then((r) => r.text())
-    .then((s) =>
-      MiniSearch.loadJSON(s, { fields: ["title", "body"], idField: "title" }),
-    )
-    .catch(() => null);
+  const index = new MiniSearch({ fields: ["title", "body"], idField: "title" });
+  index.addAll(posts.map((p) => ({ title: p.Title, body: p.Source })));
   const docs = posts.map((p) => ({
     p,
     t: [p.Title, ...p.aliases].map(norm),
@@ -154,7 +150,7 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
         )
         .join("") +
       "</nav>";
-    if (q)
+    if (q && localStorage.osSaveQueries !== "off")
       localStorage.osQueries = JSON.stringify(
         [q, ...history().filter((s) => s !== q)].slice(0, 15),
       );

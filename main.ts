@@ -1,3 +1,5 @@
+import { setupSettings } from "./settings";
+import { mountAccount, showAccount, publishing, loadWiki } from "./cloud";
 import { codePicker } from "./runner";
 import { space, relatedPanel, palette, writerPlus } from "./workspace";
 import { library, btn } from "./blocks";
@@ -17,42 +19,30 @@ import { attach, present } from "./media";
 import "./style.css";
 import "./portal.css";
 shell();
+setupSettings();
 import "katex/dist/katex.min.css";
 import { parse, render, esc, url } from "./wiki";
 const $ = (q: string) => document.querySelector(q) as HTMLElement;
 const main = $("main"),
   input = $("input") as HTMLInputElement;
 const repo = "https://github.com/winterliy/OpenSpring";
-const posts = (
-  (await (await fetch("./posts.json")).json()) as {
-    Title: string;
-    Path: string;
-    Source: string;
-    Date: string;
-  }[]
-).map((p) => ({ ...p, ...parse(p.Source) }));
+mountAccount();
+const posts = await loadWiki(
+  (
+    (await (await fetch("./posts.json")).json()) as {
+      Title: string;
+      Path: string;
+      Source: string;
+      Date: string;
+    }[]
+  ).map((p) => ({ ...p, ...parse(p.Source) })),
+);
 document.body.dataset.postCount = String(posts.length);
-const quick = btn("⌘", () => palette(posts));
-quick.className = "quickOpen";
-quick.setAttribute("aria-label", "빠른 명령");
-quick.title = "빠른 명령 (Ctrl / ⌘ K)";
-$(".dock").prepend(quick);
+$("#quickOpen").onclick = () => palette(posts);
 const lookup = (t: string) =>
   posts.find((p) => p.Title === t) || posts.find((p) => p.aliases.includes(t));
 const stars = new Set<string>(JSON.parse(localStorage.stars || "[]"));
-const theme = (v: string) => {
-  document.documentElement.dataset.theme = localStorage.theme = v;
-};
-theme(
-  localStorage.theme ||
-    (matchMedia("(prefers-color-scheme:dark)").matches ? "dark" : "light"),
-);
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
-$("#theme").onclick = () => {
-  const swap = () => theme(localStorage.theme === "dark" ? "light" : "dark");
-  if (calm.matches || !document.startViewTransition) swap();
-  else document.startViewTransition(swap);
-};
 $("form").onsubmit = (e) => {
   e.preventDefault();
   location.hash = "search/" + url(input.value.trim());
@@ -82,6 +72,13 @@ const cards = (ps: typeof posts) =>
     )
     .join("") || "<p>표시할 문서가 없습니다.</p>";
 function route() {
+  try {
+    renderPage();
+  } finally {
+    showAccount();
+  }
+}
+function renderPage() {
   const [mode, q = ""] = location.hash
     .slice(1)
     .split("/")
@@ -195,7 +192,7 @@ function route() {
       chips(p.cats) +
       '<nav><button id="show">발표</button><button id="star"></button><a href="#writer/' +
       url(t) +
-      '">편집 제안</a><a href="' +
+      '">편집</a><a href="' +
       "#history/" +
       url(t) +
       '">역사</a><a href="' +
@@ -270,10 +267,12 @@ function writer(q: string) {
   main.innerHTML =
     '<h1 class="writerTitle"><img class="wordmark" src="./brand/spring-writer.svg" alt="Spring Writer"></h1><nav><input type=file accept=".ispr"><button id="save">.ispr 다운로드</button><a target="_blank" href="' +
     repo +
-    '/upload/main/posts">GitHub 기여 ↗</a><output></output></nav><nav id="tools"></nav><div class="editor"><textarea aria-label="소스"></textarea><article></article></div>';
+    '/upload/main/posts">미디어 업로드 ↗</a><output></output></nav><nav id="tools"></nav><div class="editor"><textarea aria-label="소스"></textarea><article></article></div>';
   const area = $("textarea") as HTMLTextAreaElement,
     preview = $("article"),
     key = "draft:" + q;
+  if (localStorage.getItem(key) === null)
+    localStorage.removeItem("base:" + key);
   area.value =
     localStorage[key] ??
     lookup(q)?.Source ??
@@ -332,7 +331,7 @@ function writer(q: string) {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([area.value]));
     a.download =
-      lookup(q)?.Path.split("/").pop() ??
+      lookup(q)?.Path.split("/").pop() ||
       (parse(area.value).title || "post") + ".ispr";
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
@@ -379,6 +378,7 @@ function writer(q: string) {
   show.textContent = "발표 미리보기";
   show.onclick = () => present(preview);
   $("#tools").append(show);
+  publishing(area, q, key, lookup(q));
   writerPlus(area, update, posts, $("#tools"), key);
 }
 document.addEventListener("click", (e) => {
@@ -409,7 +409,7 @@ document.addEventListener("keydown", (e) => {
     return;
   if (e.key === "/") {
     e.preventDefault();
-    if (document.body.dataset.mode === "about") {
+    if (["special", "about"].includes(document.body.dataset.mode!)) {
       location.hash = "search/";
       return;
     }

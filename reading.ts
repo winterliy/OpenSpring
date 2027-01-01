@@ -31,7 +31,7 @@ export function reading(
     const d = document.createElement("dialog");
     d.innerHTML =
       '<button>닫기</button>　<a download="' +
-      esc(doc.Path.split("/").pop()!) +
+      esc(doc.Path.split("/").pop() || doc.Title + ".ispr") +
       '">.ispr 다운로드</a><pre>' +
       esc(doc.Source) +
       "</pre>";
