@@ -193,6 +193,16 @@ try {
   assert.equal(await page.locator("#trendList li").count(), 2);
   await page.locator("#trendList a").first().click();
   await page.waitForSelector(".resultStream");
+  const beforeSkip = page.url();
+  await page.locator(".skipMain").focus();
+  await page.keyboard.press("Enter");
+  assert.equal(
+    await page.evaluate(
+      () => document.activeElement === document.querySelector("main"),
+    ),
+    true,
+  );
+  assert.equal(page.url(), beforeSkip);
   await page.evaluate(() => (localStorage.osExternal = "off"));
   await openHash("search/OpenSpring에서는/title");
   await page.locator('.resultStream a.card[href="#w/OpenSpring"]').waitFor();
