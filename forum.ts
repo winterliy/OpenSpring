@@ -2,6 +2,8 @@ import { client, account, currentMember } from "./cloud";
 import { btn, toast } from "./blocks";
 import { esc } from "./wiki";
 const names: Record<string, string> = {
+  blog: "블로그",
+  cafe: "카페",
   talk: "토론",
   requests: "편집 요청",
   help: "고객센터",
@@ -23,7 +25,12 @@ type Post = {
 };
 const stamp = (p: Post) =>
   esc(p.author) + " · " + esc(new Date(p.created_at).toLocaleString("ko-KR"));
-export function community(host: HTMLElement, mode: string, q: string) {
+export function community(
+  host: HTMLElement,
+  mode: string,
+  q: string,
+  room?: { id: string; write: boolean },
+) {
   const box = document.createElement("section");
   box.className = "studio forum";
   host.replaceChildren(box);
@@ -36,7 +43,9 @@ export function community(host: HTMLElement, mode: string, q: string) {
   const fail = () =>
     (pane.textContent = "글을 불러올 수 없습니다. 잠시 후 다시 시도하세요.");
   function compose(parent?: Post) {
-    const draft = parent ? "reply:" + parent.id : "topic:" + category + ":" + q;
+    const draft = parent
+      ? "reply:" + parent.id
+      : "topic:" + category + ":" + (room?.id || q);
     const cached = JSON.parse(sessionStorage.getItem(draft) || "null");
     const form = document.createElement("form");
     form.className = "memberFields";
@@ -73,6 +82,7 @@ export function community(host: HTMLElement, mode: string, q: string) {
         .from("wiki_posts")
         .insert({
           ...fields(),
+          space_id: room?.id || null,
           category: parent?.category || category,
           parent: parent?.id || null,
         })
@@ -80,11 +90,13 @@ export function community(host: HTMLElement, mode: string, q: string) {
         .single();
       save.disabled = false;
       if (error) {
-        msg.value = error.message.includes("SLOW_DOWN")
-          ? "5초 후 다시 등록하세요."
-          : error.message.includes("CLOSED")
-            ? "종료된 글입니다."
-            : "등록할 수 없습니다. 로그인과 작성 권한을 확인하세요.";
+        msg.value = error.message.includes("JOIN_FIRST")
+          ? "카페 가입 후 작성할 수 있습니다."
+          : error.message.includes("SLOW_DOWN")
+            ? "5초 후 다시 등록하세요."
+            : error.message.includes("CLOSED")
+              ? "종료된 글입니다."
+              : "등록할 수 없습니다. 로그인과 작성 권한을 확인하세요.";
         return;
       }
       sessionStorage.removeItem(draft);
@@ -125,6 +137,17 @@ export function community(host: HTMLElement, mode: string, q: string) {
       "</small><h1>" +
       esc(topic.subject) +
       "</h1>";
+    if (topic.space_id)
+      pane.insertAdjacentHTML(
+        "afterbegin",
+        '<a href="#' +
+          topic.category +
+          "/" +
+          topic.space_id +
+          '">← ' +
+          names[topic.category] +
+          " 글 목록</a> · ",
+      );
     for (const p of [topic, ...comments]) {
       const row = document.createElement("div");
       row.className = "item";
@@ -171,7 +194,7 @@ export function community(host: HTMLElement, mode: string, q: string) {
     '<option value="">전체</option><option value="open">열림</option><option value="closed">닫힘</option>';
   form.hidden = !(
     (q && category === "help") ||
-    sessionStorage.getItem("topic:" + category + ":" + q)
+    sessionStorage.getItem("topic:" + category + ":" + (room?.id || q))
   );
   head.append(
     search,
@@ -181,12 +204,18 @@ export function community(host: HTMLElement, mode: string, q: string) {
       form.querySelector("input")?.focus();
     }),
   );
+  if (room && !room.write) {
+    head.querySelector("button")?.remove();
+    form.hidden = true;
+  }
   pane.append(head, form, list);
   list.textContent = "불러오는 중…";
-  client
+  const query = client
     .from("wiki_posts")
     .select("id,author,subject,created_at,closed")
-    .eq("category", category)
+    .eq("category", category);
+  if (room) query.eq("space_id", room.id);
+  query
     .is("parent", null)
     .order("created_at", { ascending: false })
     .limit(100)

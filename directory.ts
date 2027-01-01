@@ -17,6 +17,9 @@ export function directory(main: HTMLElement, special: string[][]) {
       "watch",
       "stars",
       "space",
+      "account",
+      "blog",
+      "cafe",
       "memo",
       "calendar",
       "keep",
@@ -40,6 +43,9 @@ export function directory(main: HTMLElement, special: string[][]) {
   const services = new Map([
     ...special.map(([name, path]) => [path, name] as const),
     ...Object.entries({
+      account: "내 계정",
+      blog: "블로그",
+      cafe: "카페",
       memo: "메모",
       calendar: "캘린더",
       keep: "Keep",

@@ -3,6 +3,8 @@ import { directory } from "./directory";
 import { weather, toolsNav } from "./services";
 import {
   createElement,
+  Coffee,
+  Notebook,
   Menu,
   BookOpen,
   PenLine,
@@ -43,8 +45,8 @@ const items = [
   ["분류", "#cats", Library],
   ["관계도", "#map", Network],
   ["즐겨찾기", "#stars", Star],
-  ["랜덤", "#random", Shuffle],
-  ["시각화", "#w/시각화", ChartColumn],
+  ["카페", "#cafe", Coffee],
+  ["블로그", "#blog", Notebook],
   ["토론", "#talk", MessagesSquare],
   ["더보기", "#special", Ellipsis],
 ] as const;
