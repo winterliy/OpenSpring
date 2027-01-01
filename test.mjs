@@ -127,14 +127,7 @@ try {
     .locator(".service .row")
     .evaluateAll((as) => as.map((a) => a.href));
   assert.equal(links.length, 4);
-  for (const href of links) {
-    const u = new URL(href);
-    assert.equal(
-      u.origin + u.pathname,
-      "https://github.com/winterliy/OpenSpring/issues/new",
-    );
-    assert.ok(u.searchParams.get("body").includes("###"));
-  }
+  for (const href of links) assert(new URL(href).hash.startsWith("#support/"));
   assert.equal(
     await page
       .locator('[href="#calc"],[href="#units"],[href="#clock"]')
@@ -209,32 +202,20 @@ try {
     await page.locator("section .panel").first().innerText(),
     /생성/,
   );
-  await page.route(
-    "https://api.github.com/repos/winterliy/OpenSpring/issues**",
-    (r) =>
-      r.fulfill({
-        json: [
-          {
-            number: 1,
-            title: "검토 중",
-            user: { login: "tester" },
-            comments: 1,
-            state: "open",
-          },
-          {
-            number: 2,
-            title: "병합 테스트",
-            user: null,
-            comments: 0,
-            state: "closed",
-            pull_request: { merged_at: "2026-01-01" },
-          },
-        ],
-      }),
-  );
   await openHash("requests");
-  await page.waitForSelector("section .row");
-  assert.match(await page.innerText("section"), /병합 테스트/);
+  await page.waitForSelector(".forum");
+  await page.click(".forum .sbar button");
+  await page.waitForSelector(".forum textarea");
+  await openHash("support/오류 신고");
+  await page.waitForFunction(() =>
+    document.querySelector(".forum textarea")?.value.includes("발생 위치"),
+  );
+  await openHash("qr");
+  await page.waitForFunction(() =>
+    document
+      .querySelector(".myService a[download]")
+      ?.href.startsWith("data:image/png"),
+  );
   await openHash("search/INAZINA -법인/title");
   await page.waitForSelector(".card");
   assert.match(

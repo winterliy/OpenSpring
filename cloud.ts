@@ -1,3 +1,4 @@
+import { profile } from "./my";
 import { manage } from "./admin";
 import { createClient, type User } from "@supabase/supabase-js";
 import { modal, btn, toast } from "./blocks";
@@ -7,7 +8,8 @@ import "./cloud.css";
 
 const api = "https://ajpopxowvacbpeovkokm.supabase.co";
 const publicKey = "sb_publishable_yLhN2hFuK66cr2yG7THqZw_yZg23e6f";
-const client = createClient(api, publicKey, {
+export const currentMember = () => user;
+export const client = createClient(api, publicKey, {
   auth: {
     storage: sessionStorage,
     flowType: "pkce",
@@ -34,84 +36,7 @@ function refreshAccount() {
         : "로그인";
     el.onclick = () => account();
   });
-  document
-    .querySelectorAll<HTMLElement>("[data-greeting]")
-    .forEach(
-      (el) =>
-        (el.textContent = user
-          ? "로그인 중 · " + user.email
-          : "로그인하고 위키를 함께 편집해 보세요"),
-    );
-}
-const returnKey = "os:google-return";
-async function finishLogin() {
-  const query = new URLSearchParams(location.search);
-  const fragment = new URLSearchParams(location.hash.slice(1));
-  const code = query.get("code");
-  const failure = query.has("error") || fragment.has("error");
-  const dest = sessionStorage.getItem(returnKey);
-  if (dest === null || (!code && !failure)) return;
-  sessionStorage.removeItem(returnKey);
-  history.replaceState(
-    null,
-    "",
-    location.pathname + (dest.startsWith("#") ? dest : ""),
-  );
-  if (!code || failure) {
-    toast("Google 로그인이 취소되었거나 승인되지 않았습니다.");
-    return;
-  }
-  try {
-    const flowId = query.get("sb_flow_id");
-    const { error } = await client.auth.exchangeCodeForSession(
-      code,
-      flowId ? { flowId } : undefined,
-    );
-    if (error) throw error;
-    toast("Google 계정으로 로그인했습니다.");
-  } catch {
-    toast("인증이 만료됐습니다. 같은 탭에서 다시 로그인하세요.");
-  }
-}
-function googleLogin(d: HTMLDialogElement) {
-  const status = document.createElement("div");
-  status.setAttribute("role", "status");
-  const google = btn("Google 계정으로 계속하기", async () => {
-    google.disabled = true;
-    status.textContent = "Google 로그인 확인 중…";
-    try {
-      const config = await fetch(api + "/auth/v1/settings", {
-        headers: { apikey: publicKey },
-        cache: "no-store",
-        signal: AbortSignal.timeout(8000),
-      });
-      if (!config.ok) throw Error();
-      if (!(await config.json()).external?.google) {
-        status.textContent =
-          "Google 로그인 연결을 준비 중입니다. 지금은 이메일로 로그인하세요.";
-        return;
-      }
-      if (!d.open) return;
-      const { data, error } = await client.auth.signInWithOAuth({
-        provider: "google",
-        options: {
-          redirectTo: location.origin + location.pathname,
-          skipBrowserRedirect: true,
-          queryParams: { prompt: "select_account" },
-        },
-      });
-      if (error || !data.url) throw Error();
-      sessionStorage.setItem(returnKey, location.hash);
-      location.assign(data.url);
-    } catch {
-      status.textContent =
-        "Google 로그인에 연결하지 못했습니다. 다시 시도하세요.";
-    } finally {
-      google.disabled = false;
-    }
-  });
-  google.className = "googleLogin";
-  d.append(google, status);
+  profile();
 }
 export async function mountAccount() {
   const button = btn("로그인", () => account(location.hash === "#admin"));
@@ -121,17 +46,34 @@ export async function mountAccount() {
     const previous = user?.id;
     user = session?.user || null;
     if (
-      location.hash === "#admin" &&
+      [
+        "#admin",
+        "#memo",
+        "#calendar",
+        "#keep",
+        "#account",
+        "#blog",
+        "#cafe",
+      ].includes(location.hash.split("/")[0]) &&
       event !== "INITIAL_SESSION" &&
       previous !== user?.id
     )
       setTimeout(() => {
-        if (location.hash === "#admin")
+        if (
+          [
+            "#admin",
+            "#memo",
+            "#calendar",
+            "#keep",
+            "#account",
+            "#blog",
+            "#cafe",
+          ].includes(location.hash.split("/")[0])
+        )
           window.dispatchEvent(new Event("hashchange"));
       }, 0);
     refreshAccount();
   });
-  await finishLogin();
 }
 export function administrator(main: HTMLElement, posts: Doc[]) {
   if (user) {
@@ -251,37 +193,12 @@ export async function wikiHistory(title: string) {
       Summary: x.summary,
     }));
 }
-function account(native = false) {
-  const d = modal(
-    user ? "내 계정" : native ? "관리자 로그인" : "OpenSpring",
-    "member",
-  );
+export function account(native = false) {
   if (user) {
-    const email = document.createElement("p");
-    email.textContent = user.email || "";
-    d.append(email, "인증 회원 · 이메일은 편집 기록에 노출되지 않습니다.");
-    const links = document.createElement("div");
-    links.className = "sbar";
-    links.innerHTML =
-      '<a href="#space">내 작업공간</a><a href="#watch">구독</a><a href="#writer">글쓰기</a>';
-    links.onclick = () => d.close();
-    client.rpc("wiki_admin", { op: "overview", item: "" }).then(({ error }) => {
-      if (!error && links.isConnected)
-        links.insertAdjacentHTML(
-          "beforeend",
-          '<a href="#admin">사이트 관리</a>',
-        );
-    });
-    d.append(
-      links,
-      btn("로그아웃", async () => {
-        const { error } = await client.auth.signOut({ scope: "local" });
-        if (error) d.append("로그아웃에 실패했습니다.");
-        else d.close();
-      }),
-    );
+    location.hash = "account";
     return;
   }
+  const d = modal(native ? "관리자 로그인" : "OpenSpring", "member");
   const form = document.createElement("form");
   form.className = "memberFields";
   form.innerHTML = `<div class="sbar"><button type="button" aria-pressed="true">로그인</button><button type="button" aria-pressed="false">회원가입</button></div>
@@ -342,7 +259,7 @@ function account(native = false) {
     login.hidden = join.hidden = true;
     form.querySelector("small")!.textContent =
       "관리자 전용 이메일 계정만 사용할 수 있습니다.";
-  } else googleLogin(d);
+  }
   d.append(form);
 }
 export function publishing(

@@ -440,7 +440,7 @@ export function annotations(root: HTMLElement, doc: Doc) {
     list.replaceChildren();
     for (const n of notes) {
       const row = el("div"),
-        target = el("a", "GitHub 공개 제안 초안 ↗");
+        target = el("a", "사이트에서 편집 요청 작성 →");
       const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
       let leaf: Node | null;
       while ((leaf = walker.nextNode())) {
@@ -461,21 +461,23 @@ export function annotations(root: HTMLElement, doc: Doc) {
         range.surroundContents(m);
         break;
       }
-      target.href =
-        "https://github.com/winterliy/OpenSpring/issues/new?title=" +
-        url("[문서 정정] " + doc.Title) +
-        "&body=" +
-        url(
-          location.href +
-            "\n\n> " +
-            n.quote +
-            "\n\n" +
-            n.text +
-            "\n\n제안: " +
-            n.replacement,
+      target.href = "#requests/" + url(doc.Title);
+      target.onclick = () => {
+        sessionStorage.setItem(
+          "topic:requests:" + doc.Title,
+          JSON.stringify({
+            subject: "[문서 정정] " + doc.Title,
+            body:
+              location.href +
+              "\n\n> " +
+              n.quote +
+              "\n\n" +
+              n.text +
+              "\n\n제안: " +
+              n.replacement,
+          }),
         );
-      target.target = "_blank";
-      target.rel = "noopener";
+      };
       row.append(el("blockquote", n.quote), el("p", n.text));
       if (n.replacement) row.append(el("ins", n.replacement));
       row.append(

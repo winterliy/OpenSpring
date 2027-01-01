@@ -3,6 +3,8 @@ import { directory } from "./directory";
 import { weather, toolsNav } from "./services";
 import {
   createElement,
+  Coffee,
+  Notebook,
   Menu,
   BookOpen,
   PenLine,
@@ -43,8 +45,8 @@ const items = [
   ["분류", "#cats", Library],
   ["관계도", "#map", Network],
   ["즐겨찾기", "#stars", Star],
-  ["랜덤", "#random", Shuffle],
-  ["시각화", "#w/시각화", ChartColumn],
+  ["카페", "#cafe", Coffee],
+  ["블로그", "#blog", Notebook],
   ["토론", "#talk", MessagesSquare],
   ["더보기", "#special", Ellipsis],
 ] as const;
@@ -272,7 +274,7 @@ export function portal(
   }
   const tabs = ["문서스탠드", "분류", "최근 변경", "특수 기능"];
   main.innerHTML =
-    '<div class="columnsOS"><div><a class="banner" href="#about" aria-label="OpenSpring 프로젝트와 팀 소개"><div><img class="wordmark" src="./brand/openspring.svg" alt="OpenSpring"><br>nO Springs attached</div><img class="leaf" src="./brand/openspring-icon.svg" alt=""></a><div class="projectNav"><a href="#space">내 작업공간</a><a href="#components">컴포넌트</a><a href="#projects">공개 저장소</a><a href="#inazina">INAZINA 가이드 ↗</a><a href="#watch">문서 구독</a></div><div class="panel stand"><div class="tabs">' +
+    '<div class="columnsOS"><div><a class="banner" href="#about" aria-label="OpenSpring 프로젝트와 팀 소개"><div><img class="wordmark" src="./brand/openspring.svg" alt="OpenSpring"><br>nO Springs attached</div><img class="leaf" src="./brand/openspring-icon.svg" alt=""></a><div class="projectNav"><a href="#memo">메모</a><a href="#calendar">캘린더</a><a href="#keep">Keep</a><a href="#space">내 작업공간</a><a href="#components">컴포넌트</a><a href="#projects">공개 저장소</a><a href="#inazina">INAZINA 가이드 ↗</a><a href="#watch">문서 구독</a></div><div class="panel stand"><div class="tabs">' +
     tabs.map((t) => "<button>" + t + "</button>").join("") +
     '</div><div class="ticker"><a href="#recent">최근 변경  ﹀</a>　' +
     (posts[0] ? link(posts[0]) : "") +
@@ -285,7 +287,7 @@ export function portal(
       "지식 둘러보기",
       '<div class="grid">' + cards(posts.slice(0, 6)) + "</div>",
     ) +
-    '</div><div><div class="panel login"><span data-greeting></span><button data-account class="cloudPrimary">로그인</button><div><a href="#writer">글쓰기</a>　│　<a href="#space">내 작업공간</a>　│　<a href="#w/기여하기">기여 안내</a></div></div>' +
+    '</div><div><div class="panel login"></div>' +
     '<div class="panel" id="weather"></div><div class="panel">' +
     toolsNav +
     "</div>" +

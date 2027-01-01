@@ -7,7 +7,10 @@ import { library, btn } from "./blocks";
 import { about } from "./about";
 import { annotations, readingPosition } from "./rich";
 import { projectMenu, watchlist, inazina, related } from "./projects";
-import { community, changes } from "./community";
+import { spaces } from "./spaces";
+import { personal } from "./my";
+import { community } from "./forum";
+import { changes } from "./community";
 import { searchSetup } from "./search";
 import { reading, editTools, jumpToSection } from "./reading";
 import { examples } from "./addons";
@@ -114,8 +117,10 @@ function renderPage() {
   if (mode === "projects") return projectMenu(main, posts);
   if (mode === "inazina") return inazina(main, posts);
   if (mode === "watch") return watchlist(main, posts);
+  if (["account", "cafe", "blog"].includes(mode)) return spaces(main, mode, q);
+  if (personal(main, mode)) return;
   if (services(main, mode)) return;
-  if (["talk", "thread", "requests"].includes(mode)) {
+  if (["talk", "thread", "requests", "support"].includes(mode)) {
     community(main, mode, q);
     return;
   }
@@ -269,7 +274,7 @@ function writer(q: string) {
   main.innerHTML =
     '<h1 class="writerTitle"><img class="wordmark" src="./brand/spring-writer.svg" alt="Spring Writer"></h1><nav><input type=file accept=".ispr"><button id="save">.ispr 다운로드</button><a target="_blank" href="' +
     repo +
-    '/upload/main/posts">미디어 업로드 ↗</a><output></output></nav><nav id="tools"></nav><div class="editor"><textarea aria-label="소스"></textarea><article></article></div>';
+    '/upload/main/public/media">미디어 업로드 ↗</a><output></output></nav><nav id="tools"></nav><div class="editor"><textarea aria-label="소스"></textarea><article></article></div>';
   const area = $("textarea") as HTMLTextAreaElement,
     preview = $("article"),
     key = "draft:" + q;

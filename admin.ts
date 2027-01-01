@@ -14,6 +14,8 @@ type State = {
   }[];
 };
 const actions: Record<string, string> = {
+  close: "게시글 마감",
+  reopen: "게시글 다시 열기",
   notice: "공지 변경",
   pause: "편집 일시 중지",
   resume: "편집 재개",

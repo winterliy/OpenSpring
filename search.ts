@@ -373,6 +373,8 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
         url(q) +
         '">문서 작성하기 ↗</a></div></div>',
     );
+    if (scope === "all" && page === 1 && q && localStorage.osExternal !== "off")
+      void external(host.querySelector(".columnsOS>div")!, q);
     host.querySelector<HTMLButtonElement>("#forgetQ")!.onclick = () => {
       localStorage.removeItem("osQueries");
       host.querySelector("#recentQ")!.replaceChildren();
@@ -380,42 +382,125 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
   };
 }
 async function external(host: HTMLElement, q: string) {
-  host.insertAdjacentHTML(
-    "beforeend",
-    '<nav><a target="_blank" rel="noopener" href="https://search.naver.com/search.naver?query=' +
-      url(q) +
-      '">네이버 ↗</a><a target="_blank" rel="noopener" href="https://www.google.com/search?q=' +
-      url(q) +
-      '">Google ↗</a></nav><h2>한국어 위키백과</h2>',
-  );
   if (!q) return;
-  const out = document.createElement("div");
-  host.append(out);
-  out.textContent = "검색 중…";
-  try {
-    const response = await fetch(
-      "https://ko.wikipedia.org/w/api.php?action=query&format=json&origin=*&list=search&srsearch=" +
-        url(q),
-      { signal: AbortSignal.timeout(9000) },
+  const section = document.createElement("section");
+  section.className = "outsideResults";
+  host.append(section);
+  const link = (target: string, title: string) =>
+    `<a target="_blank" rel="noopener noreferrer" href="${esc(target)}">${esc(title)} ↗</a>`;
+  const term = url(q);
+  section.innerHTML =
+    "<h2>외부 자료</h2><nav>" +
+    [
+      ["Google", "https://www.google.com/search?q="],
+      ["Google 학술검색", "https://scholar.google.com/scholar?q="],
+      ["KOSIS", "https://kosis.kr/search/search.do?query="],
+      ["네이버", "https://search.naver.com/search.naver?query="],
+    ]
+      .map(([label, path]) => link(path + term, label))
+      .join(" ") +
+    "</nav>";
+  if (q.length > 100 || /@|\d[\d -]{7,}\d|https?:\/\//i.test(q)) {
+    section.append("긴 문장과 연락처, URL은 자동 조회하지 않습니다.");
+    return;
+  }
+  section.insertAdjacentHTML(
+    "beforeend",
+    "<small>검색어는 Crossref와 위키백과에 전송됩니다. 상단 설정에서 자동 조회를 끌 수 있습니다.</small>",
+  );
+  async function load(
+    title: string,
+    path: string,
+    render: (data: any) => string,
+  ) {
+    const block = document.createElement("div");
+    block.innerHTML = "<h3>" + title + "</h3><div role='status'>검색 중…</div>";
+    section.append(block);
+    const out = block.lastElementChild!;
+    try {
+      const res = await fetch(path, {
+        signal: AbortSignal.timeout(9000),
+        credentials: "omit",
+        referrerPolicy: "no-referrer",
+      });
+      if (!res.ok) throw Error();
+      out.innerHTML = render(await res.json()) || "결과가 없습니다.";
+    } catch {
+      out.textContent = "자료를 불러오지 못했습니다. 잠시 후 다시 시도하세요.";
+    }
+  }
+  const metrics: [RegExp, string, string][] = [
+    [/1인당|per capita/i, "NY.GDP.PCAP.CD", "1인당 GDP (미 달러)"],
+    [/인구|population/i, "SP.POP.TOTL", "총인구 (명)"],
+    [/GDP|국내총생산/i, "NY.GDP.MKTP.CD", "GDP (미 달러)"],
+    [/실업|unemployment/i, "SL.UEM.TOTL.ZS", "실업률 (%)"],
+    [/물가|inflation/i, "FP.CPI.TOTL.ZG", "소비자물가 상승률 (%)"],
+    [/기대수명|life expectancy/i, "SP.DYN.LE00.IN", "기대수명 (세)"],
+    [/출산율|fertility/i, "SP.DYN.TFRT.IN", "합계출산율 (명)"],
+  ];
+  const metric = metrics.find(([pattern]) => pattern.test(q));
+  if (metric) {
+    const [, code, label] = metric;
+    void load(
+      "세계은행 · 대한민국 " + label,
+      "https://api.worldbank.org/v2/country/KOR/indicator/" +
+        code +
+        "?format=json&mrnev=3",
+      (data) =>
+        data[1]
+          .filter((r: any) => typeof r.value === "number")
+          .map(
+            (r: any) =>
+              "<p>" +
+              esc(String(r.date)) +
+              "년　<strong>" +
+              r.value.toLocaleString("ko-KR") +
+              "</strong></p>",
+          )
+          .join("") +
+        link(
+          "https://data.worldbank.org/indicator/" + code + "?locations=KR",
+          "원자료",
+        ),
     );
-    const data = await response.json();
-    out.innerHTML =
+  }
+  void load(
+    "논문 · Crossref",
+    "https://api.crossref.org/works?filter=type:journal-article&rows=3&query=" +
+      term,
+    (data) =>
+      data.message.items
+        .map(
+          (r: any) =>
+            "<p>" +
+            link(
+              "https://doi.org/" + String(r.DOI).split("/").map(url).join("/"),
+              String(r.title?.[0] || r.DOI).replace(/<[^>]*>/g, ""),
+            ) +
+            "<br><small>" +
+            esc(
+              [r["container-title"]?.[0], r.published?.["date-parts"]?.[0]?.[0]]
+                .filter(Boolean)
+                .join(" · "),
+            ) +
+            "</small></p>",
+        )
+        .join(""),
+  );
+  void load(
+    "한국어 위키백과",
+    "https://ko.wikipedia.org/w/api.php?action=query&format=json&origin=*&list=search&srlimit=3&srsearch=" +
+      term,
+    (data) =>
       data.query.search
         .map(
-          (r: { title: string; snippet: string }) =>
-            '<a class="card" target="_blank" rel="noopener" href="https://ko.wikipedia.org/wiki/' +
-            url(r.title) +
-            '"><h3>' +
-            esc(r.title) +
-            "</h3>" +
+          (r: any) =>
+            "<p>" +
+            link("https://ko.wikipedia.org/wiki/" + url(r.title), r.title) +
+            "<br>" +
             esc(r.snippet.replace(/<[^>]*>/g, "")) +
-            "</a>",
+            "</p>",
         )
-        .join("") || "검색 결과가 없습니다.";
-  } catch {
-    out.innerHTML =
-      '<a href="https://ko.wikipedia.org/wiki/Special:Search?search=' +
-      url(q) +
-      '">위키백과에서 직접 검색 ↗</a>';
-  }
+        .join(""),
+  );
 }
