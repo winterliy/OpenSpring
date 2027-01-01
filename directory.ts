@@ -1,4 +1,4 @@
-import { sections, names, internal } from "./catalog";
+import { sections, names, internal, keepName, serviceAliases } from "./catalog";
 import { btn } from "./blocks";
 export function directory(main: HTMLElement, special: string[][]) {
   document.title = "전체서비스 · OpenSpring";
@@ -56,7 +56,7 @@ export function directory(main: HTMLElement, special: string[][]) {
       cafe: "카페",
       memo: "메모",
       calendar: "캘린더",
-      keep: "Keep",
+      keep: keepName,
       qr: "QR코드",
       writer: "Spring Writer",
       components: "컴포넌트",
@@ -117,7 +117,8 @@ export function directory(main: HTMLElement, special: string[][]) {
     list.replaceChildren();
     for (const [key, all] of Object.entries(groups)) {
       const paths = all.filter((p) =>
-        (services.get(p) + " " + p)
+        [services.get(p), p, ...(serviceAliases[p] || [])]
+          .join(" ")
           .toLowerCase()
           .includes(find.value.trim().toLowerCase()),
       );
@@ -134,6 +135,11 @@ export function directory(main: HTMLElement, special: string[][]) {
         a.href = internal[path] || "#" + path;
         a.textContent =
           services.get(path)! + (internal[path] ? " · 내부망 ↗" : "");
+        if (serviceAliases[path]) {
+          const small = document.createElement("small");
+          small.textContent = " · " + serviceAliases[path][1];
+          a.append(small);
+        }
         links.append(a);
       }
       list.append(h, links);

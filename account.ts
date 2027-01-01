@@ -1,3 +1,4 @@
+import { keepName } from "./catalog";
 import {
   Bookmark,
   CalendarDays,
@@ -81,7 +82,7 @@ export async function accountPage(main: HTMLElement) {
     group("계정에 저장", [
       ["memo", "메모", NotebookPen, ""],
       ["calendar", "캘린더", CalendarDays, ""],
-      ["keep", "Keep", Bookmark, ""],
+      ["keep", keepName, Bookmark, ""],
     ]) +
     group("이 기기에 저장", [
       ["stars", "즐겨찾기", Star, String(stored("stars"))],

@@ -13,9 +13,9 @@ export async function inbox(host: HTMLElement, kind: string, peer: string) {
     host.append("계정과 활동 권한을 확인하세요.");
     return;
   }
-  host.innerHTML = `<nav><a href="#mail">메일</a><a href="#note">쪽지</a><a href="#chat">톡톡</a></nav><p></p><form class="memberFields">
+  host.innerHTML = `<nav><a href="#mail">메일</a><a href="#note">쪽지</a><a href="#chat">${names.chat}</a></nav><p></p><form class="memberFields">
 <label>받는 회원 필명<input maxlength="60" required placeholder="회원-xxxxxxxx"></label>${chat ? "" : '<label>제목<input required maxlength="120"></label>'}
-<label>내용<textarea required rows="4" maxlength="6000"></textarea></label><button class="cloudPrimary">${names[kind]} 보내기</button><output></output></form><div class="sbar"></div><div class="hubMessages"></div>`;
+<label>내용<textarea required rows="4" maxlength="6000"></textarea></label><button class="cloudPrimary">${chat?"메시지":names[kind]} 보내기</button><output></output></form><div class="sbar"></div><div class="hubMessages"></div>`;
   host.querySelector("p")!.textContent =
     "내 필명 " +
     me +

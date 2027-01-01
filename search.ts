@@ -147,9 +147,9 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
       ${outbound("AI", "https://chatgpt.com/?q=")}
       <a href="#dictionary/${term}">어학사전</a>
       ${tab("news", "뉴스")}
-      ${tab("clip", "클립")}
+      ${tab("clip", serviceNames.clip)}
       ${tab("image", "이미지")}${tab("blog", "블로그")}${tab("cafe", "카페")}
-      ${tab("qa", "지식iN")}
+      ${tab("qa", serviceNames.qa)}
       ${tab("video", "동영상")}
       ${tab("shop", "쇼핑")}
       ${opts

@@ -9,17 +9,17 @@ export const sections: Record<string, Record<string, string>> = {
   "소통과 업무": {
     mail: "메일",
     note: "쪽지",
-    chat: "톡톡",
+    chat: "도란",
     forms: "폼",
-    works: "웍스",
+    works: "INAZINA Workspace",
     plaza: "게시판 · 광장",
-    qa: "지식iN",
-    expert: "엑스퍼트",
+    qa: "궁금해",
+    expert: "길잡이",
     membership: "멤버십",
   },
   "영상과 창작": {
-    series: "시리즈",
-    clip: "클립",
+    series: "상영관",
+    clip: "찰나",
     live: "라이브",
     novel: "웹소설",
     webtoon: "웹툰",
@@ -29,7 +29,7 @@ export const sections: Record<string, Record<string, string>> = {
   "공부와 도구": {
     dictionary: "사전",
     books: "도서 · 책",
-    encyclopedia: "지식백과",
+    encyclopedia: "지식숲",
     translate: "번역기",
     education: "교육센터",
     developers: "개발자센터",
@@ -74,3 +74,16 @@ export const publishingKinds = [
   "education",
   ...Object.keys(sections["영상과 창작"]),
 ];
+
+export const keepName = "갈피";
+// Prior product names are search aliases only. Routes and database keys stay stable.
+export const serviceAliases: Record<string, [string, string]> = {
+  chat: ["톡톡", "회원 대화"],
+  qa: ["지식iN", "질문과 답변"],
+  expert: ["엑스퍼트", "전문 분야 상담"],
+  series: ["시리즈", "영상"],
+  clip: ["클립", "짧은 영상"],
+  keep: ["Keep", "링크 보관"],
+  encyclopedia: ["지식백과", "백과사전"],
+  works: ["웍스", "업무 공간"],
+};

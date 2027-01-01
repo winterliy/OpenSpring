@@ -247,6 +247,47 @@ try {
   // 검색 자동완성
   await page.evaluate(() => localStorage.removeItem("osQueries"));
   await openHash("special");
+  const finder = page.getByLabel("서비스 찾기");
+  for (const [term, key, name] of [
+    ["톡톡", "chat", "도란"],
+    ["지식iN", "qa", "궁금해"],
+    ["엑스퍼트", "expert", "길잡이"],
+    ["시리즈", "series", "상영관"],
+    ["클립", "clip", "찰나"],
+    ["Keep", "keep", "갈피"],
+    ["지식백과", "encyclopedia", "지식숲"],
+    ["웍스", "works", "INAZINA Workspace"],
+  ]) {
+    for (const word of [term, name]) {
+      await finder.fill(word);
+      assert.ok(
+        (
+          await page
+            .locator(
+              key === "works"
+                ? '.directoryList a[href*="workspace.inazina"]'
+                : '.directoryList a[href="#' + key + '"]',
+            )
+            .innerText()
+        ).includes(name),
+      );
+    }
+  }
+  await finder.fill("");
+  for (const [key, name] of Object.entries({
+    cafe: "카페",
+    blog: "블로그",
+    mail: "메일",
+    places: "지도",
+    shop: "쇼핑",
+    live: "라이브",
+    calendar: "캘린더",
+  })) {
+    assert.equal(
+      await page.locator('.directoryList a[href="#' + key + '"]').innerText(),
+      name,
+    );
+  }
   await page.click(".directory button:nth-of-type(2)");
   await page.getByText("문서 탐색", { exact: false }).first().waitFor();
   await page.click(".top .brand");

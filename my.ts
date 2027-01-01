@@ -1,3 +1,4 @@
+import { keepName } from "./catalog";
 import { personalNames } from "./catalog";
 import { client, account, currentMember } from "./cloud";
 import { btn, modal, toast } from "./blocks";
@@ -16,7 +17,7 @@ import "./my.css";
 const kinds: Record<string, string> = {
   memo: "메모",
   calendar: "캘린더",
-  keep: "Keep",
+  keep: keepName,
   qr: "QR코드",
   ...personalNames,
 };
@@ -52,7 +53,7 @@ export function profile() {
   for (const [path, label, icon] of [
     ["memo", "메모", NotebookPen],
     ["calendar", "캘린더", CalendarDays],
-    ["keep", "Keep", Bookmark],
+    ["keep", keepName, Bookmark],
     ["space", "작업공간", FolderHeart],
     ["read", "최근 문서", History],
   ] as const) {
