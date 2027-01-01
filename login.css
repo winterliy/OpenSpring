@@ -221,3 +221,30 @@ dialog.studio.signin[open] {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+
+.signin .fields:has(.secret[hidden]) .field input {
+  border-radius: 8px;
+}
+.signin .secret input {
+  border-radius: 0 0 8px 8px;
+}
+.authSteps {
+  display: flex;
+  padding: 0;
+  list-style: none;
+  gap: 6px;
+  margin: 0 0 20px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.authSteps li {
+  flex: 1;
+  text-align: center;
+  padding-top: 8px;
+  border-top: 3px solid var(--line);
+}
+.authSteps li[aria-current] {
+  color: var(--green);
+  border-color: currentColor;
+  font-weight: 700;
+}
