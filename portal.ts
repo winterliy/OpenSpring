@@ -1,3 +1,4 @@
+import { documentIndex } from "./document-index";
 import { keepName, names as serviceNames } from "./catalog";
 import { wikiHistory, restoreBase } from "./cloud";
 import { directory } from "./directory";
@@ -38,7 +39,7 @@ export type Doc = {
   desc: string;
   aliases: string[];
 };
-const repo = "https://github.com/winterliy/OpenSpring";
+
 const items = [
   ["문서", "#all", BookOpen],
   ["Writer", "#writer", PenLine],
@@ -117,9 +118,12 @@ export function remember(t: string) {
     [t, ...read().filter((x) => x !== t)].slice(0, 30),
   );
 }
+const refCache = new WeakMap<object, { body: string; links: string[] }>();
 export function references(p: Pick<Doc, "body">) {
+  const cached = refCache.get(p);
+  if (cached?.body === p.body) return cached.links;
   const src = p.body.replace(/^```[^]*?^```|`[^`\n]*`|^##[^# ][^\n]*/gm, "");
-  return Array.from(
+  const links = Array.from(
     src.matchAll(
       /\[\[([^|\]#\n]+)|\[include\(([^,)]+)|^#(?:redirect|넘겨주기) +(.+)/gim,
     ),
@@ -129,16 +133,18 @@ export function references(p: Pick<Doc, "body">) {
         .replace(/^\[\[(.+)\]\]$/, "$1")
         .split(/[|#]/)[0],
   ).filter((t) => !/^(분류:|파일:|https?:)/.test(t));
+  refCache.set(p, { body: p.body, links });
+  return links;
 }
 export function portal(
   main: HTMLElement,
   mode: string,
   posts: Doc[],
   cards: (ps: Doc[]) => string,
+  index = documentIndex(posts, references),
 ) {
-  const graph = posts.map((p) => references(p));
-  const names = new Set(posts.flatMap((p) => [p.Title, ...p.aliases]));
-  const cats = [...new Set(posts.flatMap((p) => p.cats))].sort();
+  const { missing, categories: counts } = index;
+  const cats = [...counts.keys()].sort();
   const categories = cats
     .map(
       (c) =>
@@ -147,7 +153,7 @@ export function portal(
         '">' +
         esc(c) +
         " <small>" +
-        posts.filter((p) => p.cats.includes(c)).length +
+        counts.get(c) +
         "</small></a>",
     )
     .join("");
@@ -168,7 +174,7 @@ export function portal(
           "자</small></div>",
       )
       .join("") || "<p>문서가 없습니다.</p>";
-  const missing = [...new Set(graph.flat().filter((t) => !names.has(t)))];
+
   if (mode) {
     let content = "";
     switch (mode) {
@@ -188,10 +194,7 @@ export function portal(
                 '">' +
                 esc(t) +
                 " 작성</a>" +
-                posts
-                  .filter((_, i) => graph[i].includes(t))
-                  .map(link)
-                  .join(" · ") +
+                index.incoming.get(t)!.map(link).join(" · ") +
                 "</div>",
             )
             .join("") || "모든 문서 링크가 연결되어 있습니다.";
@@ -204,9 +207,7 @@ export function portal(
               .match(/^#(?:redirect|넘겨주기) +(.+)/i)?.[1]
               .trim();
             if (!key) return false;
-            const target = posts.find(
-              (d) => d.Title === key || d.aliases.includes(key),
-            );
+            const target = index.names.get(key);
             return mode === "broken"
               ? !target
               : !!target && /^#(?:redirect|넘겨주기) /i.test(target.body);
@@ -217,9 +218,7 @@ export function portal(
         content = posts
           .map((p) => ({
             p,
-            count: graph.filter((g) =>
-              [p.Title, ...p.aliases].some((k) => g.includes(k)),
-            ).length,
+            count: index.backlinks(p).length,
           }))
           .sort((a, b) => b.count - a.count)
           .map(
@@ -231,11 +230,7 @@ export function portal(
       case "orphan":
         content = table(
           posts.filter(
-            (p, i) =>
-              !graph.some(
-                (r, j) =>
-                  i !== j && [p.Title, ...p.aliases].some((t) => r.includes(t)),
-              ),
+            (p) => !index.backlinks(p).some((source) => source !== p),
           ),
         );
         break;
@@ -315,9 +310,7 @@ export function portal(
         missing.length +
         "</a>",
     ) +
-    '</div></div><footer>OpenSpring　·　nO Springs attached　·　<a href="' +
-    repo +
-    '">GitHub</a></footer>';
+    '</div></div><footer>OpenSpring　·　nO Springs attached　·　<a href="#about">프로젝트 소개</a></footer>';
   weather(main.querySelector("#weather")!);
   let current = 0,
     page = 0,

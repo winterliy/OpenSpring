@@ -1,3 +1,4 @@
+import { checkIncludes } from "../modules/A/fixtures.mjs";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { createServer } from "vite";
@@ -59,6 +60,7 @@ try {
     link: "https://example.org/--slug--",
     separators: 1,
   });
+  await checkIncludes(page);
   console.log("wiki inline renderer OK");
 } finally {
   await browser?.close();

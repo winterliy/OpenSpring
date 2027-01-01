@@ -78,6 +78,15 @@ export async function render(
   root.dataset.version = id;
   const notes: string[] = [];
   const named = new Map<string, number>();
+  // A preview can change between renders. Keep both hits and misses local.
+  const documents = new Map<
+    string,
+    { body?: string; desc?: string } | undefined
+  >();
+  function resolve(title: string) {
+    if (!documents.has(title)) documents.set(title, lookup(title));
+    return documents.get(title);
+  }
   let budget = 32;
   function expand(s: string, stack: string[] = []): string {
     return s.replace(
@@ -86,16 +95,19 @@ export async function render(
         if (embedded) t = embedded;
         if (!t) return full;
         const [name, ...params] = t.split(",").map((x: string) => x.trim());
-        const p = lookup(name);
+        if (budget <= 0 || stack.includes(name))
+          return "⚠ 포함 오류 " + esc(name);
+        const p = resolve(name);
+        if (!p) return "⚠ 포함 오류 " + esc(name);
+        budget--;
         const args = new Map<string, string>(
           params.map((x: string) => [
             x.split("=")[0],
             x.slice(x.indexOf("=") + 1),
           ]),
         );
-        t = name;
         let body = p?.body || "";
-        if (section && p) {
+        if (section) {
           const headings = Array.from(
             (body as string).matchAll(
               /^\x60{3}[^\n]*\n[\s\S]*?^\x60{3}|^(#{1,6}|={1,6})#?[ \t]+(.+)$/gm,
@@ -113,15 +125,13 @@ export async function render(
               .find((m) => m[1].length <= start[1].length)?.index,
           );
         }
-        return !p || stack.includes(t) || --budget < 0
-          ? "⚠ 포함 오류 " + esc(t)
-          : expand(
-              String(body).replace(
-                /@([^@=\n]+)(?:=([^@\n]*))?@/g,
-                (_: string, k: string, d: string) => args.get(k) ?? d ?? "",
-              ),
-              [...stack, t],
-            );
+        return expand(
+          String(body).replace(
+            /@([^@=\n]+)(?:=([^@\n]*))?@/g,
+            (_: string, k: string, d: string) => args.get(k) ?? d ?? "",
+          ),
+          [...stack, name],
+        );
       },
     );
   }
@@ -249,11 +259,11 @@ export async function render(
       /\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g,
       (_, t, l) =>
         '<a class="' +
-        (lookup(t) ? "wiki" : "missing") +
+        (resolve(t) ? "wiki" : "missing") +
         '" href="#w/' +
         url(t) +
         '" title="' +
-        esc(lookup(t)?.desc || t) +
+        esc(resolve(t)?.desc || t) +
         '">' +
         esc(l || t) +
         "</a>",

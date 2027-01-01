@@ -9,8 +9,8 @@
 | ID | 상태 | 완료 기준 |
 | --- | --- | --- |
 | OS-A-001 | DONE | 나무마크 --취소선--을 코드와 링크 주소를 보존하며 렌더링 |
-| OS-A-002 | TODO | 틀·매크로·중첩 문법을 Markdown과 섞은 호환 사례 검증 |
-| OS-A-003 | TODO | 공개 위키 엔진별 문법 차이와 미지원 목록 작성 |
+| OS-A-002 | DONE | 틀·매크로·중첩 문법을 Markdown과 섞은 호환 사례 검증 |
+| OS-A-003 | DONE | 공개 위키 엔진별 문법 차이와 미지원 목록 작성 |
 
 ## B · [문서 이력](coordination/tasks/B.md)
 
@@ -282,6 +282,6 @@
 
 | ID | 상태 | 완료 기준 |
 | --- | --- | --- |
-| OS-AJ-001 | READY | 공통 서비스 모델과 계정별 데이터 경계 테스트 |
-| OS-AJ-002 | TODO | INAZINA Workspace·NARU 이동 및 공개 경로 실패 시 대체 |
-| OS-AJ-003 | TODO | GitHub 런타임 의존성과 Supabase 이관 잔여물 점검 |
+| OS-AJ-001 | REVIEW | 공통 서비스 모델과 계정별 데이터 경계 테스트 |
+| OS-AJ-002 | REVIEW | INAZINA Workspace·NARU 이동 및 공개 경로 실패 시 대체 |
+| OS-AJ-003 | REVIEW | GitHub 런타임 의존성과 Supabase 이관 잔여물 점검 |

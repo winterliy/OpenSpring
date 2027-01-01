@@ -2,7 +2,7 @@ import { planner, saveButton } from "./planner";
 import {
   names,
   destinations,
-  workspaceURL,
+  workspaceLink,
   publishingKinds,
   sections,
 } from "./catalog";
@@ -409,17 +409,23 @@ export async function hub(main: HTMLElement, mode: string, q: string) {
   );
   const pane = document.createElement("div");
   host.append(pane);
-  if (destinations[mode]) {
+  if (Object.hasOwn(destinations, mode)) {
     const a = document.createElement("a");
     a.className = "primary";
-    a.href = mode === "works" ? await workspaceURL() : destinations[mode];
+    a.href = mode === "works" ? workspaceLink : destinations[mode];
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    a.referrerPolicy = "no-referrer";
     a.textContent =
       mode === "works"
         ? a.href === destinations.works
           ? "Workspace 연결 대기 · INAZINA 공식 사이트 ↗"
           : "INAZINA Workspace 열기 ↗"
         : "NARU 광장 열기 ↗";
-    pane.append(a);
+    const guide = document.createElement("a");
+    guide.href = "#inazina";
+    guide.textContent = "INAZINA 이용 안내";
+    pane.append(a, document.createTextNode(" "), guide);
     return;
   }
   if (mode === "places") {
