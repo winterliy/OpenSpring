@@ -1,3 +1,4 @@
+import { administrator } from "./cloud";
 import { setupSettings } from "./settings";
 import { mountAccount, showAccount, publishing, loadWiki } from "./cloud";
 import { codePicker } from "./runner";
@@ -26,7 +27,7 @@ const $ = (q: string) => document.querySelector(q) as HTMLElement;
 const main = $("main"),
   input = $("input") as HTMLInputElement;
 const repo = "https://github.com/winterliy/OpenSpring";
-mountAccount();
+await mountAccount();
 const posts = await loadWiki(
   (
     (await (await fetch("./posts.json")).json()) as {
@@ -98,6 +99,7 @@ function renderPage() {
   window.scrollTo(0, 0);
   input.value = mode === "search" ? q : "";
   document.title = (q ? q + " · " : "") + "OpenSpring";
+  if (mode === "admin") return administrator(main, posts);
   if (mode === "space") {
     document.title = "내 작업공간 · OpenSpring";
     return space(main, posts);

@@ -281,3 +281,58 @@ body article {
     display: none;
   }
 }
+.studio.member .googleLogin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  padding: 12px;
+  font-size: 15px;
+  border-radius: 24px;
+  color: #1f1f1f;
+  background: #fff;
+  border-color: #747775;
+}
+.studio.member .googleLogin:hover {
+  background: #f0f5ff;
+}
+.studio.member .googleLogin + div {
+  margin: 12px 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.adminGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.adminDesk section {
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  padding: 20px;
+  background: var(--paper);
+  min-width: 0;
+}
+.adminDesk h2 {
+  font-size: 18px;
+  margin-top: 0;
+}
+.adminGrid select {
+  width: 100%;
+  margin-bottom: 12px;
+}
+.adminGrid button {
+  background: #08764c;
+  color: white;
+}
+.cloudNotice {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 740px) {
+  .adminGrid {
+    grid-template-columns: 1fr;
+  }
+}

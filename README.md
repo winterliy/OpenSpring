@@ -66,3 +66,23 @@ Supabase Auth에서 이메일 가입과 확인을 사용한다. 로그인 세션
 * supabase/migrations의 첫 마이그레이션은 저장소와 읽기 정책을 만든다. 초기 데이터는 public/posts.json의 Title, Source, Date를 각각 title, source, edited_at으로 옮기고 revision 1, author OpenSpring, summary 초기 문서로 한 번 적재했다. 두 번째 마이그레이션부터 인증된 사용자만 새 버전을 추가할 수 있다. 기존 행 갱신·삭제는 허용하지 않는다.
 * 관리자는 wiki_private.editors의 alias로 편집자를 확인하고 blocked 값을 설정할 수 있다. 비공개 테이블은 API 읽기 정책을 두지 않는다. 신규 버전이 충돌하면 초안을 보존하고 최신 문서와 다시 비교한다.
 * 페이지를 불러오면 공개 최신 버전으로 검색 색인을 구성한다. 백업은 빌드 시점의 저장소 문서만 포함하며 DB 게시물이 Git에 자동 복제되지는 않는다. DB 장애 시 백업으로 읽기와 로컬 작성은 가능하고 게시 버튼은 비활성화된다.
+
+## 관리자와 Google 로그인
+
+대시보드 계정과 위키 계정은 별개다. 조직 관리자는 Supabase Dashboard의 Authentication → Users에서 직접 소유를 확인한 전용 이메일과 강력한 비밀번호로 사용자를 생성한다. 소셜 로그인에 쓰지 않는 주소를 사용한다. 본인이 소유한 이메일만 직접 확인 처리한다. 해당 사용자의 UID를 복사해 SQL Editor에서 다음 쿼리의 UID 자리에 넣는다.
+
+```sql
+insert into wiki_private.admins(user_id)
+values ('UID'::uuid)
+on conflict do nothing;
+```
+
+일반 계정은 관리자를 임명할 수 없다. 권한 회수는 SQL Editor에서 아래 명령을 실행한다.
+
+```sql
+delete from wiki_private.admins where user_id = 'UID'::uuid;
+```
+
+[사이트 관리](https://winterliy.github.io/OpenSpring/#admin)는 비밀번호로 로그인한 등록 관리자의 유효한 세션만 허용한다. Google 등 다른 인증 수단이 연결된 계정은 관리 권한을 사용할 수 없다. 사이트 공지, 일반 회원의 전체 편집 중지, 문서별 보호, 필명별 편집 차단, 최근 50건의 관리 이력을 제공한다. 공지는 페이지 이동 또는 새로고침 시 갱신된다.
+
+일반 회원 Google 로그인은 Google Cloud의 웹 OAuth 클라이언트에서 승인된 원본을 https://winterliy.github.io 로, 리디렉션 URI를 https://ajpopxowvacbpeovkokm.supabase.co/auth/v1/callback 으로 등록한다. Supabase Auth의 Google 제공자에 Client ID와 Secret을 저장하고 URL 설정에 https://winterliy.github.io/OpenSpring/ 을 허용한다. 비밀 키는 저장소에 넣지 않는다. Google 동의 화면이 테스트 상태인 경우 테스트 사용자만 사용할 수 있다.

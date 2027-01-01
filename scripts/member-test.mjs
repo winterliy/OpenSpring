@@ -5,11 +5,53 @@ export async function memberTest(browser, base) {
   page.setDefaultTimeout(9000);
   const title = "봄 실습",
     source = "---\ntitle: 봄 실습\ncategory: [위키]\n---\n# 기록\n단풍과 봄비";
+  let enabled = false,
+    authenticated = false;
   let row,
     conflict = true;
   await page.route("https://*.supabase.co/**", async (r) => {
     const request = r.request(),
       path = new URL(request.url()).pathname;
+    if (path === "/auth/v1/settings")
+      return r.fulfill({ json: { external: { google: enabled } } });
+    if (path === "/auth/v1/authorize") {
+      const u = new URL(request.url());
+      assert.equal(u.searchParams.get("provider"), "google");
+      assert(u.searchParams.has("code_challenge"));
+      const dest = new URL(u.searchParams.get("redirect_to"));
+      assert.equal(dest.origin, new URL(base).origin);
+      dest.searchParams.set("code", "test-code");
+      return r.fulfill({ status: 302, headers: { location: dest.href } });
+    }
+    if (
+      path === "/auth/v1/token" &&
+      new URL(request.url()).searchParams.get("grant_type") === "pkce"
+    ) {
+      assert.equal(request.postDataJSON().auth_code, "test-code");
+      assert(request.postDataJSON().code_verifier);
+      authenticated = true;
+    }
+    if (path === "/rest/v1/wiki_policy")
+      return r.fulfill({ json: { notice: "", paused: false } });
+    if (path === "/rest/v1/rpc/wiki_admin") {
+      if (authenticated)
+        return r.fulfill({
+          status: 403,
+          json: { message: "NATIVE_ADMIN_REQUIRED" },
+        });
+      const { op, item } = request.postDataJSON();
+      return r.fulfill({
+        json: {
+          policy: {
+            notice: op === "notice" ? item : "",
+            paused: op === "pause",
+          },
+          editors: [{ alias: "회원-test", blocked: op === "block" }],
+          locked: op === "lock" ? [item] : [],
+          events: [],
+        },
+      });
+    }
     if (path === "/rest/v1/wiki_current")
       return r.fulfill({
         json: row
@@ -61,6 +103,8 @@ export async function memberTest(browser, base) {
     const publish = page.getByRole("button", { name: "사이트에 게시" });
     await publish.click();
     const dialog = page.locator("dialog.member[open]");
+    await dialog.locator(".googleLogin").click();
+    await dialog.getByText(/연결을 준비 중/).waitFor();
     await dialog.getByText("회원가입", { exact: true }).click();
     await dialog.getByText("가입 인증 메일 받기").waitFor();
     await dialog
@@ -123,7 +167,43 @@ export async function memberTest(browser, base) {
       await page.evaluate(() => localStorage.getItem("reading")),
       null,
     );
-    console.log("membership UI and settings OK");
+    await page.keyboard.press("Escape");
+    await page.goto(base + "#admin");
+    await page.getByText("관리자 로그인", { exact: true }).click();
+    assert.equal(await dialog.locator(".googleLogin").count(), 0);
+    await dialog.locator("[type=email]").fill("test@example.invalid");
+    await dialog.locator("[type=password]").fill("test-only-password");
+    await dialog.locator("[type=submit]").click();
+    await page.waitForSelector(".adminGrid");
+    page.on("dialog", (d) => d.accept());
+    await page.getByRole("button", { name: "문서 보호", exact: true }).click();
+    await page
+      .getByRole("button", { name: "보호 해제", exact: true })
+      .waitFor();
+    await page.getByRole("button", { name: "편집 차단", exact: true }).click();
+    await page
+      .getByRole("button", { name: "차단 해제", exact: true })
+      .waitFor();
+    await page.click(".top [data-account]");
+    await dialog.getByText("로그아웃", { exact: true }).click();
+    await page.getByText("관리자 로그인", { exact: true }).waitFor();
+    enabled = true;
+    await page.goto(base + "#writer/oauth");
+    await page.fill(".editor>textarea", source);
+    await page.click(".top [data-account]");
+    await dialog.locator(".googleLogin").click();
+    await page.waitForSelector(".editor>textarea");
+    await page
+      .getByRole("button", { name: "내 계정", exact: true })
+      .first()
+      .waitFor();
+    assert(authenticated);
+    assert.equal(page.url(), base + "#writer/oauth");
+    assert.equal(await page.inputValue(".editor>textarea"), source);
+    await page.goto(base + "#admin");
+    await page.getByText(/관리 권한을 확인할 수 없습니다/).waitFor();
+    assert.equal(await page.locator(".adminGrid").count(), 0);
+    console.log("membership, Google PKCE, native admin and settings OK");
   } finally {
     await page.close();
   }

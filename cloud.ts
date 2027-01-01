@@ -1,20 +1,19 @@
+import { manage } from "./admin";
 import { createClient, type User } from "@supabase/supabase-js";
-import { modal, btn } from "./blocks";
+import { modal, btn, toast } from "./blocks";
 import { parse, url } from "./wiki";
 import type { Doc } from "./portal";
 import "./cloud.css";
 
-const client = createClient(
-  "https://ajpopxowvacbpeovkokm.supabase.co",
-  "sb_publishable_yLhN2hFuK66cr2yG7THqZw_yZg23e6f",
-  {
-    auth: {
-      storage: sessionStorage,
-      flowType: "pkce",
-      detectSessionInUrl: false,
-    },
+const api = "https://ajpopxowvacbpeovkokm.supabase.co";
+const publicKey = "sb_publishable_yLhN2hFuK66cr2yG7THqZw_yZg23e6f";
+const client = createClient(api, publicKey, {
+  auth: {
+    storage: sessionStorage,
+    flowType: "pkce",
+    detectSessionInUrl: false,
   },
-);
+});
 type Entry = {
   title: string;
   revision: number;
@@ -44,17 +43,134 @@ function refreshAccount() {
           : "로그인하고 위키를 함께 편집해 보세요"),
     );
 }
-export function mountAccount() {
-  const button = btn("로그인", () => account());
+const returnKey = "os:google-return";
+async function finishLogin() {
+  const query = new URLSearchParams(location.search);
+  const fragment = new URLSearchParams(location.hash.slice(1));
+  const code = query.get("code");
+  const failure = query.has("error") || fragment.has("error");
+  const dest = sessionStorage.getItem(returnKey);
+  if (dest === null || (!code && !failure)) return;
+  sessionStorage.removeItem(returnKey);
+  history.replaceState(
+    null,
+    "",
+    location.pathname + (dest.startsWith("#") ? dest : ""),
+  );
+  if (!code || failure) {
+    toast("Google 로그인이 취소되었거나 승인되지 않았습니다.");
+    return;
+  }
+  try {
+    const flowId = query.get("sb_flow_id");
+    const { error } = await client.auth.exchangeCodeForSession(
+      code,
+      flowId ? { flowId } : undefined,
+    );
+    if (error) throw error;
+    toast("Google 계정으로 로그인했습니다.");
+  } catch {
+    toast("인증이 만료됐습니다. 같은 탭에서 다시 로그인하세요.");
+  }
+}
+function googleLogin(d: HTMLDialogElement) {
+  const status = document.createElement("div");
+  status.setAttribute("role", "status");
+  const google = btn("Google 계정으로 계속하기", async () => {
+    google.disabled = true;
+    status.textContent = "Google 로그인 확인 중…";
+    try {
+      const config = await fetch(api + "/auth/v1/settings", {
+        headers: { apikey: publicKey },
+        cache: "no-store",
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!config.ok) throw Error();
+      if (!(await config.json()).external?.google) {
+        status.textContent =
+          "Google 로그인 연결을 준비 중입니다. 지금은 이메일로 로그인하세요.";
+        return;
+      }
+      if (!d.open) return;
+      const { data, error } = await client.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: location.origin + location.pathname,
+          skipBrowserRedirect: true,
+          queryParams: { prompt: "select_account" },
+        },
+      });
+      if (error || !data.url) throw Error();
+      sessionStorage.setItem(returnKey, location.hash);
+      location.assign(data.url);
+    } catch {
+      status.textContent =
+        "Google 로그인에 연결하지 못했습니다. 다시 시도하세요.";
+    } finally {
+      google.disabled = false;
+    }
+  });
+  google.className = "googleLogin";
+  d.append(google, status);
+}
+export async function mountAccount() {
+  const button = btn("로그인", () => account(location.hash === "#admin"));
   button.dataset.account = "";
   document.querySelector(".top")!.append(button);
-  client.auth.onAuthStateChange((_, session) => {
+  client.auth.onAuthStateChange((event, session) => {
+    const previous = user?.id;
     user = session?.user || null;
+    if (
+      location.hash === "#admin" &&
+      event !== "INITIAL_SESSION" &&
+      previous !== user?.id
+    )
+      setTimeout(() => {
+        if (location.hash === "#admin")
+          window.dispatchEvent(new Event("hashchange"));
+      }, 0);
     refreshAccount();
   });
+  await finishLogin();
+}
+export function administrator(main: HTMLElement, posts: Doc[]) {
+  if (user) {
+    manage(
+      main,
+      client,
+      posts.map((p) => p.Title).sort((a, b) => a.localeCompare(b, "ko")),
+      () => account(true),
+    );
+    return;
+  }
+  main.innerHTML =
+    "<section><h1>사이트 관리</h1><p>관리자 전용 이메일과 비밀번호로 로그인하세요.</p></section>";
+  main
+    .querySelector("section")!
+    .append(btn("관리자 로그인", () => account(true)));
 }
 export function showAccount() {
   refreshAccount();
+  if (online && location.hash !== "#admin") {
+    const notice = document.createElement("div");
+    notice.hidden = true;
+    notice.className = "cloudNotice";
+    document.querySelector("main")!.prepend(notice);
+    client
+      .from("wiki_policy")
+      .select("notice,paused")
+      .single()
+      .then(({ data }) => {
+        if (!data || !notice.isConnected) return;
+        notice.textContent = [
+          data.paused ? "일반 회원의 문서 편집이 일시 중지됐습니다." : "",
+          data.notice,
+        ]
+          .filter(Boolean)
+          .join(" · ");
+        notice.hidden = !notice.textContent;
+      });
+  }
   if (!online) {
     const alert = document.createElement("div");
     alert.className = "cloudNotice";
@@ -135,8 +251,11 @@ export async function wikiHistory(title: string) {
       Summary: x.summary,
     }));
 }
-function account() {
-  const d = modal(user ? "내 계정" : "OpenSpring", "member");
+function account(native = false) {
+  const d = modal(
+    user ? "내 계정" : native ? "관리자 로그인" : "OpenSpring",
+    "member",
+  );
   if (user) {
     const email = document.createElement("p");
     email.textContent = user.email || "";
@@ -146,6 +265,13 @@ function account() {
     links.innerHTML =
       '<a href="#space">내 작업공간</a><a href="#watch">구독</a><a href="#writer">글쓰기</a>';
     links.onclick = () => d.close();
+    client.rpc("wiki_admin", { op: "overview", item: "" }).then(({ error }) => {
+      if (!error && links.isConnected)
+        links.insertAdjacentHTML(
+          "beforeend",
+          '<a href="#admin">사이트 관리</a>',
+        );
+    });
     d.append(
       links,
       btn("로그아웃", async () => {
@@ -161,7 +287,7 @@ function account() {
   form.innerHTML = `<div class="sbar"><button type="button" aria-pressed="true">로그인</button><button type="button" aria-pressed="false">회원가입</button></div>
  <label>이메일<input type="email" required autocomplete="email" placeholder="name@example.com"></label>
  <label>비밀번호<input type="password" required minlength="8" autocomplete="current-password" placeholder="8자 이상"></label>
- <small>이메일 인증 후 바로 편집할 수 있습니다. 현재 인증 메일 발송은 Supabase 조직 팀원 주소에 한정됩니다. 로그인은 이 탭에서 유지됩니다.</small>
+ <small>이메일 인증 후 바로 편집할 수 있습니다. 이메일 가입용 인증 메일은 현재 Supabase 조직 팀원에게만 발송됩니다. 로그인은 이 탭에서 유지됩니다.</small>
  <button type="submit" class="cloudPrimary">로그인</button><output role="status"></output>`;
   const [login, join, submit] = form.querySelectorAll("button"),
     [email, password] = form.querySelectorAll("input"),
@@ -212,8 +338,12 @@ function account() {
       submit.disabled = login.disabled = join.disabled = false;
     }
   };
+  if (native) {
+    login.hidden = join.hidden = true;
+    form.querySelector("small")!.textContent =
+      "관리자 전용 이메일 계정만 사용할 수 있습니다.";
+  } else googleLogin(d);
   d.append(form);
-  email.focus();
 }
 export function publishing(
   area: HTMLTextAreaElement,
@@ -297,14 +427,18 @@ export function publishing(
           })
           .abortSignal(AbortSignal.timeout(12000));
         if (error) {
-          message.value =
-            error.code === "23505" || error.message.includes("STALE_REVISION")
-              ? "다른 편집이 먼저 저장됐습니다. 초안을 내려받은 뒤 새로고침하세요."
-              : error.message.includes("SLOW_DOWN")
-                ? "5초 후 다시 시도하세요."
-                : error.code === "42501"
-                  ? "이메일 인증과 로그인 상태를 확인하세요."
-                  : "저장 실패 · 문서 제목, 문법과 네트워크를 확인하세요.";
+          message.value = error.message.includes("EDIT_LOCKED")
+            ? "관리자가 편집을 제한한 문서입니다."
+            : error.message.includes("BLOCKED")
+              ? "편집 권한이 제한된 계정입니다."
+              : error.code === "23505" ||
+                  error.message.includes("STALE_REVISION")
+                ? "다른 편집이 먼저 저장됐습니다. 초안을 내려받은 뒤 새로고침하세요."
+                : error.message.includes("SLOW_DOWN")
+                  ? "5초 후 다시 시도하세요."
+                  : error.code === "42501"
+                    ? "이메일 인증과 로그인 상태를 확인하세요."
+                    : "저장 실패 · 문서 제목, 문법과 네트워크를 확인하세요.";
           return;
         }
         if (localStorage.getItem(key)?.replace(/\r\n/g, "\n") === source) {
