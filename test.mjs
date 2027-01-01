@@ -1,3 +1,4 @@
+import { runnerTest } from "./scripts/runner-test.mjs";
 import { studioTest } from "./scripts/studio-test.mjs";
 import { chromium } from "playwright";
 import { preview } from "vite";
@@ -375,6 +376,7 @@ try {
   await page.waitForSelector("textarea");
   assert.match(await page.inputValue("textarea"), /title: 문법 안내/);
   await studioTest(page);
+  await runnerTest(page);
   console.log("OK");
 } finally {
   await browser.close();

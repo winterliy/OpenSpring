@@ -1,3 +1,4 @@
+import { codePicker } from "./runner";
 import { space, relatedPanel, palette, writerPlus } from "./workspace";
 import { library, btn } from "./blocks";
 import { about } from "./about";
@@ -339,6 +340,7 @@ function writer(q: string) {
   const block = (kind: string, s: string) =>
     "\n```" + kind + "\n" + s + "\n```\n";
   editTools(area, update);
+  $("#tools").append(btn("코드박스", () => codePicker(area, update)));
   jumpToSection(area, location.hash.split("/")[2] || "");
   for (const [name, s] of Object.entries({
     ...Object.fromEntries(

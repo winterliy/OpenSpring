@@ -330,7 +330,8 @@ export async function render(
       }),
   );
 
-  let checklist = 0;
+  let checklist = 0,
+    uiIndex = 0;
   for (const el of root.querySelectorAll("code[class]")) {
     const kind = el.className.replace("language-", ""),
       data = el.textContent.trim();
@@ -403,10 +404,12 @@ export async function render(
           box,
           kind,
           data,
-          kind === "checklist" && root.dataset.doc
-            ? "osChecklist:" +
+          kind === "ui" && root.dataset.doc
+            ? "os:db:" + JSON.stringify([root.dataset.doc, uiIndex++, data])
+            : kind === "checklist" && root.dataset.doc
+              ? "osChecklist:" +
                 JSON.stringify([root.dataset.doc, checklist++, data])
-            : "",
+              : "",
         ))
       )
         continue;

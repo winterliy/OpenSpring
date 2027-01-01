@@ -1,0 +1,74 @@
+.studio.codebox {
+  border: 1px solid var(--line-strong);
+  background: var(--paper);
+  border-radius: 15px;
+  padding: 14px;
+  margin: 18px 0;
+  min-width: 0;
+}
+.studio.codebox .sbar {
+  margin-top: 0;
+  gap: 6px;
+}
+.studio.codebox button {
+  padding: 6px 10px;
+}
+.studio.codebox button:last-child {
+  color: white;
+  background: #08764c;
+}
+.studio.codebox textarea {
+  font:
+    14px/1.7 ui-monospace,
+    monospace;
+  tab-size: 2;
+  white-space: pre;
+  resize: vertical;
+  background: #14202b;
+  color: #e0f6e9;
+  border-radius: 10px;
+  padding: 16px;
+}
+.codebox .execution {
+  overflow: auto;
+  max-height: 420px;
+}
+.codebox .execution pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--bg);
+  color: var(--ink);
+  padding: 12px;
+}
+.codebox .execution .failed {
+  color: var(--negative);
+}
+.codebox .execution table {
+  min-width: 0;
+  width: max-content;
+  min-width: 100%;
+}
+.studio .dbBody td button {
+  margin: 2px;
+}
+.studio .dbEdit label {
+  display: grid;
+  margin-bottom: 10px;
+}
+.studio .dbEdit input {
+  width: 100%;
+}
+.studio.codebox .sbar select {
+  margin-right: auto;
+  font-weight: 700;
+}
+.studio.codebox .sbar [hidden] {
+  display: none !important;
+}
+@media (max-width: 600px) {
+  .studio.codebox textarea {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    min-height: 166px;
+  }
+}

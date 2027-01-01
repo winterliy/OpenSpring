@@ -1,3 +1,4 @@
+import { codebox } from "./runner";
 import { esc } from "./wiki";
 import "./studio.css";
 
@@ -103,7 +104,7 @@ export function toast(label: string, undo?: () => void) {
 }
 let seq = 0;
 const kinds = new Set(Object.values(samples).map((x) => x.split(" ")[0]));
-export function components(box: HTMLElement, data: string) {
+export function components(box: HTMLElement, data: string, key = "") {
   box.className = "studio widgets";
   const lines = data.split("\n").filter((s) => s.trim());
   if (lines.length > 60) throw Error("블록당 60개까지 지원합니다.");
@@ -133,7 +134,7 @@ export function components(box: HTMLElement, data: string) {
       return p;
     };
     if (k === "database") {
-      database(group, items);
+      database(group, items, key ? key + ":" + box.children.length : "");
       continue;
     }
     if (["range", "slider", "stepper", "meter"].includes(k)) {
@@ -400,6 +401,17 @@ export function library(root: HTMLElement, insert?: (source: string) => void) {
       preview = pane.querySelector("div")!,
       bar = pane.querySelector<HTMLElement>(".sbar")!;
     data.value = samples[label];
+    preview.addEventListener("spring-row-change", (event) => {
+      const lines = data.value.split("\n");
+      const { index, value } = (event as CustomEvent).detail;
+      const line = lines
+        .map((s, i) => (s.trim() ? i : -1))
+        .filter((i) => i >= 0)[index];
+      if (line !== undefined) {
+        lines[line] = value;
+        data.value = lines.join("\n");
+      }
+    });
     const use = btn(insert ? "본문에 삽입" : "Writer에서 열기", () => {
       const source = fence(data.value);
       if (insert) insert(source);
@@ -460,13 +472,18 @@ export function newDraft() {
   );
 }
 // Embedded rows stay independent from the reader's private workspace.
-function database(group: HTMLElement, items: string[]) {
-  const rows = items.map((x) => {
+function database(group: HTMLElement, items: string[], key: string) {
+  const initial = items.map((x) => {
     const [name, state, day] = x.split(";").map((s) => s.trim());
     if (!name || !state || !day || !/^\d{4}-\d{2}-\d{2}$/.test(day))
       throw Error("항목마다 이름;상태;YYYY-MM-DD를 입력하세요.");
     return { name, state, day };
   });
+  type Row = (typeof initial)[number];
+  let rows: Row[] =
+    key && localStorage.getItem(key)
+      ? JSON.parse(localStorage.getItem(key)!)
+      : [...initial];
   const controls = document.createElement("div"),
     body = document.createElement("div");
   controls.className = "sbar";
@@ -477,9 +494,12 @@ function database(group: HTMLElement, items: string[]) {
   query.setAttribute("aria-label", "항목 검색");
   const status = document.createElement("select");
   status.setAttribute("aria-label", "상태 필터");
-  status.append(new Option("전체 상태", ""));
-  for (const s of new Set(rows.map((r) => r.state)))
-    status.append(new Option(s, s));
+  function options() {
+    status.replaceChildren(new Option("전체 상태", ""));
+    for (const s of new Set(rows.map((r) => r.state)))
+      status.append(new Option(s, s));
+  }
+  options();
   let mode = "표",
     ascending = true;
   const order = btn("날짜 ↑", () => {
@@ -494,8 +514,120 @@ function database(group: HTMLElement, items: string[]) {
     }),
   );
   controls.append(...tabs, query, status, order);
-  group.append(controls, body);
+  const tools = document.createElement("div"),
+    notice = document.createElement("small");
+  tools.className = "sbar";
+  const sql = document.createElement("details");
+  sql.innerHTML = "<summary>SQL로 조회하기</summary>";
+  codebox(
+    sql,
+    "run-sql",
+    "SELECT state, COUNT(*) AS total FROM items GROUP BY state ORDER BY total DESC;",
+    () => rows,
+  );
+  const describe = () =>
+    (notice.textContent =
+      rows.length +
+      "행 · " +
+      (key
+        ? "수정 내용은 이 브라우저에만 저장됩니다."
+        : "미리보기 전용 · 바뀐 행은 블록 복사로 가져오세요."));
+  const serialize = () =>
+    [
+      "database",
+      group.querySelector("legend")!.textContent,
+      ...rows.map((x) => [x.name, x.state, x.day].join(";")),
+    ].join(" | ");
+  function change(next: Row[]) {
+    if (key)
+      try {
+        localStorage.setItem(key, JSON.stringify(next));
+      } catch {
+        toast("저장 공간이 부족합니다.");
+        return;
+      }
+    rows = next;
+    if (!key)
+      group.dispatchEvent(
+        new CustomEvent("spring-row-change", {
+          bubbles: true,
+          detail: {
+            value: serialize(),
+            index: Array.from(group.parentElement!.children).indexOf(group),
+          },
+        }),
+      );
+    options();
+    query.value = "";
+    describe();
+    draw();
+    sql.querySelector(".execution")!.replaceChildren();
+  }
+  function edit(old?: Row) {
+    const d = modal(old ? "행 수정" : "행 추가");
+    const fields = document.createElement("div");
+    fields.className = "dbEdit";
+    fields.innerHTML =
+      '<label>이름<input required maxlength="160"></label><label>상태<input required maxlength="40"></label><label>날짜<input type="date" required></label><output></output>';
+    const [n, s, t] = fields.querySelectorAll("input");
+    n.value = old?.name || "";
+    s.value = old?.state || "예정";
+    t.value = old?.day || "";
+    const save = () => {
+      if (![n, s, t].every((i) => i.reportValidity())) return;
+      const row = { name: n.value.trim(), state: s.value.trim(), day: t.value };
+      if (
+        !row.name ||
+        !row.state ||
+        /[|;\x60]/.test(row.name + row.state) ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(row.day)
+      ) {
+        fields.querySelector("output")!.textContent =
+          "이름과 상태에 세로줄, 세미콜론, 백틱을 쓰지 말고 네 자리 연도를 입력하세요.";
+        return;
+      }
+      change(old ? rows.map((x) => (x === old ? row : x)) : [...rows, row]);
+      d.close();
+    };
+    d.append(fields, btn("행 저장", save));
+    n.focus();
+  }
+  const add = btn("＋ 행 추가", () => edit());
+  tools.append(
+    add,
+    btn("블록 복사", async () => {
+      const src = fence(serialize());
+      try {
+        await navigator.clipboard.writeText(src);
+        toast("위키 블록을 복사했습니다");
+      } catch {
+        const d = modal("블록 복사"),
+          t = document.createElement("textarea");
+        t.value = src;
+        d.append(t);
+        t.select();
+      }
+    }),
+    btn("JSON 내보내기", () => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(
+        new Blob([JSON.stringify(rows, null, 2)], { type: "application/json" }),
+      );
+      a.download = "items.json";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }),
+    btn("원본 복원", () => {
+      if (confirm("수정한 행을 지우고 원본을 복원할까요?")) {
+        change([...initial]);
+        if (key) localStorage.removeItem(key);
+      }
+    }),
+  );
+  describe();
+  group.append(controls, body, tools, notice, sql);
   function draw() {
+    add.disabled = rows.length >= 60;
     tabs.forEach((t) =>
       t.setAttribute("aria-pressed", String(t.textContent === mode)),
     );
@@ -515,12 +647,23 @@ function database(group: HTMLElement, items: string[]) {
     if (mode === "표") {
       const table = document.createElement("table");
       table.innerHTML =
-        "<thead><tr><th>이름</th><th>상태</th><th>날짜</th></tr></thead>";
+        "<thead><tr><th>이름</th><th>상태</th><th>날짜</th><th>편집</th></tr></thead>";
       body.append(table);
       const tbody = table.createTBody();
       for (const item of visible) {
         const row = tbody.insertRow();
         for (const v of Object.values(item)) row.insertCell().textContent = v;
+        row.insertCell().append(
+          btn("수정", () => edit(item)),
+          btn("삭제", () => {
+            const at = rows.indexOf(item);
+            change(rows.filter((x) => x !== item));
+            toast("행 삭제", () => {
+              if (rows.length < 60 && !rows.includes(item))
+                change([...rows.slice(0, at), item, ...rows.slice(at)]);
+            });
+          }),
+        );
       }
       return;
     }

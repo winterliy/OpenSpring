@@ -38,3 +38,9 @@ database | 검토 | 초안;완료;2027-01-02 | 교정;예정;2027-01-05
 ## 확인
 
 npm run build 후 npm test를 실행한다. scripts/studio-test.mjs는 전체 예제 렌더링과 대표 동작, 모바일 너비를 검사한다.
+
+## 실행 코드박스와 개인 표
+
+Writer의 코드박스에서 언어를 선택한다. run-js와 run-sql은 각각 QuickJS와 SQLite를 전용 Web Worker에서 실행한다. code-python, code-go, code-rust 등은 표시와 편집용이다. 같은 창에서 언어별로 편집한 코드가 유지되며 삽입한 언어와 본문만 .ispr에 저장된다. 본문 코드 실행은 독자가 실행 버튼이나 단축키를 누를 때 시작한다. JavaScript는 동기식이고 브라우저 API를 노출하지 않는다. SQL과 JavaScript 모두 실행 단위로 초기화한다.
+
+게시된 데이터베이스의 행 편집은 예외적으로 브라우저에 저장된다. 원본 블록 내용이나 위치가 바뀌면 별도 사본으로 열린다. JSON 내보내기 또는 블록 복사를 사용해 보관한다. SQL 조회는 필터와 관계없이 전체 행을 items(name, state, day)에 복사한다. SQL 변경은 실행이 끝나면 사라진다. 실습은 위키의 ‘실행 코드박스’ 문서를 참고한다.
