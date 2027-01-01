@@ -11,7 +11,7 @@ const server = await createServer({
 let browser;
 try {
   await server.listen();
-  browser = await chromium.launch({ channel: "chrome" });
+  browser = await chromium.launch({ headless: true });
   const page = await browser.newPage();
   await page.route("**/wiki-inline-test", (route) =>
     route.fulfill({ contentType: "text/html", body: "<article></article>" }),

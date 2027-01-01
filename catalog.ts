@@ -59,9 +59,16 @@ export const names: Record<string, string> = Object.assign(
   {},
   ...Object.values(sections),
 );
+const official = "https://winterliy.github.io/INAZINA/";
+export function resolvePlaza(path?: string) {
+  return path === undefined || path === "naru"
+    ? official + "naru/?route=/board"
+    : official;
+}
+
 export const destinations: Readonly<Record<string, string>> = Object.freeze({
-  works: "https://winterliy.github.io/INAZINA/",
-  plaza: "https://winterliy.github.io/INAZINA/naru/?route=/board",
+  works: official,
+  plaza: resolvePlaza(import.meta.env?.VITE_INAZINA_PLAZA_PATH),
 });
 export const personalNames = sections["일상 기록"];
 export const publishingKinds = [

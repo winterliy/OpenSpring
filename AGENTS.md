@@ -1,5 +1,7 @@
 # OpenSpring 에이전트 규칙
 
+- 모든 세션에서 일반 Chrome 실행과 사용자 브라우저 연결을 금지한다. 브라우저 자동화는 MAIN에서만 Playwright 전용 Chromium Headless Shell로 실행한다. Fork와 하위 에이전트는 비브라우저 검사만 수행한다.
+
 이 지침은 하위 에이전트에도 적용한다. 구조 분석에는 codebase-memory 스킬을 사용하고 색인에서 빠진 항목은 소스와 테스트로 확인한다.
 
 - MAIN은 사용자 지정 총괄 세션이다. 브랜치명으로 MAIN 권한을 얻을 수 없다.

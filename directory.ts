@@ -1,3 +1,4 @@
+import { classifyService } from "./modules/AJ/routes";
 import {
   sections,
   names,
@@ -140,6 +141,7 @@ export function directory(main: HTMLElement, special: string[][]) {
   list.after(guide);
   let active: Record<string, string[]> | undefined;
   let lastQuery = "";
+  const anchors = new Map<string, HTMLAnchorElement>();
   find.oninput = () => show(active || topics);
   function show(groups: Record<string, string[]>) {
     const query = normalize(find.value);
@@ -161,8 +163,16 @@ export function directory(main: HTMLElement, special: string[][]) {
       num.textContent = String(paths.length);
       h.append(key, " ", num);
       for (const path of paths) {
+        const cached = anchors.get(path);
+        if (cached) {
+          if (cached.target === "_blank") guide.hidden = false;
+          links.append(cached);
+          continue;
+        }
         const a = document.createElement("a");
-        const external = Object.hasOwn(destinations, path);
+        const kind = classifyService(path);
+        a.setAttribute("data-service-kind", kind);
+        const external = kind === "external";
         a.href =
           path === "works"
             ? workspaceLink
@@ -175,16 +185,16 @@ export function directory(main: HTMLElement, special: string[][]) {
           a.target = "_blank";
           a.rel = "noopener noreferrer";
         }
-        const fallback =
-          path === "works" && workspaceLink === destinations.works;
+        const fallback = external && a.href === destinations.works;
         a.textContent = services.get(path)! + (external ? " ↗" : "");
-        if (Object.hasOwn(serviceAliases, path)) {
+        if (fallback || Object.hasOwn(serviceAliases, path)) {
           const small = document.createElement("small");
           small.textContent = fallback
             ? " · INAZINA 공식 사이트"
             : " · " + serviceAliases[path][1];
           a.append(small);
         }
+        anchors.set(path, a);
         links.append(a);
       }
       list.append(h, links);

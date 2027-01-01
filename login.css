@@ -248,3 +248,38 @@ dialog.studio.signin[open] {
   border-color: currentColor;
   font-weight: 700;
 }
+
+.accountGrid .accountProtection {
+  grid-column: 1 / -1;
+  margin-top: 16px;
+  text-align: left;
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.accountProtection summary {
+  cursor: pointer;
+  color: var(--green);
+  font-weight: 700;
+}
+.accountGrid aside .accountProtection p {
+  margin: 12px 0;
+  white-space: normal;
+}
+.accountProtection button,
+.accountProtection a {
+  display: block;
+  margin: 8px 0;
+  min-height: 36px;
+}
+.accountProtection details,
+.accountProtection section {
+  margin-block: 16px;
+}
+.accountProtection img,
+.accountProtection input {
+  max-width: 100%;
+}
+.accountProtection button[hidden] {
+  display: none;
+}

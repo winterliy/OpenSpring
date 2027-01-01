@@ -2,7 +2,8 @@ import repos from "./repositories.json";
 import { esc, url } from "./wiki";
 import { references, type Doc } from "./portal";
 import "./projects.css";
-const site = "https://winterliy.github.io/INAZINA/";
+import { directory } from "./modules/AI/directory";
+import { showPage } from "./modules/AI/pages";
 const hub = "https://github.com/winterliy/";
 const w = (t: string) => "#w/" + url(t);
 const watch = () =>
@@ -13,34 +14,31 @@ const options = (keys: string[]) =>
   [...new Set(keys)].map((k) => "<option>" + esc(k) + "</option>").join("");
 export function projectMenu(main: HTMLElement, posts: Doc[]) {
   document.title = "winterliy 프로젝트 · OpenSpring";
-  main.innerHTML = `<div class="projects"><h1>프로젝트 둘러보기</h1><p>winterliy의 공개 저장소 ${repos.length}개 · 2027년 1월 1일 기준</p><nav><input aria-label="저장소 찾기" placeholder="이름이나 설명으로 찾기"><select aria-label="주 언어"><option value="">모든 언어</option>${options(repos.map((r) => r.lang))}</select><select aria-label="정렬"><option>이름순</option><option>최근 생성순</option></select><a href="#inazina">INAZINA 안내 ↗</a></nav><div class="repoList"></div></div>`;
+  main.innerHTML = `<div class="projects"><h1>프로젝트 둘러보기</h1><p>winterliy의 공개 저장소 ${repos.length}개 · 2027년 1월 1일 기준</p><nav aria-label="프로젝트 필터"><input aria-label="저장소 찾기" placeholder="이름이나 설명으로 찾기"><select aria-label="주 언어"><option value="">모든 언어</option>${options(repos.map((r) => r.lang))}</select><select aria-label="정렬"><option>이름순</option><option>최근 생성순</option></select>
+ <select aria-label="문서 연결 상태"><option value="">전체 문서 상태</option><option value="linked">문서 있음</option><option value="missing">문서 없음</option></select>
+ <a href="#inazina">INAZINA 안내 ↗</a></nav>
+ <output class="repoStats" aria-live="polite" aria-atomic="true"></output><div class="repoList"></div></div>`;
   const input = main.querySelector("input")!,
-    [language, order] = main.querySelectorAll("select");
+    [language, order, state] = main.querySelectorAll("select");
+  const filter = directory(repos, posts);
+  const linked = filter("", "").filter((r) => r.available).length;
+  const summary = main.querySelector("output")!;
   function draw() {
-    const items = repos
-      .map((r) => ({
-        ...r,
-        desc: posts.find((p) => p.Title === r.title)?.desc || "",
-      }))
-      .filter(
-        (r) =>
-          (!language.value || r.lang === language.value) &&
-          [r.slug, r.title, r.desc]
-            .join(" ")
-            .toLowerCase()
-            .includes(input.value.toLowerCase()),
-      );
+    const items = filter(input.value, language.value).filter(
+      (r) => !state.value || r.available === (state.value === "linked"),
+    );
+    summary.textContent = `전체 ${repos.length}개 중 문서 있음 ${linked}개 · 문서 없음 ${repos.length - linked}개 · 필터 결과 ${items.length}개`;
     if (order.selectedIndex) items.sort((a, b) => b.date.localeCompare(a.date));
     main.querySelector(".repoList")!.innerHTML =
       items
         .map(
           (r) =>
-            `<div class="panel"><small>${esc(r.lang)} · ${r.date}</small><h2><a href="${w(r.title)}">${esc(r.slug)}</a></h2><p>${esc(r.desc)}</p><a href="${hub + r.slug}">GitHub ↗</a></div>`,
+            `<div class="panel"><small>${esc(r.lang)} · ${r.date}</small><h2><a href="${r.available ? w(r.title) : "#search/" + url(r.title)}">${esc(r.slug)}</a></h2><p>${r.available ? esc(r.desc) : "문서가 목록에 없습니다. 제목으로 검색하세요."}</p><a href="${hub + r.slug}">GitHub ↗</a></div>`,
         )
         .join("") || "조건에 맞는 저장소가 없습니다.";
   }
   input.oninput = draw;
-  order.onchange = language.onchange = draw;
+  state.onchange = order.onchange = language.onchange = draw;
   draw();
 }
 export function watchlist(main: HTMLElement, posts: Doc[]) {
@@ -48,8 +46,9 @@ export function watchlist(main: HTMLElement, posts: Doc[]) {
   main.innerHTML =
     '<section class="studio forum spacePage"><div class="spaceHead"><div><h1>문서 구독</h1><p>이 브라우저에서 마지막으로 읽은 뒤 변경된 문서를 표시합니다.</p></div></div><div id="watched"></div></section>';
   const box = main.querySelector("#watched")!;
+  const byTitle = new Map(posts.map((doc) => [doc.Title, doc]));
   for (const [title, date] of saved) {
-    const p = posts.find((doc) => doc.Title === title);
+    const p = byTitle.get(title);
     const row = document.createElement("div");
     row.className = "row";
     row.innerHTML = `<a href="${w(title)}">${esc(title)}</a><small>${!p ? "삭제 또는 이동" : date !== p.Date ? "● 변경됨" : "읽음"}</small><button>구독 해제</button>`;
@@ -67,7 +66,7 @@ export function watchlist(main: HTMLElement, posts: Doc[]) {
 export function related(root: HTMLElement, p: Doc, posts: Doc[]) {
   const saved = watch(),
     toggle = document.createElement("button");
-  if (saved.has(p.Title)) {
+  if (saved.has(p.Title) && saved.get(p.Title) !== p.Date) {
     saved.set(p.Title, p.Date);
     save(saved);
   }
@@ -91,7 +90,7 @@ export function related(root: HTMLElement, p: Doc, posts: Doc[]) {
       '<a class="inaJump" href="#inazina">INAZINA 서비스 가이드 →</a>',
     );
   if (intro.children.length) root.before(intro);
-  const outgoing = references(p);
+  const outgoing = new Set(references(p));
   const near = posts
     .filter((d) => d !== p)
     .map((d) => {
@@ -99,9 +98,9 @@ export function related(root: HTMLElement, p: Doc, posts: Doc[]) {
       const common = d.cats.filter((c) => p.cats.includes(c));
       const score =
         common.length * 2 +
-        Number(outgoing.includes(d.Title)) * 4 +
+        Number(outgoing.has(d.Title)) * 4 +
         Number(links.includes(p.Title)) * 4 +
-        new Set(links.filter((t) => outgoing.includes(t))).size;
+        new Set(links.filter((t) => outgoing.has(t))).size;
       return { d, score };
     })
     .filter((r) => r.score > 0)
@@ -125,78 +124,8 @@ export function related(root: HTMLElement, p: Doc, posts: Doc[]) {
     );
 }
 export function inazina(main: HTMLElement, posts: Doc[]) {
-  document.title = "INAZINA 서비스 가이드 · OpenSpring";
-  const cmds =
-    posts
-      .find((p) => p.Title === "INAZINA/명령어")
-      ?.body.split("\n")
-      .filter((line) => line.includes(" | /"))
-      .map((line) => line.split(" | ")) || [];
-  const sections = [
-    ["시작하기", "서버 연결과 개인 등록"],
-    ["지갑과 은행", "계좌·송금·환전·신용"],
-    ["거래소", "호가·주문·가상 증권"],
-    ["나루", "웹 거래 화면과 광장"],
-    ["명령어", "전체 명령과 사용법"],
-  ];
-  main.innerHTML = `<div class="ina">
- <nav><a href="#projects">← 프로젝트</a><a href="#inazina/commands">명령어 찾기</a><a href="${w("INAZINA (시뮬레이터)")}">위키 본문</a><a href="${site}">공식 사이트 ↗</a></nav>
- <div class="inaHero"><small>OPENSPRING　/　SERVICE GUIDE</small><h1>INAZINA<span>.</span></h1>
- <p>Discord에서 시작하는 가상 경제.<br>국가에 가입하고, 지갑을 열고, 나루에서 시장을 살펴보세요.</p>
- <div><a href="${w("INAZINA/시작하기")}">처음 시작하기 →</a><a href="${site}#invite">공식 초대 안내 ↗</a></div></div>
- <div class="guideGrid">${sections.map(([t, d], i) => '<a href="' + w("INAZINA/" + t) + '"><small>0' + (i + 1) + " ↗</small><b>" + t + "</b>" + d + "</a>").join("")}</div>
- <div class="inaDesk"><h2>명령어 찾기</h2><p>명령 이름을 복사해 Discord에서 사용하세요. [ ]는 필수, ( )는 선택 항목입니다.</p>
- <nav><input aria-label="명령어 검색" placeholder="예: 송금, 주식, /내주문"><select aria-label="명령어 분류"><option value="">전체 분야</option>${options(cmds.map((r) => r[0]))}</select><output></output></nav>
- <div class="cmdList"></div></div>
- <div class="inaSupport"><h2>공식 문서와 도움받기</h2><p>이 페이지는 OpenSpring에서 정리한 이용 안내입니다. 계정 관리와 실제 서비스 문의는 공식 사이트에서 진행하세요.</p>
- <nav>${[
-   ["help/", "도움말"],
-   ["operations/", "운영규칙"],
-   ["terms/", "이용약관"],
-   ["privacy/", "개인정보 처리방침"],
-   ["notices/", "개정 공지"],
-   ["#support", "문의·신고"],
- ]
-   .map(([path, label]) => '<a href="' + site + path + '">' + label + " ↗</a>")
-   .join("")}</nav>
- <nav><a href="${hub}INAZINA">공개 소스 ↗</a><a href="${w("INAZINA (법인)")}">법인 문서</a></nav></div></div>`;
-  const search = main.querySelector("input")!,
-    filter = main.querySelector("select")!,
-    list = main.querySelector<HTMLElement>(".cmdList")!;
-  function draw() {
-    const found = cmds.filter(
-      (r) =>
-        (!filter.value || r[0] === filter.value) &&
-        r.join(" ").toLowerCase().includes(search.value.trim().toLowerCase()),
-    );
-    main.querySelector("output")!.textContent =
-      found.length + " / " + cmds.length;
-    list.replaceChildren();
-    for (const [category, command, help = ""] of found) {
-      const row = document.createElement("div");
-      row.innerHTML = `<small>${esc(category)}</small><code>${esc(command)}</code><span>${esc(help)}</span><button>복사</button>`;
-      const b = row.querySelector("button")!;
-      b.onclick = async () => {
-        const name = command.split(" ")[0];
-        try {
-          await navigator.clipboard.writeText(name);
-          b.textContent = "복사됨";
-        } catch {
-          prompt("명령어", name);
-        }
-      };
-      list.append(row);
-    }
-    if (!found.length)
-      list.textContent =
-        "일치하는 명령이 없습니다. 다른 단어나 분야를 선택하세요.";
-    list.scrollTop = 0;
-  }
-  search.oninput = draw;
-  filter.onchange = draw;
-  draw();
-  if (location.hash.endsWith("/commands")) {
-    search.focus();
-    main.querySelector(".inaDesk")!.scrollIntoView();
-  }
+  return showPage(main, async () => {
+    const page = await import("./modules/AI/guide");
+    return () => page.inazina(main, posts);
+  });
 }

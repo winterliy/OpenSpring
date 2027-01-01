@@ -433,3 +433,83 @@ body:has(.present) {
     break-before: page;
   }
 }
+
+.routeNotice {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+body form input:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: -2px;
+}
+@media (pointer: coarse) {
+  button:not([hidden]),
+  .skipMain {
+    min-height: 24px;
+    min-width: 24px;
+  }
+}
+@media (forced-colors: active) {
+  :is(button, input, textarea, select, .skipMain) {
+    border: 1px solid ButtonText !important;
+  }
+  :focus-visible {
+    outline: 3px solid Highlight !important;
+    outline-offset: -3px !important;
+  }
+  a:not(.skipMain) {
+    text-decoration: underline;
+  }
+}
+
+@media (max-width: 820px) {
+  .grid > *,
+  .editor > *,
+  main article {
+    min-inline-size: 0;
+  }
+  .skipMain {
+    top: max(12px, env(safe-area-inset-top));
+    left: max(12px, env(safe-area-inset-left));
+    max-width: calc(
+      100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)
+    );
+  }
+  .skipMain:not(:focus) {
+    transform: translateY(calc(-100% - 24px - env(safe-area-inset-top)));
+  }
+}
+@media (pointer: coarse) {
+  :is(input, textarea, select):focus {
+    font-size: max(1rem, 16px);
+    scroll-margin-block: 1rem;
+  }
+}
+@media (forced-colors: active) {
+  :is(
+    [aria-current]:not([aria-current="false"]),
+    [aria-selected="true"],
+    [aria-pressed="true"]
+  ) {
+    border-block-end: 3px solid Highlight !important;
+    font-weight: bold;
+  }
+  :is(button, input, textarea, select):disabled {
+    color: GrayText !important;
+    border-color: GrayText !important;
+  }
+  :is(td, th) {
+    border-color: CanvasText;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html,
+  body,
+  body * {
+    scroll-behavior: auto !important;
+  }
+}

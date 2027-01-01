@@ -1,9 +1,21 @@
+import { groups } from "./modules/Q/groups";
 import { client, currentMember } from "./cloud";
-import { btn, toast } from "./blocks";
+import { btn, toast, modal } from "./blocks";
 import { names } from "./catalog";
 import { esc } from "./wiki";
 import { avatar } from "./spaces";
 import { empty, gate, split } from "./shell";
+import { pickContact } from "./modules/Q/contacts";
+import {
+  letterFields,
+  chatFields,
+  sameIds,
+  mailboxKey,
+  loadFlags,
+  pack,
+  unpack,
+  type Attachment,
+} from "./modules/Q/model";
 type Letter = {
   id: string;
   sender: string;
@@ -20,11 +32,13 @@ const time = (s: string) =>
 export async function inbox(host: HTMLElement, kind: string, peer: string) {
   const chat = kind === "chat",
     mail = kind === "mail";
-  if (!currentMember()) {
+  const uid = currentMember()?.id;
+  if (!uid) {
     host.append(gate("로그인하면 회원과 주고받은 메시지를 볼 수 있습니다."));
     return;
   }
   const { data: me } = await client.rpc("portal_identity");
+  if (!host.isConnected || currentMember()?.id !== uid) return;
   if (!me) {
     host.append(empty("계정과 활동 권한을 확인하세요."));
     return;
@@ -49,6 +63,24 @@ export async function inbox(host: HTMLElement, kind: string, peer: string) {
     list = host.querySelector<HTMLElement>(".hubMessages")!,
     bar = host.querySelector(".sbar")!;
   to.value = peer;
+  const key = mailboxKey(uid, kind);
+  let flags = loadFlags(null);
+  try {
+    if (!chat) flags = loadFlags(localStorage.getItem(key));
+  } catch {}
+  let archive = false;
+  let remote: boolean | undefined;
+  const saving = new Set<string>();
+  const sync = document.createElement("span");
+  const localNotice =
+    " 읽음·보관은 이 기기 계정별로 최근 설정 500건을 기억하며 받은 메시지 최근 100건을 분류합니다.";
+  let cached: Letter[] = [];
+  let cachedView = "";
+  let pending = "";
+  let interval = 5000,
+    nextPoll = 0;
+  let attachment: Attachment | undefined;
+  const attachmentNote = document.createElement("span");
   let sent = false,
     serial = 0,
     last = "",
@@ -63,7 +95,7 @@ export async function inbox(host: HTMLElement, kind: string, peer: string) {
         .delete()
         .eq("id", r.id);
       if (error) toast("회수 실패");
-      else show();
+      else show(false, true);
     });
   function rooms(data: Letter[]) {
     const seen = new Set<string>();
@@ -90,11 +122,37 @@ export async function inbox(host: HTMLElement, kind: string, peer: string) {
   }
   function letters(data: Letter[]) {
     for (const r of data) {
+      const state = flags.get(r.id) || {};
+      if (!sent && Boolean(state.archived) !== archive) continue;
       const mine = r.sender === me,
         other = mine ? r.recipient : r.sender;
       const item = document.createElement("div");
       item.className = "hubBody";
-      item.innerHTML = `<div><strong>${mine ? "받는 사람 " : ""}${esc(other)}</strong><small>${time(r.created_at)}</small></div><b>${esc(r.subject)}</b><p>${esc(r.body)}</p>`;
+      const content = mail
+        ? unpack(r.body)
+        : { message: r.body, file: undefined };
+      item.innerHTML = `<div><strong>${mine ? "받는 사람 " : ""}${esc(other)}</strong><small>${time(r.created_at)}</small></div><b>${esc(r.subject)}</b><p>${esc(content.message)}</p>`;
+      const file = content.file;
+      if (file)
+        item.append(
+          btn("텍스트 첨부 열기 · " + file.name, () => {
+            const d = modal("첨부 파일", "side");
+            const preview = document.createElement("pre");
+            preview.textContent = file.text;
+            d.append(
+              preview,
+              btn("텍스트 저장", () => {
+                const a = document.createElement("a");
+                a.href = URL.createObjectURL(
+                  new Blob([file.text], { type: "text/plain;charset=utf-8" }),
+                );
+                a.download = "openspring-" + r.id + ".txt";
+                a.click();
+                setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+              }),
+            );
+          }),
+        );
       const acts = document.createElement("div");
       acts.className = "quiet";
       acts.append(
@@ -106,6 +164,54 @@ export async function inbox(host: HTMLElement, kind: string, peer: string) {
           text.focus();
         }),
       );
+      if (!sent) {
+        const change = async (field: "read" | "archived") => {
+          if (saving.has(r.id) || currentMember()?.id !== uid) return;
+          if (remote) {
+            saving.add(r.id);
+            try {
+              const { error } = await client.rpc("q_mailbox", {
+                expected_owner: uid,
+                kind,
+                target: r.id,
+                attribute: field,
+                enabled: !state[field],
+              });
+              if (error) throw error;
+              if (
+                !item.isConnected ||
+                currentMember()?.id !== uid ||
+                cached !== data
+              )
+                return;
+            } catch {
+              toast("메일 상태를 저장하지 못했습니다.");
+              return;
+            } finally {
+              saving.delete(r.id);
+            }
+          }
+          last = "";
+          flags.delete(r.id);
+          flags.set(r.id, { ...state, [field]: !state[field] });
+          try {
+            if (!remote)
+              localStorage.setItem(key, JSON.stringify([...flags].slice(-500)));
+          } catch {
+            toast("이 화면에만 반영했습니다.");
+          }
+          list.replaceChildren();
+          letters(data);
+          if (!list.childElementCount)
+            list.append(empty("최근 100건에 메시지가 없습니다."));
+        };
+        acts.append(
+          btn(state.read ? "안 읽음으로 표시" : "읽음으로 표시", () =>
+            change("read"),
+          ),
+          btn(archive ? "받은함으로" : "보관", () => change("archived")),
+        );
+      }
       if (mine) acts.append(recall(r));
       item.append(acts);
       list.append(item);
@@ -115,25 +221,110 @@ export async function inbox(host: HTMLElement, kind: string, peer: string) {
     open = to.value = name;
     show();
   }
-  async function show() {
+  async function show(poll = false, force = false) {
+    const view = JSON.stringify([open, sent, archive]);
+    if (!force && pending === view) return;
+    if (cachedView && cachedView !== view) {
+      list.replaceChildren(empty("불러오는 중…"));
+      last = cachedView = "";
+      cached = [];
+    }
+    if (!poll) {
+      interval = 5000;
+      nextPoll = 0;
+    }
+    pending = view;
     const ticket = ++serial;
-    let request = client
-      .from("portal_letters")
-      .select("*")
-      .eq("channel", kind)
-      .order("created_at", { ascending: false })
-      .limit(100);
-    if (!chat) request = request.eq(sent ? "sender" : "recipient", me);
-    const { data, error } = await request;
-    if (ticket !== serial || !host.isConnected) return;
-    if (error) {
-      last = "";
+    const valid = () =>
+      ticket === serial && host.isConnected && currentMember()?.id === uid;
+    const query = (fields: string) => {
+      let request = client
+        .from("portal_letters")
+        .select(fields)
+        .eq("channel", kind)
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .limit(100);
+      if (!chat) return request.eq(sent ? "sender" : "recipient", me);
+      if (
+        open &&
+        [me, open].every((alias) => /^회원-[a-zA-Z0-9]+$/.test(alias))
+      ) {
+        const peerFilter =
+          "and(sender.eq." +
+          me +
+          ",recipient.eq." +
+          open +
+          "),and(sender.eq." +
+          open +
+          ",recipient.eq." +
+          me +
+          ")";
+        request = request.or(peerFilter);
+      }
+      return request;
+    };
+    let data: Letter[];
+    try {
+      if (poll && cachedView === view) {
+        const ids = await query("id");
+        if (!valid()) return;
+        if (ids.error) throw ids.error;
+        if (sameIds(cached, ids.data as unknown as { id: string }[])) {
+          interval = Math.min(20000, interval * 2);
+          return;
+        }
+        interval = 5000;
+      }
+      let rows: (Letter & { seen: boolean })[] | undefined;
+      if (!sent && !chat && remote !== false) {
+        const response = await client.rpc("q_mailbox", {
+          expected_owner: uid,
+          kind,
+          folder: archive,
+        });
+        if (!valid()) return;
+        if (response.error && response.error.code !== "PGRST202")
+          throw response.error;
+        if (Array.isArray(response.data)) {
+          remote = true;
+          rows = response.data;
+          sync.textContent =
+            " 읽음·보관은 계정에 저장되며 각 폴더에서 최근 100건을 표시합니다.";
+          for (const row of response.data)
+            flags.set(row.id, { read: row.seen, archived: archive });
+        } else {
+          remote = false;
+          sync.textContent = localNotice;
+        }
+      }
+      const result = rows
+        ? { data: rows, error: null }
+        : await query(chat ? chatFields : letterFields);
+      if (!valid()) return;
+      if (result.error) throw result.error;
+      data = result.data as unknown as Letter[];
+    } catch {
+      if (!valid()) return;
+      last = cachedView = "";
+      cached = [];
       list.replaceChildren(empty("메시지를 불러오지 못했습니다."));
       return;
+    } finally {
+      if (ticket === serial) {
+        pending = "";
+        nextPoll = Date.now() + interval;
+      }
     }
-    const key = JSON.stringify([data.map((r) => r.id), open, sent]);
-    if (key === last) return;
-    last = key;
+    const signature = JSON.stringify([
+      data.map((r) => [r.id, flags.get(r.id)?.read]),
+      view,
+    ]);
+    if (signature === last) return;
+    // Keep handlers bound to the displayed array on an unchanged refresh.
+    cachedView = view;
+    cached = data;
+    last = signature;
     const bottom =
       list.scrollHeight - list.scrollTop - list.clientHeight < 40 ||
       !list.querySelector(".bubble");
@@ -148,24 +339,41 @@ export async function inbox(host: HTMLElement, kind: string, peer: string) {
   }
   form.onsubmit = async (e) => {
     e.preventDefault();
+    if (send.disabled || currentMember()?.id !== uid) return;
+    const recipient = to.value.trim();
+    const message = text.value.trim();
+    const subject = title?.value.trim() || "";
+    if (!message || !recipient) {
+      out.value = "필명과 내용을 입력하세요.";
+      return;
+    }
+    let payload: string;
+    try {
+      payload = pack(message, attachment);
+    } catch {
+      out.value = "첨부 파일이 너무 큽니다.";
+      return;
+    }
     send.disabled = true;
     const { error } = await client.from("portal_letters").insert({
       channel: kind,
-      recipient: to.value.trim(),
-      subject: title?.value.trim() || "",
-      body: text.value.trim(),
+      recipient,
+      subject,
+      body: payload,
     });
     send.disabled = false;
     if (error) {
       out.value = "전송 실패 · 필명과 전송 빈도를 확인하세요.";
       return;
     }
-    text.value = "";
-    if (title) title.value = "";
+    if (text.value.trim() === message) text.value = "";
+    attachment = undefined;
+    attachmentNote.replaceChildren();
+    if (title && title.value.trim() === subject) title.value = "";
     out.value = "전송했습니다.";
-    if (chat) open = to.value.trim();
+    if (chat) open = recipient;
     else box(true);
-    show();
+    show(false, true);
   };
   const all = btn("모든 대화", () => talkTo(""));
   const inBox = btn("받은함", () => {
@@ -176,19 +384,33 @@ export async function inbox(host: HTMLElement, kind: string, peer: string) {
       box(true);
       show();
     });
-  function box(value: boolean) {
+  const savedBox = btn("보관함", () => {
+    box(false, true);
+    show();
+  });
+  function box(value: boolean, saved = false) {
+    archive = saved;
+    savedBox.setAttribute("aria-pressed", String(saved));
     sent = value;
-    inBox.setAttribute("aria-pressed", String(!sent));
+    inBox.setAttribute("aria-pressed", String(!sent && !archive));
     outBox.setAttribute("aria-pressed", String(sent));
   }
   box(false);
-  if (!chat) bar.append(inBox, outBox);
-  else {
+  if (!chat) {
+    bar.append(inBox, outBox, savedBox);
+    host.querySelector(".hubNotice")!.append(sync);
+  } else {
     to.onchange = () => talkTo(to.value.trim());
-    bar.append(all);
+    bar.append(
+      all,
+      btn("그룹 대화", () => groups(uid)),
+    );
     const timer = setInterval(() => {
-      if (!host.isConnected) clearInterval(timer);
-      else if (!document.hidden) show();
+      if (!host.isConnected || currentMember()?.id !== uid) {
+        clearInterval(timer);
+        list.replaceChildren();
+      } else if (!document.hidden && !pending && Date.now() >= nextPoll)
+        show(true);
     }, 5000);
   }
   const write = btn("쓰기", () => {
@@ -196,8 +418,50 @@ export async function inbox(host: HTMLElement, kind: string, peer: string) {
     (to.value ? text : to).focus({ preventScroll: true });
   });
   write.classList.add("writeJump");
-  bar.append(btn("새로고침", show), write);
+  bar.append(
+    btn("새로고침", () => show()),
+    write,
+    btn("주소록", () =>
+      pickContact(uid, (alias) => {
+        if (chat) talkTo(alias);
+        else to.value = alias;
+      }),
+    ),
+  );
   if (mail) {
+    const attach = btn("텍스트 첨부 · 12 KiB 이하", () => {
+      const picker = document.createElement("input");
+      picker.type = "file";
+      picker.accept = ".txt,.md,.csv";
+      picker.onchange = async () => {
+        const file = picker.files?.[0];
+        if (!file || send.disabled) return;
+        try {
+          if (
+            file.size > 12288 ||
+            file.name.length > 120 ||
+            !/\.(txt|md|csv)$/i.test(file.name)
+          )
+            throw Error();
+          const value = new TextDecoder("utf-8", { fatal: true }).decode(
+            await file.arrayBuffer(),
+          );
+          if (send.disabled || !form.isConnected) return;
+          attachment = { name: file.name, text: value };
+          attachmentNote.replaceChildren(
+            file.name,
+            btn("첨부 삭제", () => {
+              attachment = undefined;
+              attachmentNote.replaceChildren();
+            }),
+          );
+        } catch {
+          toast("12 KiB 이하의 UTF-8 TXT, MD, CSV만 첨부할 수 있습니다.");
+        }
+      };
+      picker.click();
+    });
+    send.before(attach, attachmentNote);
     const file = document.createElement("input");
     file.type = "file";
     file.accept = ".eml,message/rfc822";
@@ -213,7 +477,7 @@ export async function inbox(host: HTMLElement, kind: string, peer: string) {
       try {
         const { default: PostalMime } = await import("postal-mime");
         const data = await PostalMime.parse(await message.arrayBuffer());
-        const { modal, note } = await import("./blocks");
+        const { note } = await import("./blocks");
         const d = modal("메일 파일 읽기", "side");
         const pre = document.createElement("pre");
         const title = document.createElement("h2");

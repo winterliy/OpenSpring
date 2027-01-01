@@ -859,3 +859,43 @@ body:has(.guidePanel[open]) .desk > :not(.osSpotlight) {
     background: var(--canvas);
   }
 }
+
+.writerBlockRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+.writerBlockRow span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.writerBlockRow button {
+  min-width: 40px;
+  min-height: 40px;
+}
+.writerBlockRow button:disabled {
+  opacity: 0.4;
+}
+.studio .writerPicker,
+.studio .writerRaw {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  padding: 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  color: inherit;
+  background: var(--paper);
+}
+.studio .writerRaw {
+  min-height: 240px;
+  resize: vertical;
+}
+.studio .writerPicker ~ [hidden] {
+  display: none;
+}

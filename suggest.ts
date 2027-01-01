@@ -3,7 +3,15 @@ import { esc } from "./wiki";
 
 export type Suggestion = { text: string; past: boolean };
 
-const icon = (i: typeof X) => createElement(i).outerHTML;
+const icons = new Map<typeof X, string>();
+function icon(i: typeof X) {
+  let html = icons.get(i);
+  if (!html) {
+    html = createElement(i).outerHTML;
+    icons.set(i, html);
+  }
+  return html;
+}
 // 네이버처럼 입력과 일치하는 부분은 보통, 나머지는 굵게 표시
 function label(text: string, q: string) {
   const i = q ? text.toLowerCase().indexOf(q.toLowerCase()) : -1;
@@ -15,11 +23,16 @@ function label(text: string, q: string) {
     bold(text.slice(i + q.length))
   );
 }
+const mounted = new WeakMap<HTMLInputElement, () => void>();
+
 export function suggestBox(
   input: HTMLInputElement,
   find: (q: string) => Suggestion[],
   forget: (text?: string) => void,
 ) {
+  mounted.get(input)?.();
+  const controller = new AbortController();
+  const { signal } = controller;
   const form = input.form!;
   const box = document.createElement("div");
   box.className = "suggest";
@@ -33,6 +46,7 @@ export function suggestBox(
   let items: Suggestion[] = [],
     active = -1,
     typed = "";
+  let composing = false;
   const enabled = () => localStorage.osSuggest !== "off";
   function close() {
     box.hidden = true;
@@ -44,12 +58,14 @@ export function suggestBox(
     input.removeAttribute("aria-activedescendant");
   }
   function open() {
+    if (composing) return;
     typed = input.value;
     active = -1;
     input.removeAttribute("aria-activedescendant");
     const q = typed.trim();
-    items = enabled() ? find(q) : [];
-    if (enabled() && !items.length) return close();
+    const on = enabled();
+    items = on ? find(q) : [];
+    if (on && !items.length) return close();
     const past = !q && items.some((s) => s.past);
     box.innerHTML =
       (items.length
@@ -74,7 +90,7 @@ export function suggestBox(
           "</ul>"
         : "") +
       '<div class="suggestFoot"><button type="button" data-do="toggle">자동완성 ' +
-      (enabled() ? "끄기" : "켜기") +
+      (on ? "끄기" : "켜기") +
       "</button>" +
       (past
         ? '<button type="button" data-do="clear">기록 전체 삭제</button>'
@@ -85,6 +101,7 @@ export function suggestBox(
     input.setAttribute("aria-expanded", String(!!items.length));
   }
   function move(step: number) {
+    justCommitted = undefined;
     const n = items.length + 1;
     active = ((active + 1 + step + n) % n) - 1;
     box.querySelectorAll("li").forEach((li, i) => {
@@ -95,21 +112,71 @@ export function suggestBox(
     if (active < 0) input.removeAttribute("aria-activedescendant");
     else input.setAttribute("aria-activedescendant", "suggest" + active);
   }
-  input.addEventListener("input", open);
-  input.addEventListener("focus", open);
-  input.addEventListener("click", () => box.hidden && open());
-  input.addEventListener("keydown", (e) => {
-    if (e.isComposing) return;
-    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-      e.preventDefault();
-      if (box.hidden) open();
-      if (items.length) move(e.key === "ArrowDown" ? 1 : -1);
-    } else if (e.key === "Escape" && !box.hidden) {
-      e.preventDefault();
-      input.value = typed;
+  // 조합 완료 직후 동일 값의 input이 한 번 더 오는 브라우저가 있다.
+  let justCommitted: string | undefined;
+  input.addEventListener(
+    "compositionstart",
+    () => {
+      composing = true;
+      justCommitted = undefined;
       close();
-    }
-  });
+    },
+    { signal },
+  );
+  input.addEventListener(
+    "compositionend",
+    () => {
+      composing = false;
+      justCommitted = input.value;
+      if (document.activeElement === input) open();
+    },
+    { signal },
+  );
+  input.addEventListener(
+    "input",
+    (e) => {
+      if (composing || (e as InputEvent).isComposing) return;
+      const duplicate = justCommitted === input.value;
+      justCommitted = undefined;
+      if (!duplicate && (box.hidden || active >= 0 || typed !== input.value))
+        open();
+    },
+    { signal },
+  );
+  input.addEventListener("focus", open, { signal });
+  input.addEventListener("click", () => box.hidden && open(), { signal });
+  input.addEventListener(
+    "keydown",
+    (e) => {
+      if (
+        composing ||
+        e.isComposing ||
+        e.keyCode === 229 ||
+        e.defaultPrevented ||
+        e.ctrlKey ||
+        e.metaKey ||
+        e.altKey
+      )
+        return;
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        if (e.shiftKey || !enabled()) return;
+        if (box.hidden) open();
+        if (!items.length) return;
+        e.preventDefault();
+        move(e.key === "ArrowDown" ? 1 : -1);
+      } else if (e.key === "Delete" && e.shiftKey && items[active]?.past) {
+        e.preventDefault();
+        forget(items[active].text);
+        input.value = typed;
+        open();
+      } else if (e.key === "Escape" && !box.hidden) {
+        e.preventDefault();
+        input.value = typed;
+        close();
+      }
+    },
+    { signal },
+  );
   // 목록을 눌러도 입력창 포커스를 유지
   box.addEventListener("mousedown", (e) => e.preventDefault());
   box.addEventListener("click", (e) => {
@@ -119,6 +186,7 @@ export function suggestBox(
     if (action === "close" || target.closest("a")) close();
     else if (action === "clear") {
       forget();
+      input.value = typed;
       open();
     } else if (action === "toggle") {
       localStorage.osSuggest = enabled() ? "off" : "on";
@@ -130,6 +198,7 @@ export function suggestBox(
         form.requestSubmit();
       } else if (li.querySelector("em")!.title === "기록 삭제") {
         forget(text);
+        input.value = typed;
         open();
       } else {
         input.value = text;
@@ -137,9 +206,18 @@ export function suggestBox(
       }
     }
   });
-  form.addEventListener("submit", close);
-  form.addEventListener("focusout", (e) => {
-    if (!form.contains(e.relatedTarget as Node | null)) close();
+  form.addEventListener("submit", close, { signal });
+  form.addEventListener(
+    "focusout",
+    (e) => {
+      if (!form.contains(e.relatedTarget as Node | null)) close();
+    },
+    { signal },
+  );
+  window.addEventListener("hashchange", close, { signal });
+  mounted.set(input, () => {
+    controller.abort();
+    close();
+    box.remove();
   });
-  window.addEventListener("hashchange", close);
 }

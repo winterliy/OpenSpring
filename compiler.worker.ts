@@ -19,11 +19,14 @@ self.onmessage = async ({ data: { compiler, source, stdin } }) => {
       data.error,
     ]
       .filter(Boolean)
-      .join("\n")
-      .slice(0, 16000);
+      .join("\n");
+    if (text.length > 16000) {
+      self.postMessage({ error: "출력 한도 16,000자를 초과했습니다." });
+      return;
+    }
     self.postMessage(
-      String(data.status) === "0"
-        ? { text: text || "실행 완료 · 출력 없음" }
+      String(data.status) === "0" && !data.signal && !data.error
+        ? { text }
         : { error: text || "컴파일 또는 실행 실패" },
     );
   } catch {

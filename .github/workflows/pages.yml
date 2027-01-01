@@ -19,6 +19,7 @@ jobs:
         with:
           node-version: 24
       - run: npm ci
+      - run: npx playwright install --with-deps --only-shell chromium
       - run: node scripts/check-coordination.mjs
       - run: node --test modules/AJ/*.test.mjs
       - run: node scripts/quality-test.mjs
@@ -36,8 +37,12 @@ jobs:
       - run: npm run build
         env:
           VITE_INAZINA_WORKSPACE_PATH: ${{ vars.VITE_INAZINA_WORKSPACE_PATH }}
+          VITE_INAZINA_PLAZA_PATH: ${{ vars.VITE_INAZINA_PLAZA_PATH }}
+          VITE_GOOGLE_CSE_ID: ${{ vars.VITE_GOOGLE_CSE_ID }}
+          VITE_TRANSIT_URL: ${{ vars.VITE_TRANSIT_URL }}
           VITE_YOUTUBE_API_KEY: ${{ vars.VITE_YOUTUBE_API_KEY }}
       - run: npm test
+      - run: node scripts/service-panels-test.mjs
       - uses: actions/upload-pages-artifact@v3
         if: github.event_name != 'pull_request'
         with:

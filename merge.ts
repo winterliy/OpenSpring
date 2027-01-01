@@ -6,6 +6,7 @@ export async function reconcile(
   mine: string,
   theirs: string,
 ): Promise<string | null> {
+  if (base === mine) return theirs;
   if (base === theirs || mine === theirs) return mine;
   const pieces = merge(base, mine, theirs);
   if (pieces.every(Array.isArray)) return pieces.flat().join("\n");

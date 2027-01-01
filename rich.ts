@@ -1,8 +1,18 @@
+import { renderEmptyCell } from "./modules/D/cells";
+import { renameRow } from "./modules/L/links";
+import { serializeDataset } from "./modules/L/source";
+import { datasetRange } from "./modules/L/writer";
+import { computeTable, number, projection } from "./modules/L/model";
+import { cards, editRow, groupsOf, modes, type Mode } from "./modules/L/views";
 import { url } from "./wiki";
 import type { Doc } from "./portal";
 import "./rich.css";
 
 export const richExamples: Record<string, [string, string]> = {
+  관계표: [
+    "dataset",
+    "작업 | 연결 | 시간 | 합계 | 상태 | 날짜\n출시 | 설계,구현 | | =ROLLUP(B,C,SUM) | 준비 | 2027-01-20\n설계 | | 4 | | 완료 | 2027-01-12\n구현 | | 8 | | 진행 중 | 2027-01-18",
+  ],
   분석표: [
     "dataset",
     "팀 | 완료 | 전체 | 진행률:score(50,80) | 추이\n기획 | 9 | 10 | =RATIO(B,C) | spark(1,3,6,9)\n개발 | 4 | 10 | =RATIO(B,C) | spark(2,1,3,4)\n디자인 | 6 | 10 | =RATIO(B,C) | spark(3,6,5,6)",
@@ -42,8 +52,6 @@ function select(name: string, items: string[]) {
   for (const item of items) s.append(el("option", item));
   return s;
 }
-const number = (v: string) =>
-  v.trim() !== "" && Number.isFinite(Number(v)) ? Number(v) : NaN;
 const fmt = (n: number) => (Number.isFinite(n) ? String(+n.toFixed(2)) : "—");
 const palette = (t: string) =>
   /완료|승인|팁|성공/.test(t)
@@ -89,60 +97,140 @@ function spark(value: string) {
   svg.append(line);
   return svg;
 }
-function computeRow(row: string[], length: number) {
-  const cache = new Map<number, number>(),
-    pending = new Set<number>();
-  function cell(i: number): number {
-    if (cache.has(i)) return cache.get(i)!;
-    if (pending.has(i) || i >= length) return NaN;
-    const raw = row[i] || "",
-      m = raw.match(
-        /^=(SUM|AVG|MIN|MAX|COUNT|RATIO|PRODUCT|DIFF)\(([A-Z](?:,[A-Z])*)\)$/i,
-      );
-    if (!m) return number(raw);
-    pending.add(i);
-    const nums = m[2]
-      .toUpperCase()
-      .split(",")
-      .map((c) => cell(c.charCodeAt(0) - 65));
-    const total = nums.reduce((a, b) => a + b, 0);
-    const value = !nums.every(Number.isFinite)
-      ? NaN
-      : (
-          {
-            SUM: total,
-            AVG: total / nums.length,
-            MIN: Math.min(...nums),
-            MAX: Math.max(...nums),
-            COUNT: nums.length,
-            PRODUCT: nums.reduce((a, b) => a * b, 1),
-            DIFF: nums[0] - nums[1],
-            RATIO:
-              nums.length === 2 && nums[1] !== 0
-                ? (nums[0] / nums[1]) * 100
-                : NaN,
-          } as Record<string, number>
-        )[m[1].toUpperCase()];
-    pending.delete(i);
-    cache.set(i, value);
-    return value;
-  }
-  return Array.from({ length }, (_, i) =>
-    row[i]?.startsWith("=")
-      ? Number.isFinite(cell(i))
-        ? fmt(cell(i))
-        : "—"
-      : row[i] || "",
-  );
-}
 export function dataset(box: HTMLElement, rows: string[][]) {
-  const [labels, ...raw] = rows;
+  const [labels, ...original] = rows;
+  let raw = original;
   if (!labels || labels.length > 50 || raw.length > 1000)
     throw Error("표는 최대 50열, 1,000행입니다.");
   const rule = /:score\((-?[\d.]+),(-?[\d.]+)\)$/i;
   const head = labels.map((c) => c.replace(rule, ""));
   const rules = labels.map((c) => c.match(rule));
-  const data = raw.map((row) => computeRow(row, head.length));
+  let data = computeTable(raw, head.length);
+  let project = projection(data);
+  const ratio = new Set<number>();
+  function indexRatios() {
+    ratio.clear();
+    for (const row of raw)
+      row.forEach((v, i) => {
+        if (/^=RATIO\(/i.test(v)) ratio.add(i);
+      });
+  }
+  indexRatios();
+  const board = el("div");
+  const hint = el("div");
+  hint.className = "datasetHint";
+  hint.setAttribute("role", "status");
+  const findWriter = () =>
+    box
+      .closest(".editor")
+      ?.querySelector<HTMLTextAreaElement>(":scope > textarea");
+  const source = () => serializeDataset([labels, ...raw]);
+  const warning = (err: unknown) =>
+    err instanceof Error ? err.message : "표를 확인하세요.";
+  const views = el("div");
+  views.className = "datasetViews";
+  let mode: Mode = "표";
+  const dateColumn = head.findIndex(
+    (h, i) =>
+      /날짜|일자|기한|마감|date/i.test(h) ||
+      data.some((r) => /^\d{4}-\d{2}-\d{2}$/.test(r[i])),
+  );
+  const statusColumn = head.findIndex((h) => /상태|분류|단계|status/i.test(h));
+  const date = select("시간 열", head);
+  date.selectedIndex = Math.max(0, dateColumn);
+  date.onchange = () => draw();
+  date.hidden = true;
+  const tabs = modes.map((name) =>
+    btn(name, () => {
+      mode = name;
+      draw();
+    }),
+  );
+  const copy = btn("블록 복사", async () => {
+    let block: string;
+    try {
+      block = source();
+    } catch (err) {
+      hint.textContent = warning(err);
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(block);
+      hint.textContent = "수식이 포함된 표를 복사했습니다.";
+    } catch {
+      const text = el("textarea");
+      text.readOnly = true;
+      text.value = block;
+      text.ariaLabel = "복사할 데이터 표";
+      hint.replaceChildren(text);
+      text.select();
+    }
+  });
+  views.append(...tabs, copy);
+  const apply = btn("Writer 원문에 반영", () => {
+    const writer = findWriter();
+    if (!writer || writer.disabled || writer.readOnly) return;
+    const range = datasetRange(writer.value, rows);
+    if (!range) {
+      hint.textContent =
+        "원본이 달라졌거나 동일한 표가 여러 개 있습니다. 블록을 복사해 직접 붙여 넣으세요.";
+      return;
+    }
+    writer.setRangeText(source(), range.start, range.end, "select");
+    writer.dispatchEvent(new Event("input", { bubbles: true }));
+    writer.focus();
+    apply.disabled = true;
+  });
+  apply.disabled = true;
+  const undo = btn("변경 취소", () => {
+    if (history.length) refresh(history.pop()!);
+  });
+  undo.disabled = true;
+  const history: string[][][] = [];
+  views.append(undo);
+  apply.hidden = true;
+  views.append(apply);
+  function refresh(next: string[][]) {
+    raw = next;
+    undo.disabled = !history.length;
+    const writer = findWriter();
+    apply.hidden = !writer;
+    apply.disabled = raw === original;
+    data = computeTable(raw, head.length);
+    project = projection(data);
+    indexRatios();
+    options(true);
+    draw();
+    hint.textContent =
+      raw === original
+        ? "원본 표로 돌아왔습니다."
+        : writer
+          ? "임시 변경을 Writer 원문에 반영하거나 블록을 복사하세요."
+          : "현재 화면에서만 변경됩니다. 이동 전 블록을 복사하세요.";
+  }
+  function editButton(index: number) {
+    const button = btn("행 편집", () =>
+      editRow(box, head, raw[index], (values) => {
+        try {
+          const next = renameRow(raw, index, values);
+          serializeDataset([labels, ...next]);
+          history.push(raw);
+          if (history.length > 20) history.shift();
+          refresh(next);
+          return "";
+        } catch (err) {
+          return warning(err);
+        }
+      }),
+    );
+    button.className = "datasetEdit";
+    button.setAttribute(
+      "aria-label",
+      (data[index][0] || index + 1) + " 행 편집",
+    );
+    button.dataset.sourceIndex = String(index);
+    return button;
+  }
   const input = el("input");
   input.type = "search";
   input.placeholder = "표에서 검색";
@@ -153,49 +241,63 @@ export function dataset(box: HTMLElement, rows: string[][]) {
   const summary = el("output"),
     table = el("table"),
     thead = table.createTHead().insertRow(),
-    tbody = table.createTBody(),
     foot = table.createTFoot();
+  table.createTBody();
   let sort = -1,
     dir = 1;
   function draw() {
-    const f = field.selectedIndex - 1,
-      g = group.selectedIndex - 1;
-    const visible = data.filter(
-      (r) =>
-        (!value.selectedIndex || r[f] === value.value) &&
-        (f < 0 ? r.join(" ") : r[f])
-          .toLowerCase()
-          .includes(input.value.trim().toLowerCase()),
-    );
-    if (sort >= 0)
-      visible.sort(
-        (a, b) =>
-          dir *
-          (number(a[sort]) - number(b[sort]) ||
-            a[sort].localeCompare(b[sort], "ko", { numeric: true })),
-      );
-    const groups = new Map<string, string[][]>();
-    for (const r of visible) {
-      const key = g < 0 ? "" : r[g];
-      if (!groups.has(key)) groups.set(key, []);
-      groups.get(key)!.push(r);
-    }
+    const f = field.selectedIndex - 1;
+    const g =
+      mode === "타임라인"
+        ? date.selectedIndex
+        : mode === "칸반" && !group.selectedIndex
+          ? statusColumn >= 0
+            ? statusColumn
+            : Math.min(1, head.length - 1)
+          : group.selectedIndex - 1;
+    const visible = project({
+      field: f,
+      value: value.selectedIndex ? value.value : null,
+      query: input.value,
+      sort,
+      dir,
+    });
+    const groups = groupsOf(visible, data, g);
     summary.textContent = visible.length + " / " + data.length + "행";
-    tbody.replaceChildren();
+    tabs.forEach((t, i) =>
+      t.setAttribute("aria-pressed", String(mode === modes[i])),
+    );
+    scroller.hidden = mode !== "표";
+    board.hidden = mode === "표";
+    group.hidden = mode === "타임라인";
+    date.hidden = mode !== "타임라인";
+    if (mode !== "표") {
+      cards(board, mode, head, data, groups, editButton);
+      return;
+    }
+    board.replaceChildren();
+    const tbody = el("tbody");
+    const stats = head.map(() => ({ total: 0, count: 0 }));
     foot.replaceChildren();
     for (const [key, items] of groups) {
       if (g >= 0) {
         const cell = tbody.insertRow().insertCell();
-        cell.colSpan = head.length;
+        cell.colSpan = head.length + 1;
         cell.className = "groupRow";
         cell.textContent = key + " · " + items.length + "건";
       }
-      for (const r of items) {
+      for (const index of items) {
+        const r = data[index];
         const tr = tbody.insertRow();
         r.forEach((text, i) => {
           const cell = tr.insertCell(),
             threshold = rules[i],
             n = number(text);
+          if (renderEmptyCell(cell, text)) return;
+          if (Number.isFinite(n)) {
+            stats[i].total += n;
+            stats[i].count++;
+          }
           if (/^spark\(.+\)$/.test(text)) cell.append(spark(text));
           else if (
             /^(완료|진행 중|중요|검토 필요|보류|승인|대기|실패)$/.test(text)
@@ -212,25 +314,21 @@ export function dataset(box: HTMLElement, rows: string[][]) {
                     : "ok";
           }
         });
+        tr.insertCell().append(editButton(index));
       }
     }
-    const stats = head.map((_, i) =>
-      visible.map((r) => number(r[i])).filter(Number.isFinite),
-    );
-    if (stats.some((a) => a.length)) {
+    table.tBodies[0].replaceWith(tbody);
+    if (stats.some((s) => s.count)) {
       const tr = foot.insertRow();
-      for (const [i, a] of stats.entries()) {
+      for (const [i, { total, count }] of stats.entries()) {
         const cell = tr.insertCell();
-        if (a.length) {
-          const total = a.reduce((x, y) => x + y, 0);
+        if (count)
           cell.textContent =
-            (raw.some((r) => /^=RATIO\(/i.test(r[i] || ""))
-              ? ""
-              : "합계 " + fmt(total) + " · ") +
+            (ratio.has(i) ? "" : "합계 " + fmt(total) + " · ") +
             "평균 " +
-            fmt(total / a.length);
-        }
+            fmt(total / count);
       }
+      tr.insertCell();
     }
   }
   head.forEach((label, i) => {
@@ -247,15 +345,25 @@ export function dataset(box: HTMLElement, rows: string[][]) {
     );
     thead.append(th);
   });
+  thead.append(el("th", "편집"));
   input.oninput = draw;
   value.onchange = group.onchange = draw;
-  field.onchange = () => {
+  function options(preserve: boolean) {
+    const keep = preserve && value.selectedIndex > 0 ? value.value : null;
     value.replaceChildren(el("option", "모든 값"));
     const i = field.selectedIndex - 1;
-    if (i >= 0)
-      for (const v of new Set(data.map((r) => r[i])))
-        value.append(el("option", v));
+    if (i >= 0) {
+      for (const v of new Set(data.map((r) => r[i]))) {
+        const option = el("option", v || "(빈 값)");
+        option.value = v;
+        value.append(option);
+        if (v === keep) option.selected = true;
+      }
+    }
     value.disabled = i < 0;
+  }
+  field.onchange = () => {
+    options(false);
     draw();
   };
   value.disabled = true;
@@ -266,6 +374,7 @@ export function dataset(box: HTMLElement, rows: string[][]) {
     field,
     value,
     group,
+    date,
     btn("초기화", () => {
       field.selectedIndex = group.selectedIndex = 0;
       input.value = "";
@@ -279,7 +388,16 @@ export function dataset(box: HTMLElement, rows: string[][]) {
   scroller.className = "tableScroll";
   scroller.tabIndex = 0;
   scroller.append(table);
-  box.append(controls, scroller);
+  const help = el("details");
+  help.className = "datasetHint";
+  help.append(
+    el("summary", "관계·수식 및 편집 안내"),
+    el(
+      "p",
+      "첫 열은 고유한 이름입니다. B열에 연결할 이름을 쉼표로 구분하고 =ROLLUP(B,C,SUM)으로 연결된 행의 C열을 더하세요. AVG, COUNT, MIN, MAX도 지원합니다. 누락·중복된 이름이나 순환 참조는 —로 표시합니다. 변경한 표는 블록 복사로 Writer에 붙여 넣으세요.",
+    ),
+  );
+  box.append(views, controls, scroller, board, hint, help);
   draw();
 }
 export function richBlock(

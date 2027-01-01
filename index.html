@@ -1,16 +1,29 @@
 <!doctype html>
 <html lang="ko">
-  <meta charset="utf-8" /><meta
-    name="viewport"
-    content="width=device-width,initial-scale=1"
-  /><link rel="icon" href="./brand/openspring-icon.svg" /><title>
-    OpenSpring
-  </title>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="icon" href="./brand/openspring-icon.svg" />
+    <title>OpenSpring</title>
+  </head>
   <body>
     <a class="skipMain" href="#mainContent">본문 바로가기</a>
+    <div class="routeNotice" role="status" aria-atomic="true"></div>
     <header></header>
     <main id="mainContent" tabindex="-1"></main>
     <script>
+      const routeNotice = document.querySelector(".routeNotice");
+      let announce;
+      new MutationObserver(() => {
+        clearTimeout(announce);
+        announce = setTimeout(() => {
+          routeNotice.textContent = document.title;
+        }, 150);
+      }).observe(document.querySelector("title"), {
+        childList: true,
+        subtree: true,
+        characterData: true,
+      });
       // 해시를 바꾸면 라우터가 현재 문서를 교체하므로 포커스만 이동한다.
       document.querySelector(".skipMain").addEventListener("click", (event) => {
         event.preventDefault();

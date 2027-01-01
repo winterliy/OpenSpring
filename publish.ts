@@ -1,3 +1,12 @@
+import { appendTerms, reputation } from "./modules/R/knowledge";
+import {
+  parseForm,
+  fields,
+  summarize,
+  visibleResponses,
+  type Question,
+} from "./modules/R/forms";
+import { lesson, learn } from "./modules/R/education";
 import { streamingEnabled } from "./limits";
 import { client, account, currentMember } from "./cloud";
 import { btn, toast, modal } from "./blocks";
@@ -11,7 +20,7 @@ type Entry = {
   title: string;
   body: string;
   author: string;
-  kind: string;
+
   resource: string;
   created_at: string;
   updated_at: string;
@@ -44,8 +53,18 @@ export async function publish(
     product = ["market", "shop"].includes(kind),
     forms = kind === "forms";
   const label = names[kind];
-  const who = currentMember() ? await client.rpc("portal_identity") : null;
-  const me = who?.data;
+  const memberId = currentMember()?.id;
+  let me = "";
+  let identity: PromiseLike<unknown> | undefined;
+  async function identify() {
+    if (!memberId || memberId !== currentMember()?.id) return;
+    identity ??= client.rpc("portal_identity").then(({ data, error }) => {
+      if (error) identity = undefined;
+      else if (currentMember()?.id === memberId) me = data;
+    });
+    await identity;
+  }
+  if (id) await identify();
   function edit(old?: Entry) {
     if (!currentMember()) return account();
     if (!me) return toast("인증 상태와 활동 권한을 확인하세요.");
@@ -66,6 +85,16 @@ export async function publish(
       price = f.querySelector<HTMLInputElement>("[name=price]"),
       msg = f.querySelector("output")!,
       submit = f.querySelector("button")!;
+    if (kind === "qa" || kind === "expert")
+      body.placeholder =
+        "[[용어]]를 입력하면 내부 문서와 지식백과 검색으로 연결됩니다.";
+    if (forms || kind === "education") {
+      const hint = document.createElement("small");
+      hint.textContent = forms
+        ? "한 줄에 한 문항을 작성하세요. 예시 단일|참석|예|아니요 또는 복수|요일|월|수. 조건부 질문은 ?1=예|희망 시간 형식으로 작성합니다. ?1=예|?2=월|설명은 두 조건 모두 충족해야 표시됩니다."
+        : "시험은 한 줄에 시험|질문|정답 번호|보기1|보기2 형식으로 추가하세요. 정답은 공개 자료에 포함됩니다.";
+      body.parentElement!.after(hint);
+    }
     title.value = old?.title || "";
     body.value = old?.body || "";
     if (price && old) {
@@ -130,8 +159,11 @@ export async function publish(
         msg.value = "공개 .m3u8 재생 주소를 입력하세요.";
         return;
       }
-      if (forms && body.value.split("\n").length > 20) {
-        msg.value = "질문은 최대 20개입니다.";
+      try {
+        if (forms) parseForm(body.value);
+        if (kind === "education") lesson(body.value);
+      } catch (error) {
+        msg.value = (error as Error).message;
         return;
       }
       const entry = {
@@ -181,8 +213,12 @@ export async function publish(
     query.setAttribute("aria-label", query.placeholder);
     query.type = "search";
     bar.append(query);
-    const add = btn(kind === "live" ? "방송 소개 등록" : label + " 등록", () =>
-      edit(),
+    const add = btn(
+      kind === "live" ? "방송 소개 등록" : label + " 등록",
+      () =>
+        void identify().then(() => {
+          if (host.isConnected) edit();
+        }),
     );
     add.className = "primary";
     (head || bar).append(add);
@@ -190,7 +226,7 @@ export async function publish(
     host.append(bar, list);
     const { data, error } = await client
       .from("portal_entries")
-      .select("*")
+      .select("id,title,author,created_at,body")
       .eq("kind", kind)
       .order("created_at", { ascending: false })
       .limit(100);
@@ -245,7 +281,7 @@ export async function publish(
   }
   const { data: r, error } = await client
     .from("portal_entries")
-    .select("*")
+    .select("id,title,author,created_at,updated_at,resource,body")
     .eq("kind", kind)
     .eq("id", id)
     .single();
@@ -383,6 +419,56 @@ export async function publish(
   text.className = "entryBody";
   text.textContent = content;
   if (!forms && !video) host.append(text);
+  if (kind === "education") {
+    try {
+      text.textContent = learn(
+        host,
+        content,
+        "os:lesson:" +
+          [currentMember()?.id || "guest", id, r.updated_at].join(":"),
+      );
+    } catch {
+      host.append(empty("시험 형식을 확인하세요."));
+    }
+  }
+  const profiles = reputation(async (sender) => {
+    const result = await client
+      .from("accepted_replies")
+      .select("question,portal_letters!inner(),portal_entries(title)", {
+        count: "exact",
+      })
+      .eq("portal_letters.sender", sender)
+      .order("question")
+      .limit(5)
+      .overrideTypes<
+        { question: string; portal_entries: { title: string } | null }[],
+        { merge: false }
+      >();
+    if (result.error || result.count === null)
+      throw Error("채택 기록 조회 실패");
+    return {
+      count: result.count,
+      questions: result.data.flatMap((row) =>
+        row.portal_entries
+          ? [{ id: row.question, title: row.portal_entries.title }]
+          : [],
+      ),
+    };
+  });
+  if (kind === "qa" || kind === "expert") {
+    if (kind === "expert") bar.append(profiles.control(r.author));
+    const related = document.createElement("nav");
+    related.className = "sbar";
+    related.setAttribute("aria-label", "관련 지식");
+    related.innerHTML =
+      '<a href="#search/' +
+      url(r.title) +
+      '">내부 용어·문서 검색</a><a href="#encyclopedia/' +
+      url(r.title) +
+      '">지식백과 검색</a>';
+    host.append(related);
+    appendTerms(host, r.title + "\n" + content);
+  }
   if (kind === "food")
     host.insertAdjacentHTML(
       "beforeend",
@@ -441,43 +527,85 @@ export async function publish(
   replies.className = "replies";
   host.append(replies);
   const response = forms ? "응답" : kind === "qa" ? "답변" : "댓글";
+  let qs: Question[] = [];
+  if (forms) {
+    try {
+      qs = parseForm(r.body);
+    } catch {
+      replies.append(empty("기존 폼 형식입니다. 조건부 분기 없이 표시합니다."));
+      qs = r.body
+        .split("\n")
+        .filter((line: string) => line.trim())
+        .slice(0, 20)
+        .map((raw: string) => ({
+          raw,
+          title: raw,
+          multiple: false,
+          options: [],
+        }));
+    }
+  }
+  const viewer = currentMember()?.id;
+  const owner = forms && !!me && me === r.author;
+  let snapshot: { sender: string; created_at: string; body: string }[] | null =
+    null;
+  let version = 0;
   const show = async () => {
-    const { data, error } = await client
+    if (forms && !me) return;
+    const ticket = ++version;
+    const query = client
       .from("portal_letters")
-      .select("*")
+      .select(
+        kind === "qa"
+          ? "id,sender,body,created_at,accepted_replies(question)"
+          : "id,sender,body,created_at",
+      )
       .eq("entry", id)
-      .order("created_at")
-      .limit(300);
-    if (error) {
+      .eq("channel", forms ? "response" : "comment");
+    if (forms && !owner) query.eq("sender", me);
+    type Reply = {
+      id: string;
+      sender: string;
+      body: string;
+      created_at: string;
+      accepted_replies?: { question: string } | null;
+    };
+    const { data: rows, error } = await query
+      .order("created_at", { ascending: !forms })
+      .limit(forms && !owner ? 1 : 300)
+      .overrideTypes<Reply[], { merge: false }>();
+    if (
+      ticket !== version ||
+      !replies.isConnected ||
+      currentMember()?.id !== viewer
+    )
+      return;
+    if (error || !rows) {
+      snapshot = null;
       replies.replaceChildren(empty("조회에 실패했습니다."));
       return;
     }
-    replies.innerHTML = `<h2>${response} ${data.length}건</h2>`;
+    const data = forms ? visibleResponses(rows, me, r.author) : rows;
+    if (owner)
+      snapshot = data.map(({ sender, body, created_at }) => ({
+        sender,
+        body,
+        created_at,
+      }));
+    replies.innerHTML = `<h2>${forms ? (owner ? "최근 응답" : "내 응답") : response} ${data.length}건</h2>`;
     const accepted =
       kind === "qa"
-        ? (
-            await client
-              .from("accepted_replies")
-              .select("reply")
-              .eq("question", id)
-              .maybeSingle()
-          ).data?.reply
+        ? data.find((row) => row.accepted_replies?.question === id)?.id
         : null;
-    if (forms && me === r.author && data.length) {
+    if (owner && data.length) {
       const report = document.createElement("details"),
         summary = document.createElement("summary");
       summary.textContent = "문항별 응답 집계";
       report.append(summary);
-      const groups = new Map<string, Map<string, number>>();
-      for (const row of data)
-        for (const line of String(row.body).split("\n")) {
-          const [key, value] = line.split(" → ");
-          if (!key || !value) continue;
-          if (!groups.has(key)) groups.set(key, new Map());
-          const counts = groups.get(key)!;
-          counts.set(value, (counts.get(value) || 0) + 1);
-        }
-      for (const [key, counts] of groups) {
+      const groups = summarize(qs, data);
+      for (const [index, counts] of groups.entries()) {
+        if (!counts.size) continue;
+        const key = qs[index].title;
         const block = document.createElement("p");
         block.textContent =
           key +
@@ -490,11 +618,17 @@ export async function publish(
       }
       replies.append(report);
     }
+    const shown = new Set<string>();
     for (const row of data) {
       const item = document.createElement("div");
       item.className = "hubBody";
       item.innerHTML = `<div><strong>${esc(row.sender)}</strong><small>${new Date(row.created_at).toLocaleString("ko-KR", { dateStyle: "medium", timeStyle: "short" })}</small></div><p>${esc(row.body)}</p>`;
       if (accepted === row.id) item.prepend("✓ 채택된 답변");
+      if (kind === "qa" && row.sender !== r.author && !shown.has(row.sender)) {
+        shown.add(row.sender);
+        item.append(profiles.control(row.sender));
+      }
+      if (kind === "qa" || kind === "expert") appendTerms(item, row.body);
       if (kind === "qa" && me === r.author && row.sender !== me)
         item.append(
           btn(accepted === row.id ? "채택 취소" : "답변 채택", async () => {
@@ -503,14 +637,22 @@ export async function publish(
               reply_id: accepted === row.id ? null : row.id,
             });
             if (error) toast("채택을 변경할 수 없습니다.");
-            else await show();
+            else {
+              profiles.clear();
+              await show();
+            }
           }),
         );
       if (row.sender === me)
         item.firstElementChild!.append(
           btn("회수", async () => {
             if (confirm("회수할까요?")) {
-              await client.from("portal_letters").delete().eq("id", row.id);
+              const result = await client
+                .from("portal_letters")
+                .delete()
+                .eq("id", row.id);
+              if (result.error) return toast("회수하지 못했습니다.");
+              profiles.clear();
               show();
             }
           }),
@@ -519,23 +661,16 @@ export async function publish(
     }
   };
   await show();
-  if (forms && me === r.author) {
+  if (owner) {
     const saver = document.createElement("div"),
       limit = document.createElement("small");
     saver.className = "entrySave";
-    limit.textContent = "최근 300건까지 저장합니다.";
+    limit.textContent = "화면에 표시한 최근 300건까지 저장합니다.";
     saver.append(
-      btn("응답 내려받기", async () => {
-        const { data, error } = await client
-          .from("portal_letters")
-          .select("sender,created_at,body")
-          .eq("entry", id)
-          .order("created_at")
-          .limit(300);
-        if (error) {
-          toast("응답 조회 실패");
-          return;
-        }
+      btn("응답 내려받기", () => {
+        if (!snapshot || currentMember()?.id !== viewer)
+          return toast("응답을 다시 확인하세요.");
+        const data = snapshot;
         const a = document.createElement("a");
         a.href = URL.createObjectURL(
           new Blob([JSON.stringify(data, null, 2)], {
@@ -550,13 +685,28 @@ export async function publish(
     );
     host.append(saver);
   }
-  const poll = async () => {
-    if (!replies.isConnected) return;
-    if (!document.hidden && !replies.contains(document.activeElement))
-      await show();
+  if (!forms || me)
+    replies.before(
+      btn(response + " 새로고침", () => {
+        profiles.clear();
+        void show();
+      }),
+    );
+  if (!forms) {
+    const poll = async () => {
+      if (!replies.isConnected || currentMember()?.id !== viewer) return;
+      if (
+        !document.hidden &&
+        !replies.contains(document.activeElement) &&
+        !replies.querySelector("details[open]") &&
+        replies.getBoundingClientRect().top < window.innerHeight &&
+        replies.getBoundingClientRect().bottom > 0
+      )
+        await show();
+      setTimeout(poll, 30000);
+    };
     setTimeout(poll, 30000);
-  };
-  setTimeout(poll, 30000);
+  }
   if (!me) {
     if (forms)
       replies.insertAdjacentHTML(
@@ -572,41 +722,15 @@ export async function publish(
   }
   const f = document.createElement("form");
   f.className = "memberFields";
-  const questions = forms
-    ? r.body
-        .split("\n")
-        .filter((x: string) => x.trim())
-        .slice(0, 20)
-    : [response];
-  for (const question of questions) {
-    const label = document.createElement("label");
-    label.textContent = question;
-    const area = document.createElement("textarea");
+  const collect = forms ? fields(f, qs) : null;
+  if (!forms) {
+    const label = document.createElement("label"),
+      area = document.createElement("textarea");
+    label.textContent = response;
+    if (kind === "qa" || kind === "expert")
+      area.placeholder = "[[용어]]로 내부 문서를 연결할 수 있습니다.";
     area.required = true;
     area.maxLength = 1500;
-    const parts = question.split("|").map((x: string) => x.trim());
-    if (forms && parts.length > 2 && ["단일", "복수"].includes(parts[0])) {
-      label.textContent = parts[1];
-      area.hidden = true;
-      area.required = false;
-      const controls: HTMLInputElement[] = [];
-      for (const option of parts.slice(2)) {
-        const control = document.createElement("input"),
-          caption = document.createElement("span");
-        control.type = parts[0] === "단일" ? "radio" : "checkbox";
-        control.name = "item" + f.childElementCount;
-        control.value = option;
-        controls.push(control);
-        control.onchange = () => {
-          area.value = controls
-            .filter((c) => c.checked)
-            .map((c) => c.value)
-            .join(", ");
-        };
-        caption.append(control, option);
-        label.append(caption);
-      }
-    }
     label.append(area);
     f.append(label);
   }
@@ -616,18 +740,16 @@ export async function publish(
   f.append(send);
   f.onsubmit = async (e) => {
     e.preventDefault();
-    if (
-      forms &&
-      Array.from(f.querySelectorAll("textarea")).some((t) => !t.value.trim())
-    ) {
-      toast("모든 문항에 응답하세요.");
+    if (send.disabled || viewer !== currentMember()?.id) return;
+    let body: string;
+    try {
+      body = collect ? collect() : f.querySelector("textarea")!.value.trim();
+    } catch (error) {
+      toast((error as Error).message);
       return;
     }
+    if (!body) return;
     send.disabled = true;
-    const body = Array.from(
-      f.querySelectorAll("textarea"),
-      (a, i) => (forms ? questions[i] + " → " : "") + a.value.trim(),
-    ).join("\n");
     const { error } = await client
       .from("portal_letters")
       .insert({ channel: forms ? "response" : "comment", body, entry: id });

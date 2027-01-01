@@ -1,5 +1,7 @@
 import { changesFeed } from "./cloud";
 import { esc, url } from "./wiki";
+// Reuse concurrent reads only; a later visit must see newly published edits.
+let reading: ReturnType<typeof changesFeed> | undefined;
 export async function changes(host: HTMLElement) {
   const box = document.createElement("section");
   box.className = "studio forum spacePage";
@@ -10,7 +12,11 @@ export async function changes(host: HTMLElement) {
     filter = box.querySelector("select")!,
     input = box.querySelector("input")!;
   try {
-    const rows = await changesFeed();
+    reading ??= changesFeed().finally(() => {
+      reading = undefined;
+    });
+    const rows = await reading;
+    if (!box.isConnected) return;
     const paint = () => {
       list.innerHTML =
         rows

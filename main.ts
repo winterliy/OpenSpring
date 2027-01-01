@@ -1,3 +1,4 @@
+import { clearPanel, servicePanel } from "./service-panels";
 import { documentIndex } from "./document-index";
 import { trends } from "./topics";
 import { workshop } from "./authoring";
@@ -79,6 +80,7 @@ const cards = (ps: typeof posts) =>
     )
     .join("") || "<p>표시할 문서가 없습니다.</p>";
 function route() {
+  clearPanel();
   try {
     renderPage();
     trends();
@@ -146,8 +148,20 @@ function renderPage() {
   }
   if (mode === "account") return accountPage(main);
   if (mode === "cafe" || mode === "blog") return spaces(main, mode, q);
-  if (personal(main, mode)) return;
-  if (Object.hasOwn(hubNames, mode)) return hub(main, mode, q);
+  const extra = () =>
+    servicePanel(main, { mode, query: q, userId: currentMember()?.id ?? null });
+  if (mode === "notifications" || mode === "language") {
+    const h = document.createElement("h1");
+    h.textContent = mode === "notifications" ? "알림센터" : "언어 및 지역";
+    main.replaceChildren(h);
+    return extra();
+  }
+  if (personal(main, mode)) return extra();
+  if (Object.hasOwn(hubNames, mode)) {
+    const pending = hub(main, mode, q);
+    void extra();
+    return pending;
+  }
   if (services(main, mode)) return;
   if (["talk", "thread", "requests", "support"].includes(mode)) {
     community(main, mode, q);

@@ -4,6 +4,7 @@ import { community } from "./forum";
 import { esc } from "./wiki";
 import { btn, toast, modal } from "./blocks";
 import "./spaces.css";
+import { controls } from "./modules/P/panel";
 
 export type Room = {
   id: string;
@@ -11,6 +12,9 @@ export type Room = {
   title: string;
   description: string;
   creator: string;
+  approval?: boolean;
+  skin?: string;
+  space_members?: { space_id: string }[];
   created_at: string;
 };
 type Post = {
@@ -69,20 +73,39 @@ export async function spaces(
       spaceTabs(mode) + '<p class="spaceEmpty">' + esc(text) + "</p>";
     page.lastElementChild!.append(document.createElement("br"), ...actions);
   };
+  // RLS restricts the embedded relation to this account, even on the directory.
+  const fields = "*";
   const query = client
     .from("community_spaces")
-    .select("*")
+    .select(user ? fields + ",space_members(space_id)" : fields)
     .eq("kind", mode)
     .order("created_at", { ascending: false });
   if (id) query.eq("id", id);
-  const [rooms, alias, subs] = await Promise.all([
-    query,
-    user ? client.rpc("member_alias") : { data: null, error: null },
-    user
-      ? client.from("space_members").select("space_id")
-      : { data: [], error: null },
-  ]);
-  if (!page.isConnected) return;
+  const rooms = await query;
+  const list = (rooms.data ?? []) as unknown as Room[];
+  const enhanced = id && list[0]?.approval !== undefined;
+  async function action(op: string, arg = "", heading = "", content = "") {
+    if (!user || currentMember()?.id !== user.id)
+      throw Error("SESSION_CHANGED");
+    const { data, error } = await client.rpc("space_action", {
+      room_id: id,
+      op,
+      arg,
+      heading,
+      content,
+    });
+    if (error || !page.isConnected || currentMember()?.id !== user.id)
+      throw error || Error("SESSION_CHANGED");
+    return data;
+  }
+  const identity =
+    user && !rooms.error && list.length
+      ? enhanced
+        ? await client.rpc("space_action", { room_id: id, op: "state" })
+        : await client.rpc("member_alias")
+      : { data: null, error: null };
+  const state = enhanced ? identity.data : null;
+  if (!page.isConnected || currentMember()?.id !== user?.id) return;
   const all = btn(name + " 목록 보기", () => (location.hash = mode));
   // 22P02: 주소의 id가 올바른 형식이 아님
   if (id && (rooms.error?.code === "22P02" || rooms.data?.length === 0))
@@ -90,15 +113,18 @@ export async function spaces(
       "없는 " + name + "입니다. 주소를 확인하거나 목록에서 찾아보세요.",
       all,
     );
-  if (rooms.error || subs.error || alias.error)
+  if (rooms.error || identity.error)
     return message(
       name + " 정보를 불러오지 못했습니다.",
       btn("다시 시도", () => void spaces(main, mode, id)),
     );
-  const joined = new Set(subs.data?.map((s) => s.space_id)),
-    list = rooms.data as Room[];
+  const joined = new Set(
+    list
+      .filter((r) => (state ? state.member : r.space_members?.length))
+      .map((r) => r.id),
+  );
   const status = (r: Room) =>
-    alias.data && r.creator === alias.data
+    state?.owner || (identity.data && r.creator === identity.data)
       ? "운영 중"
       : joined.has(r.id)
         ? blog
@@ -109,53 +135,102 @@ export async function spaces(
   if (id) room(list[0]);
   else home();
 
-  function room(r: Room) {
+  function room(r: Room, headerOnly = false) {
     const own = status(r) === "운영 중",
       member = joined.has(r.id);
     document.title = r.title + " · OpenSpring";
-    page.insertAdjacentHTML(
-      "beforeend",
-      `<div class="roomHead">${avatar(r.title, mode)}<div><h1>${esc(r.title)}</h1><p>${esc(r.description || "소개가 아직 없습니다.")}</p><small>운영자 ${esc(r.creator)}${r.created_at ? " · " + esc(date(r.created_at)) + " 개설" : ""}</small></div></div>`,
-    );
+    page
+      .querySelector(".spaceTabs")!
+      .insertAdjacentHTML(
+        "afterend",
+        `<div class="roomHead">${avatar(r.title, mode)}<div><h1>${esc(r.title)}</h1><p>${esc(r.description || "소개가 아직 없습니다.")}</p><small>운영자 ${esc(r.creator)}${r.created_at ? " · " + esc(date(r.created_at)) + " 개설" : ""}</small></div></div>`,
+      );
     const head = page.querySelector(".roomHead")!;
-    const change = async (leave: boolean) => {
-      const table = client.from("space_members");
-      const { error } = await (leave
-        ? table.delete().eq("space_id", id)
-        : table.insert({ space_id: id }));
-      if (error) {
-        toast("변경하지 못했습니다. 잠시 후 다시 시도하세요.");
-        return;
-      }
-      if (!location.hash.startsWith("#" + mode + "/" + id)) return;
-      void spaces(main, mode, id);
-      if (leave)
-        toast(
-          blog ? "구독을 취소했습니다." : "카페에서 탈퇴했습니다.",
-          () => void change(false),
-        );
-      else toast(blog ? "구독했습니다." : "카페에 가입했습니다.");
-    };
+    if (blog) page.dataset.skin = r.skin || "plain";
+    if (enhanced && (own || state?.staff)) controls(page, r, own, action);
     if (own) head.insertAdjacentHTML("beforeend", "<mark>운영 중</mark>");
     else {
-      const b = btn(
-        blog
-          ? member
-            ? "구독 취소"
-            : "구독하기"
-          : member
-            ? "탈퇴하기"
-            : "가입하기",
-        async () => {
-          if (!user) return account();
-          b.disabled = true;
-          await change(member);
+      if (state?.staff)
+        head.insertAdjacentHTML("beforeend", "<mark>운영진</mark>");
+      if (member && state?.reciprocal)
+        head.insertAdjacentHTML("beforeend", "<mark>서로 이웃</mark>");
+      const pending = !!state?.pending;
+      const label = blog
+        ? member
+          ? "구독 취소"
+          : "구독하기"
+        : member
+          ? "탈퇴하기"
+          : pending
+            ? "신청 취소"
+            : r.approval
+              ? "가입 신청"
+              : "가입하기";
+      const b = btn(label, async () => {
+        if (!user || currentMember()?.id !== user.id) return account();
+        b.disabled = true;
+        try {
+          if (!blog && !member && (pending || r.approval)) {
+            await action(pending ? "withdraw" : "apply");
+            state.pending = !pending;
+          } else if (blog && enhanced && !member) {
+            const result = await action("follow");
+            state.reciprocal = result.reciprocal;
+            joined.add(id);
+          } else {
+            const table = client.from("space_members");
+            const { error } = await (member
+              ? table.delete().eq("space_id", id)
+              : table.insert({ space_id: id }));
+            if (error) throw error;
+            if (member) {
+              joined.delete(id);
+              if (state) state.staff = false;
+            } else joined.add(id);
+          }
+          if (!page.isConnected || currentMember()?.id !== user.id) return;
+          // Keep an existing post list and any unsaved draft when write access is unchanged.
+          if (blog || (!member && r.approval)) {
+            page.querySelector(".roomHead")!.remove();
+            room(r, true);
+          } else {
+            page.innerHTML = spaceTabs(mode);
+            room(r);
+          }
+          const next =
+            page.querySelector<HTMLButtonElement>(".roomHead button");
+          next?.focus();
+          const undo =
+            member && !r.approval
+              ? () => {
+                  if (next?.isConnected && currentMember()?.id === user.id)
+                    next.click();
+                }
+              : undefined;
+          toast(
+            blog
+              ? member
+                ? "구독을 취소했습니다."
+                : "구독했습니다."
+              : member
+                ? "카페에서 탈퇴했습니다."
+                : pending
+                  ? "신청을 취소했습니다."
+                  : r.approval
+                    ? "가입 승인을 기다리고 있습니다."
+                    : "카페에 가입했습니다.",
+            undo,
+          );
+        } catch {
+          toast("변경하지 못했습니다. 새로고침 후 다시 시도하세요.");
+        } finally {
           b.disabled = false;
-        },
-      );
-      if (!member) b.className = "primary";
+        }
+      });
+      if (!member && !pending) b.className = "primary";
       head.append(b);
     }
+    if (headerOnly) return;
     const write = own || (!blog && member);
     if (!write && !blog)
       page.insertAdjacentHTML(
@@ -164,7 +239,13 @@ export async function spaces(
       );
     const feed = document.createElement("div");
     page.append(feed);
-    community(feed, mode, "", { id, write });
+    // MAIN/R consumes the optional source when the release-aware view exists.
+    const roomOptions = {
+      id,
+      write,
+      topicsSource: enhanced ? ("space_topics" as const) : ("wiki_posts" as const),
+    };
+    community(feed, mode, "", roomOptions);
   }
 
   function home() {
@@ -223,11 +304,13 @@ export async function spaces(
     void latest(page.querySelector(".posts")!);
   }
   async function latest(box: Element) {
-    const { data, error } = await client
-      .from("wiki_posts")
+    const compact = list[0]?.approval !== undefined;
+    const feed = client
+      .from(compact ? "space_feed_preview" : "wiki_posts")
       .select("id,space_id,author,subject,body,created_at")
-      .eq("category", mode)
-      .is("parent", null)
+      .eq("category", mode);
+    if (!compact) feed.is("parent", null);
+    const { data, error } = await feed
       .order("created_at", { ascending: false })
       .limit(20);
     const titles = new Map(list.map((r) => [r.id, r.title]));
