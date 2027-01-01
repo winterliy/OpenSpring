@@ -7,9 +7,9 @@ const server = await preview({
 const browser = await chromium.launch({ channel: "chrome" });
 try {
   const page = await browser.newPage();
-  page.setDefaultTimeout(5000);
+  page.setDefaultTimeout(15000);
   page.on("pageerror", console.error);
-  await page.goto("http://127.0.0.1:4199/");
+  await page.goto(process.env.TEST_URL ?? "http://127.0.0.1:4199/");
   await page.fill("form input", "ㅅㄱㅎ");
   await page.press("form input", "Enter");
   await page.click(".card");

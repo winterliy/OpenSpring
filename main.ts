@@ -29,6 +29,8 @@ $("form").onsubmit = (e) => {
   e.preventDefault();
   location.hash = "search/" + url(input.value.trim());
 };
+input.disabled = false;
+$("form button").removeAttribute("disabled");
 $("#suggest").innerHTML = posts
   .map((p) => "<option>" + esc(p.Title) + "</option>")
   .join("");
