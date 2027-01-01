@@ -213,19 +213,22 @@ export async function inbox(host: HTMLElement, kind: string, peer: string) {
       try {
         const { default: PostalMime } = await import("postal-mime");
         const data = await PostalMime.parse(await message.arrayBuffer());
-        const { modal } = await import("./blocks");
+        const { modal, note } = await import("./blocks");
         const d = modal("메일 파일 읽기", "side");
         const pre = document.createElement("pre");
-        pre.style.whiteSpace = "pre-wrap";
+        const title = document.createElement("h2");
+        title.textContent = data.subject || "제목 없음";
+        pre.className = "sheetMail";
         pre.textContent = data.text || "일반 텍스트 본문이 없습니다.";
         d.append(
-          data.subject || "제목 없음",
-          " · ",
-          data.from?.address || "발신자 미상",
+          title,
+          note(data.from?.address || "발신자 미상"),
           pre,
-          "첨부 파일 " +
-            data.attachments.length +
-            "개 · 자동 실행하지 않습니다.",
+          note(
+            "첨부 파일 " +
+              data.attachments.length +
+              "개 · 자동 실행하지 않습니다.",
+          ),
         );
       } catch {
         toast("메일 파일을 읽지 못했습니다.");

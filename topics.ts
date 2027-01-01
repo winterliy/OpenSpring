@@ -4,10 +4,10 @@ import { toast } from "./blocks";
 export function trends() {
   const nav = document.querySelector("main .projectNav");
   if (!nav) return;
-  const panel = document.createElement("section");
-  panel.className = "card";
+  const panel = document.createElement("div");
+  panel.className = "panel trends";
   panel.innerHTML =
-    '<strong>실시간 인기 검색</strong> · 최근 1시간 <ol></ol><details><summary>집계 설정</summary><label><input type="checkbox"> 공개 문서 제목과 일치하는 검색만 집계에 참여</label><p>로그인한 회원 3명 이상이 검색한 제목만 표시합니다. 참여를 끄면 현재 계정의 집계 기록을 삭제합니다.</p></details>';
+    '<h3>실시간 인기 검색 <small>최근 1시간</small></h3><ol></ol><details><summary>집계 설정</summary><label><input type="checkbox"> 공개 문서 제목과 일치하는 검색만 집계에 참여</label><p>로그인한 회원 3명 이상이 검색한 제목만 표시합니다. 참여를 끄면 현재 계정의 집계 기록을 삭제합니다.</p></details>';
   nav.after(panel);
   const toggle = panel.querySelector("input")!;
   const key = "os:trends:" + currentMember()?.id;

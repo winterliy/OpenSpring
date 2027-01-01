@@ -1,3 +1,4 @@
+import { forumTabs } from "./forum";
 import { url } from "./wiki";
 import {
   createElement,
@@ -134,7 +135,10 @@ export const toolsNav =
   '<nav class="utilities"><a href="#weather">날씨</a><a href="#special">전체서비스</a><a href="#help">고객센터</a></nav>';
 export function services(main: HTMLElement, mode: string) {
   if (!["weather", "help"].includes(mode)) return false;
-  main.innerHTML = toolsNav + '<section class="service"></section>';
+  main.innerHTML =
+    mode === "help"
+      ? `<div class="studio forum spacePage">${forumTabs(mode)}<section class="service"></section>${toolsNav}</div>`
+      : toolsNav + '<section class="service"></section>';
   const box = main.querySelector("section")!;
   if (mode === "help") {
     box.innerHTML =

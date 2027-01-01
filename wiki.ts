@@ -34,6 +34,16 @@ export function parse(Source: string) {
   };
 }
 let serial = 0;
+/** 작성자가 칠한 칸 위에서 글자가 읽히도록 배경이 밝은지 판단한다 */
+function brightness(color: string) {
+  const hex = color.replace(/^#(.)(.)(.)$/, "#$1$1$2$2$3$3");
+  const parts = /^#[\da-f]{6}$/i.test(hex)
+    ? [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
+    : (color.match(/[\d.]+/g) || []).slice(0, 3).map(Number);
+  if (parts.length < 3) return null;
+  const [r, g, b] = parts.map((v) => (v / 255) ** 2.2);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.18;
+}
 export async function render(
   root: HTMLElement,
   source: string,
@@ -343,6 +353,14 @@ export async function render(
     }
     const width = /^os-tablewidth-(\d{1,4})(pct)?$/.exec(cell.className);
     if (width) table.style.width = width[1] + (width[2] ? "%" : "px");
+  }
+  for (const cell of root.querySelectorAll<HTMLTableCellElement>("td, th")) {
+    const own = (el: HTMLElement | null) =>
+      el?.style.backgroundColor || el?.getAttribute("bgcolor") || "";
+    const light = brightness(
+      own(cell) || own(cell.parentElement) || own(cell.closest("table")),
+    );
+    if (light !== null) cell.classList.add(light ? "onLight" : "onDark");
   }
   enhance(root);
   if (notes.length)

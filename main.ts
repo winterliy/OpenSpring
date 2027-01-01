@@ -205,9 +205,11 @@ function renderPage() {
     }
     if (!p || visited.has(p.Title)) {
       main.innerHTML =
-        '<h2>문서가 없거나 순환 연결입니다.</h2><a href="#writer/' +
+        '<div class="studio spaceEmpty lost"><h1>문서가 없거나 순환 연결입니다.</h1><p>' +
+        esc(q) +
+        '</p><a class="primary" href="#writer/' +
         url(q) +
-        '">Writer 열기</a>';
+        '">Writer 열기</a></div>';
       return;
     }
     const doc = p,
@@ -280,12 +282,13 @@ function renderPage() {
   }
   if (mode === "cat" || mode === "stars" || mode === "recent") {
     main.innerHTML =
-      "<h2>" +
+      '<div class="listHead"><h1>' +
       esc(mode === "cat" ? q : mode === "stars" ? "즐겨찾기" : "최근 변경") +
-      "</h2>" +
+      "</h1>" +
       (mode === "recent"
         ? '<nav><a href="#changes">유형별 변경 기록과 기여자</a></nav>'
         : "") +
+      "</div>" +
       cards(
         posts.filter((p) =>
           mode === "cat"
@@ -298,7 +301,8 @@ function renderPage() {
     return;
   }
   if (!portal(main, mode, posts, cards))
-    main.innerHTML = '<a href="#">홈으로 돌아가기</a>';
+    main.innerHTML =
+      '<div class="studio spaceEmpty lost"><h1>찾는 화면이 없습니다.</h1><p>주소가 바뀌었거나 잘못 입력되었습니다.</p><a class="primary" href="#">홈으로 돌아가기</a></div>';
 }
 function writer(q: string) {
   main.innerHTML =
@@ -416,6 +420,54 @@ function writer(q: string) {
   publishing(area, q, key, lookup(q));
   writerPlus(area, update, posts, $("#tools"), key);
   workshop(area, update, posts, key, $("#tools"));
+  arrangeTools($("#tools"));
+}
+/** 버튼이 많아 쓰임새별로 세 줄로 묶는다. 목록에 없는 버튼은 모두 삽입 도구다 */
+function arrangeTools(tools: HTMLElement) {
+  const groups: [string, string[]][] = [
+    [
+      "초안",
+      [
+        "새 초안",
+        "선택 부분 분리",
+        "템플릿",
+        "초안 기록",
+        "클라우드 초안",
+        "초안 내보내기",
+        "내 작업공간",
+      ],
+    ],
+    [
+      "검토",
+      ["문단 구성", "목차 이동", "변경 비교", "게시 전 검사", "발표 미리보기"],
+    ],
+    ["삽입", []],
+  ];
+  const buttons = Array.from(tools.querySelectorAll("button"));
+  buttons
+    .find((b) => b.textContent.endsWith("컴포넌트"))
+    ?.classList.add("primary");
+  tools.replaceChildren(
+    ...Array.from(tools.childNodes).filter((n) => !buttons.includes(n as any)),
+    ...groups.map(([label, names]) => {
+      const row = document.createElement("div"),
+        name = document.createElement("span"),
+        known = groups.flatMap((g) => g[1]);
+      row.className = "toolGroup";
+      row.setAttribute("role", "group");
+      row.setAttribute("aria-label", label);
+      name.textContent = label;
+      row.append(
+        name,
+        ...buttons.filter((b) =>
+          names.length
+            ? names.includes(b.textContent)
+            : !known.includes(b.textContent),
+        ),
+      );
+      return row;
+    }),
+  );
 }
 document.addEventListener("click", (e) => {
   const a = (e.target as Element).closest("a");

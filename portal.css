@@ -913,6 +913,8 @@ dialog {
   font-size: 14px;
 }
 main > .utilities {
+  justify-content: center;
+  gap: 28px;
   margin: 24px auto;
 }
 .service {
@@ -1144,4 +1146,103 @@ main > .utilities {
   padding: 4px 6px;
   margin-right: 5px;
   border: none;
+}
+
+/* 홈 인기 검색 */
+.trends h3 small {
+  margin-left: 4px;
+  font-weight: 400;
+  font-size: 13px;
+}
+.trends ol {
+  columns: 2;
+  column-gap: 32px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: rank;
+  color: var(--muted);
+  font-size: 14px;
+}
+.trends li {
+  display: flex;
+  gap: 12px;
+  break-inside: avoid;
+  counter-increment: rank;
+  font-size: 15px;
+}
+.trends li::before {
+  content: counter(rank);
+  flex: none;
+  width: 1.2em;
+  padding: 5px 0;
+  color: var(--green);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.trends li a {
+  min-width: 0;
+  padding: 5px 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink);
+}
+.trends details {
+  margin: 10px 0 0;
+  padding: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 13px;
+}
+.trends summary {
+  font-weight: 500;
+}
+.trends label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  color: var(--ink);
+}
+.trends details p {
+  margin: 6px 0 0;
+}
+@media (max-width: 480px) {
+  .trends ol {
+    columns: 1;
+  }
+}
+/* 색을 칠한 표 칸 */
+article .onLight {
+  color: #1e1e1e;
+}
+article .onLight a {
+  color: #0c43b7;
+}
+article .onDark {
+  color: #fff;
+}
+article .onDark a {
+  color: #b9d3ff;
+}
+/* 목록 머리와 빈 화면 */
+.listHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 20px;
+  margin: 28px 0 20px;
+}
+.listHead h1 {
+  margin: 0;
+  font-size: 26px;
+}
+.lost {
+  padding-block: 88px;
+}
+.lost h1 {
+  margin: 0 0 8px;
+  font-size: 24px;
 }

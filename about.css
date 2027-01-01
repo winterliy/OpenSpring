@@ -32,7 +32,7 @@ a.banner:after {
 .about > nav {
   justify-content: flex-end;
   gap: 28px;
-  margin: -56px 56px 26px auto;
+  margin: -56px 112px 26px auto;
   position: relative;
   width: fit-content;
 }

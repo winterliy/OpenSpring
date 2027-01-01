@@ -34,7 +34,7 @@
 }
 .studio button[aria-pressed="true"],
 .studio .picker > div + div > .sbar button:first-child,
-#tools button[data-plus]:first-child {
+#tools button.primary {
   background: #08764c;
   color: white;
   border-color: #08764c;
@@ -505,4 +505,174 @@
 }
 body:has(.guidePanel[open]) .desk > :not(.osSpotlight) {
   opacity: 0.25;
+}
+
+/* 서랍: 안내문, 목록, 비교 */
+.sheetNote {
+  margin: 0 0 16px;
+  color: var(--muted);
+  font-size: 14px;
+  word-break: keep-all;
+}
+.studio.sheet h2 {
+  margin: 0 0 4px;
+  padding: 0;
+  border: 0;
+  font-size: 19px;
+}
+.studio .sheetField {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+}
+.sheetField input {
+  width: 100%;
+  font-weight: 400;
+}
+.sheetActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+.sheetActions.stack {
+  flex-direction: column;
+}
+.sheetStatus {
+  margin: 0 0 12px;
+  color: var(--green);
+  font-size: 14px;
+  font-weight: 600;
+}
+.sheetStatus:empty {
+  display: none;
+}
+.sheetList {
+  border-top: 1px solid var(--line-strong);
+}
+.sheetList > :not(.spaceEmpty) {
+  border-bottom: 1px solid var(--line);
+}
+.sheetRow {
+  display: grid;
+  gap: 2px;
+  padding: 14px 0;
+}
+.sheetRow > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.sheetRow > div button {
+  padding: 6px 12px;
+  font-size: 13px;
+}
+.studio button.erase {
+  color: var(--negative);
+}
+.studio button.erase:is(:hover, :focus-visible) {
+  border-color: var(--negative);
+}
+.studio .sheetList > button {
+  display: block;
+  width: 100%;
+  padding: 13px 4px;
+  border-width: 0 0 1px;
+  border-radius: 0;
+  background: none;
+  text-align: left;
+  font-weight: 500;
+}
+.sectionRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-block: 6px;
+}
+.studio .sectionRow button {
+  flex: none;
+  padding: 6px 10px;
+  font-size: 13px;
+}
+.studio .sectionRow button:first-child {
+  flex: 1;
+  padding-left: 4px;
+  border-color: transparent;
+  background: none;
+  text-align: left;
+  font-size: 15px;
+}
+.sheetCode {
+  margin: 12px 0 0;
+  padding: 14px;
+  border-radius: 10px;
+  background: var(--bg);
+  font-size: 13px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.sheetCode ins {
+  text-decoration: none;
+}
+.sheetMail {
+  margin: 0 0 16px;
+  padding: 16px 0;
+  border-block: 1px solid var(--line);
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.studio .mergePart {
+  background: none;
+}
+.studio .mergePart > button {
+  display: block;
+  margin: 12px 0 0;
+}
+.mergePart .sheetCode {
+  margin-top: 6px;
+}
+.studio .mergePart textarea {
+  margin: 16px 0 0;
+  font: 13px/1.7 monospace;
+}
+.studio.sheet > .mergePart ~ .primary {
+  position: sticky;
+  bottom: 0;
+  width: 100%;
+  padding: 13px;
+}
+/* Writer 도구 묶음 */
+.toolGroup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+.toolGroup > span {
+  flex: none;
+  width: 36px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+@media (max-width: 820px) {
+  .toolGroup {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .toolGroup button {
+    flex: none;
+  }
+  .toolGroup > span {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    padding-block: 5px;
+    background: var(--canvas);
+  }
 }
