@@ -112,7 +112,8 @@ header {
   font-weight: 900;
   letter-spacing: -1.5px;
 }
-form {
+/* 상단 검색창 모양은 머리말 안의 양식에만 쓴다. */
+form:where(header *) {
   flex: 1;
   max-width: 590px;
   border: 2px solid #03c75a;

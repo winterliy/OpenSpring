@@ -867,3 +867,309 @@ video.hubMedia.clip {
   gap: 12px;
   margin-top: 20px;
 }
+
+/* 서비스 아래에 붙는 추가 도구. 카드 대신 선으로 나눈다. */
+.studio.serviceExtension {
+  margin: 40px 0 64px;
+  padding-top: 28px;
+  border-top: 1px solid var(--line-strong);
+}
+.serviceExtension:empty {
+  display: none;
+}
+.studio.serviceExtension section {
+  display: block;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: none;
+}
+.studio.serviceExtension section + section {
+  margin-top: 32px;
+}
+.studio.serviceExtension :is(h2, h3) {
+  margin: 0 0 4px;
+  padding: 0;
+  border: 0;
+  color: var(--title);
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.studio.serviceExtension h4 {
+  margin: 0;
+  border: 0;
+  font-size: 16px;
+}
+.studio.serviceExtension p {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.studio.serviceExtension :is(p, output):empty {
+  display: none;
+}
+.studio.serviceExtension > a {
+  display: inline-block;
+  padding: 10px 0;
+}
+
+/* 입력 양식: 칸이 넉넉하면 나란히, 좁으면 한 줄씩 */
+.studio.serviceExtension form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  align-items: end;
+  gap: 14px 12px;
+  max-width: 900px;
+  margin: 16px 0 20px;
+}
+.studio.serviceExtension form :is(small, output, fieldset),
+.studio.serviceExtension form :is(label, textarea):is(textarea, :has(textarea)) {
+  grid-column: 1 / -1;
+}
+.studio.serviceExtension :is(form, .memberFields, section, details) > label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  color: var(--title);
+  font-size: 14px;
+  font-weight: 600;
+}
+.studio.serviceExtension :is(section, details) > label {
+  max-width: 320px;
+  margin-bottom: 12px;
+}
+.studio.serviceExtension :is(form, details) > input,
+.studio.serviceExtension label > :is(input, select, textarea) {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 11px 14px;
+  border-radius: 10px;
+  font-weight: 400;
+  text-align: left;
+}
+.studio.serviceExtension label > input[type="checkbox"] {
+  width: 18px;
+  padding: 0;
+}
+.studio.serviceExtension details > input {
+  display: block;
+  max-width: 560px;
+  margin-bottom: 8px;
+}
+.studio.serviceExtension button {
+  min-height: 42px;
+  white-space: normal;
+}
+.studio.serviceExtension form button:is([type="submit"], :not([type])) {
+  border-color: #08764c;
+  background: #08764c;
+  color: #fff;
+}
+
+/* 접는 묶음 */
+.studio.serviceExtension details {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+}
+.studio.serviceExtension details[open] {
+  padding-bottom: 16px;
+}
+.studio.serviceExtension summary {
+  padding: 14px 0;
+  color: var(--title);
+  font-size: 15px;
+  font-weight: 600;
+}
+.studio.serviceExtension > details > summary {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+/* 목록 */
+.studio.serviceExtension :is(ul, ol) {
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+.studio.serviceExtension li {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.studio.serviceExtension li p {
+  margin: 4px 0;
+}
+.studio.serviceExtension article {
+  margin: 0;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 15px;
+}
+.studio.serviceExtension article:empty {
+  display: none;
+}
+.studio.serviceExtension article > button {
+  margin: 8px 8px 0 0;
+}
+.studio.serviceExtension div > .sbar {
+  margin: 0;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.studio.serviceExtension .sbar > span {
+  flex: 1 1 240px;
+}
+.studio.serviceExtension button[aria-expanded] {
+  display: block;
+  width: 100%;
+  padding: 14px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  color: var(--title);
+  text-align: left;
+}
+.studio.serviceExtension pre {
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--bg);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.serviceExtension .geoRows li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--ink);
+}
+.studio.serviceExtension .geoRows li button {
+  flex: none;
+  margin-left: auto;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* 한 줄용 책 카드 배치가 양식과 접는 묶음까지 눌러 놓지 않게 한다. */
+.studio details.bookCard,
+.studio section.bookCard {
+  display: block;
+}
+/* 알림함 */
+[data-panel="notifications"] fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+[data-panel="notifications"] fieldset button {
+  margin: 0;
+  border-radius: 21px;
+}
+[data-panel="notifications"] fieldset p {
+  flex-basis: 100%;
+}
+[data-panel="notifications"] fieldset + div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  margin: 16px 0 8px;
+}
+[data-panel="notifications"] li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 16px;
+}
+[data-panel="notifications"] li small {
+  grid-column: 1;
+}
+.studio[data-panel="notifications"] li p {
+  grid-column: 1;
+  margin: 0;
+  color: var(--title);
+  font-size: 15px;
+}
+[data-panel="notifications"] li > :last-child {
+  grid-area: 1 / 2 / span 2;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* 추가 도구의 세부 배치 */
+.studio.serviceExtension .card:hover h3 {
+  text-decoration: none;
+}
+.studio.serviceExtension pre:empty,
+.studio.serviceExtension article > div:empty {
+  display: none;
+}
+.studio.serviceExtension h4 {
+  cursor: default;
+}
+.studio.serviceExtension h4::before {
+  content: none;
+}
+.studio.serviceExtension h3 + label {
+  margin-top: 14px;
+}
+.studio.serviceExtension form > button {
+  min-height: 48px;
+}
+.studio.serviceExtension details > button {
+  margin: 4px 0 12px;
+}
+[data-panel="notifications"] label {
+  white-space: nowrap;
+}
+.studio[data-panel="language"] label {
+  display: grid;
+  gap: 6px;
+  color: var(--title);
+  font-size: 14px;
+  font-weight: 600;
+}
+.studio[data-panel="language"] dl {
+  margin: 20px 0;
+  column-gap: 24px !important;
+}
+.studio[data-panel="language"] dt {
+  color: var(--muted);
+}
+.studio[data-panel="language"] dd {
+  margin: 0;
+  color: var(--title);
+}
+.studio.serviceExtension fieldset .sbar {
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+.studio.serviceExtension fieldset .sbar input {
+  flex: 1;
+  width: auto;
+}
+.studio.serviceExtension fieldset .sbar input[type="number"] {
+  flex: 0 1 110px;
+}
+.studio.serviceExtension fieldset .sbar button {
+  flex: none;
+}
+.studio.serviceExtension article.hubBody > .sbar {
+  gap: 4px;
+  margin: 6px 0 0 -10px;
+}
+.studio.serviceExtension details + output + div:not(:empty) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0;
+}

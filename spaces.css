@@ -440,18 +440,22 @@
   --roomAccent: #a04991;
 }
 .spacePage[data-skin]:not([data-skin="plain"]) .roomHead {
-  border-top: 4px solid var(--roomAccent);
   padding: 20px;
   border-radius: 14px;
-  background: color-mix(in srgb, var(--roomAccent) 9%, var(--paper));
+  background: color-mix(in srgb, var(--roomAccent) 12%, var(--paper));
 }
-.spaceManager {
-  margin-top: 16px;
-  padding: 14px;
+.studio .spaceManager {
+  margin: 32px 0 0;
+  padding: 0 20px;
   border: 1px solid var(--line-strong);
   border-radius: 12px;
+  background: none;
+}
+.spaceManager[open] {
+  padding-bottom: 12px;
 }
 .spaceManager summary {
+  padding: 14px 0;
   cursor: pointer;
   font-weight: 700;
 }
@@ -479,4 +483,15 @@
 .spaceManager[aria-busy] button {
   opacity: 0.65;
   cursor: wait;
+}
+.studio .spaceManager output:empty {
+  display: none;
+}
+.studio .spaceManager form button[type="submit"] {
+  justify-self: start;
+  min-height: 42px;
+  padding-inline: 20px;
+  border-color: #08764c;
+  background: #08764c;
+  color: #fff;
 }
