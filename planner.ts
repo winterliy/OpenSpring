@@ -13,14 +13,12 @@ export function saveButton(
     if (!item.title.trim() || item.day === "")
       return toast("이름과 날짜를 확인하세요.");
     save.disabled = true;
-    const { error } = await client
-      .from("personal_items")
-      .insert({
-        kind,
-        ...item,
-        title: item.title.slice(0, 120),
-        body: item.body.slice(0, 8000),
-      });
+    const { error } = await client.from("personal_items").insert({
+      kind,
+      ...item,
+      title: item.title.slice(0, 120),
+      body: item.body.slice(0, 8000),
+    });
     save.disabled = false;
     if (error) return toast("저장 실패 · 입력 내용을 확인하세요.");
     toast("내 계정에 저장했습니다.");
@@ -60,16 +58,16 @@ export function planner(host: HTMLElement, mode: string) {
   const inputs = Array.from(wrap.querySelectorAll("input"));
   const values = () => inputs.map((i) => i.value.trim());
   const bar = wrap.querySelector(".sbar")!;
-  bar.append(
-    saveButton(plan + "에 저장", kind, () => {
-      const [a, b, c, day] = values();
-      return {
-        title: a ? names[mode] + " · " + a : "",
-        body: fields[1] + "　" + b + "\n" + fields[2] + "　" + c,
-        ...(dated ? { day } : {}),
-      };
-    }),
-  );
+  const save = saveButton(plan + "에 저장", kind, () => {
+    const [a, b, c, day] = values();
+    return {
+      title: a ? names[mode] + " · " + a : "",
+      body: fields[1] + "　" + b + "\n" + fields[2] + "　" + c,
+      ...(dated ? { day } : {}),
+    };
+  });
+  save.className = "primary";
+  bar.append(save);
   if (trip || mode === "realty")
     bar.append(
       btn(

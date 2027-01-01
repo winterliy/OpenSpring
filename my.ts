@@ -11,7 +11,11 @@ import {
   History,
   createElement,
   Settings,
+  ChevronLeft,
+  ChevronRight,
+  type IconNode,
 } from "lucide";
+import { empty, gate, shell } from "./shell";
 import "./my.css";
 
 const kinds: Record<string, string> = {
@@ -105,17 +109,32 @@ type Item = {
   body: string;
   day: string | null;
 };
+const intros: Record<string, string> = {
+  memo: "떠오른 생각을 적어 두고 다른 기기에서도 엽니다.",
+  calendar: "날짜를 고르면 그날의 일정이 보입니다.",
+  keep: "다시 볼 링크를 모아 둡니다.",
+  qr: "링크나 글을 QR코드 이미지로 바꿉니다. 입력한 내용은 서버로 보내지 않습니다.",
+  diary: "날짜를 고르면 그날의 기록이 보입니다.",
+  ledger: "한 달 수입과 지출을 적고 차액을 확인합니다.",
+  contacts: "이름과 연락처를 내 계정에 보관합니다.",
+  trip: "여행 일정과 예약 내용을 날짜별로 적어 둡니다.",
+  shelf: "저장한 책과 작품을 모아 봅니다.",
+};
+const won = (n: number) => n.toLocaleString("ko-KR") + "원";
+const label = (day: string) =>
+  new Date(day + "T12:00:00").toLocaleDateString("ko-KR", {
+    month: "long",
+    day: "numeric",
+    weekday: "short",
+  });
 export function personal(main: HTMLElement, mode: string) {
   if (!Object.hasOwn(kinds, mode)) return false;
-  const box = document.createElement("section");
-  box.className = "studio myService";
+  const box = document.createElement("div");
+  box.className = "studio spacePage myService";
+  box.dataset.kind = mode;
   main.replaceChildren(box);
   document.title = kinds[mode] + " · OpenSpring";
-  box.innerHTML = `<div class="sbar"><h1>${kinds[mode]}</h1>${Object.entries(
-    kinds,
-  )
-    .map(([key, name]) => '<a href="#' + key + '">' + name + "</a>")
-    .join("")}</div>`;
+  const head = shell(box, "일상 기록", kinds, mode, kinds[mode], intros[mode])!;
   if (mode === "qr") {
     const field = document.createElement("textarea"),
       canvas = document.createElement("canvas"),
@@ -144,14 +163,21 @@ export function personal(main: HTMLElement, mode: string) {
         msg.textContent = "내용을 줄여 다시 시도하세요.";
       }
     });
-    box.append(field, make, msg, canvas, save);
+    make.className = "primary";
+    const grid = document.createElement("div"),
+      input = document.createElement("div"),
+      result = document.createElement("div");
+    grid.className = "qrGrid";
+    input.append(field, make, msg);
+    result.append(canvas, save);
+    grid.append(input, result);
+    box.append(grid);
     make.click();
     return true;
   }
   if (!currentMember()) {
     box.append(
-      "로그인하면 계정에 저장하고 다른 기기에서 열 수 있습니다. ",
-      btn("로그인", () => account()),
+      gate("로그인하면 계정에 저장하고 다른 기기에서 열 수 있습니다."),
     );
     return true;
   }
@@ -168,19 +194,23 @@ export function personal(main: HTMLElement, mode: string) {
   query.type = "search";
   query.placeholder = kinds[mode] + " 검색";
   query.setAttribute("aria-label", query.placeholder);
-  tools.append(
-    query,
-    btn(
-      "＋ " +
-        (mode === "calendar" ? "일정" : keep ? "링크" : kinds[mode]) +
-        " 추가",
-      () => edit(),
-    ),
+  const add = btn(
+    "＋ " +
+      (mode === "calendar" ? "일정" : keep ? "링크" : kinds[mode]) +
+      " 추가",
+    () => edit(),
   );
-  box.append(tools, view, rows);
+  add.className = "primary";
+  head.append(add);
+  tools.append(query);
+  const sheet = document.createElement("div");
+  sheet.className = calendar ? "monthSplit" : "";
+  rows.className = "entries";
+  sheet.append(view, rows);
+  box.append(tools, sheet);
   let items: Item[] = [];
   async function load() {
-    rows.textContent = "불러오는 중…";
+    if (!items.length) rows.replaceChildren(empty("불러오는 중…"));
     const { data, error } = await client
       .from("personal_items")
       .select("id,title,body,day,amount")
@@ -188,7 +218,7 @@ export function personal(main: HTMLElement, mode: string) {
       .order("created_at", { ascending: false })
       .limit(1000);
     if (error) {
-      rows.textContent = "목록을 불러오지 못했습니다.";
+      rows.replaceChildren(empty("목록을 불러오지 못했습니다."));
       return;
     }
     items = data;
@@ -263,12 +293,26 @@ export function personal(main: HTMLElement, mode: string) {
       };
       const bar = document.createElement("div"),
         grid = document.createElement("div");
-      bar.className = "sbar";
+      bar.className = "sbar monthBar";
       grid.className = "monthOS";
+      const name = document.createElement("h2"),
+        step = (text: string, icon: IconNode, offset: number) => {
+          const b = btn("", () => {
+            move(offset);
+            view
+              .querySelector<HTMLElement>(`[aria-label="${text}"]`)
+              ?.focus({ preventScroll: true });
+          });
+          b.setAttribute("aria-label", text);
+          b.innerHTML = createElement(icon).outerHTML;
+          return b;
+        };
+      name.textContent =
+        date.slice(0, 4) + "년 " + Number(date.slice(5, 7)) + "월";
       bar.append(
-        btn("이전 달", () => move(-1)),
-        date.slice(0, 7),
-        btn("다음 달", () => move(1)),
+        step("이전 달", ChevronLeft, -1),
+        name,
+        step("다음 달", ChevronRight, 1),
         btn("오늘", () => {
           date = iso(new Date());
           draw();
@@ -287,13 +331,21 @@ export function personal(main: HTMLElement, mode: string) {
           b = btn(String(n), () => {
             date = key;
             draw();
+            view
+              .querySelector<HTMLElement>('.monthOS [aria-pressed="true"]')
+              ?.focus({ preventScroll: true });
           });
         if (n === 1) b.style.gridColumnStart = String(day.getDay() + 1);
         b.setAttribute("aria-pressed", String(date === key));
+        b.setAttribute("aria-label", label(key));
+        if (key === iso(new Date())) b.setAttribute("aria-current", "date");
         if (matches.some((x) => x.day === key)) b.className = "scheduled";
         grid.append(b);
       }
-      view.append(bar, grid, date + " 일정");
+      view.append(bar, grid);
+      const day = document.createElement("h2");
+      day.textContent = label(date);
+      rows.append(day);
     }
     if (ledger) {
       const month = document.createElement("input");
@@ -311,44 +363,57 @@ export function personal(main: HTMLElement, mode: string) {
         .map((x) => x.amount || 0);
       const income = values.reduce((a, b) => a + Math.max(b, 0), 0),
         expense = values.reduce((a, b) => a - Math.min(b, 0), 0);
-      view.append(
-        month,
-        " 수입 " +
-          income.toLocaleString() +
-          "원 · 지출 " +
-          expense.toLocaleString() +
-          "원 · 차액 " +
-          (income - expense).toLocaleString() +
-          "원 (검색 결과 기준 · 최근 1,000건)",
-      );
+      const sums = document.createElement("dl");
+      sums.className = "ledgerSum";
+      sums.innerHTML = [
+        ["수입", income],
+        ["지출", expense],
+        ["차액", income - expense],
+      ]
+        .map(([k, v]) => `<div><dt>${k}</dt><dd>${won(Number(v))}</dd></div>`)
+        .join("");
+      const note = document.createElement("small");
+      note.textContent = "검색 결과 기준 · 최근 1,000건";
+      view.append(month, sums, note);
     }
     for (const entry of matches.filter((x) =>
       ledger
         ? x.day?.startsWith(date.slice(0, 7))
         : !calendar || x.day === date,
     )) {
-      const row = document.createElement("div");
+      const row = document.createElement("div"),
+        main = document.createElement("div"),
+        acts = document.createElement("div");
       row.className = "item";
+      acts.className = "quiet";
       const name = document.createElement("strong");
-      name.textContent =
-        entry.title +
-        (ledger
-          ? " · " + entry.day + " · " + entry.amount?.toLocaleString() + "원"
-          : "");
-      row.append(name);
+      name.textContent = entry.title;
+      main.append(name);
+      row.append(main);
       if (keep && validLink(entry.body)) {
         const a = document.createElement("a");
         a.href = entry.body;
         a.textContent = entry.body;
         a.target = "_blank";
         a.rel = "noreferrer";
-        row.append(a);
-      } else {
+        main.append(a);
+      } else if (entry.body) {
         const p = document.createElement("p");
         p.textContent = entry.body;
-        row.append(p);
+        main.append(p);
       }
-      row.append(
+      if (ledger) {
+        const when = document.createElement("small"),
+          sum = document.createElement("b"),
+          amount = entry.amount || 0;
+        when.textContent = entry.day ? label(entry.day) : "";
+        main.prepend(when);
+        sum.textContent = (amount > 0 ? "+" : "") + won(amount);
+        sum.className = amount > 0 ? "plus" : "";
+        row.append(sum);
+      }
+      row.append(acts);
+      acts.append(
         btn("수정", () => edit(entry)),
         btn("삭제", async () => {
           if (!confirm("삭제할까요?")) return;
@@ -362,7 +427,16 @@ export function personal(main: HTMLElement, mode: string) {
       );
       rows.append(row);
     }
-    if (!rows.childElementCount) rows.textContent = "표시할 항목이 없습니다.";
+    if (!rows.querySelector(".item"))
+      rows.append(
+        empty(
+          query.value.trim()
+            ? "검색 결과가 없습니다."
+            : calendar
+              ? "이날 적은 내용이 없습니다."
+              : "아직 저장한 항목이 없습니다.",
+        ),
+      );
   }
   query.oninput = draw;
   load();

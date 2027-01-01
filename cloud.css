@@ -18,6 +18,10 @@
   padding: 14px;
   font-weight: 400;
 }
+.studio .memberFields input[type="number"] {
+  max-width: none;
+  text-align: left;
+}
 .studio .memberFields output:empty,
 .studio.member > output:empty {
   display: none;
@@ -32,7 +36,7 @@
 .studio .memberFields button.cloudPrimary,
 .login .cloudPrimary,
 main nav button.cloudPrimary {
-  background: #00894b;
+  background: #08764c;
   color: white;
   border-radius: 8px;
   padding: 11px 20px;
@@ -168,7 +172,7 @@ body[data-mode="special"] main {
   border-radius: 4px;
 }
 .directoryList h2 span {
-  color: var(--blue);
+  color: var(--link);
 }
 .directoryList > div {
   display: grid;

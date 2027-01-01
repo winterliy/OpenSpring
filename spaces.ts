@@ -31,9 +31,10 @@ const tones = [
   "#0f7280",
   "#8a5a00",
 ];
+export const tone = (name: string) =>
+  tones[[...name].reduce((n, c) => n + c.codePointAt(0)!, 0) % tones.length];
 export function avatar(name: string, kind: string) {
-  const seed = [...name].reduce((n, c) => n + c.codePointAt(0)!, 0);
-  return `<i class="avatar ${kind}" aria-hidden="true" style="background:${tones[seed % tones.length]}">${esc([...name][0]?.toUpperCase() || "?")}</i>`;
+  return `<i class="avatar ${kind}" aria-hidden="true" style="background:${tone(name)}">${esc([...name][0]?.toUpperCase() || "?")}</i>`;
 }
 export const spaceTabs = (now: string) =>
   '<nav class="spaceTabs" aria-label="내 공간">' +

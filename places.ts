@@ -4,10 +4,11 @@ import { btn, toast } from "./blocks";
 
 let last = 0;
 export function places(host: HTMLElement, q: string) {
-  host.innerHTML = `<div class="sbar"><input type="search" aria-label="장소 검색" placeholder="도시 · 장소 검색" maxlength="120"><output role="status"></output></div>
- <div class="geoView" aria-label="장소 지도"></div><div class="sbar"></div><div class="geoRows"></div>
+  host.innerHTML = `<div class="geoGrid"><div class="geoPanel"><div class="sbar"><input type="search" aria-label="장소 검색" placeholder="도시 · 장소 검색" maxlength="120"></div><output role="status"></output><h2>저장한 장소</h2><div class="geoRows"></div></div>
+ <div><div class="geoView" aria-label="장소 지도"></div><div class="sbar"></div></div></div>
  <small>장소 검색 시 Photon에 검색어를 전송합니다. 지도는 OpenStreetMap 타일을 사용하며 현재 위치는 버튼을 누를 때만 요청합니다. 저장한 핀은 이 브라우저에 남습니다.</small>`;
   const [bar, actions] = host.querySelectorAll(".sbar"),
+    heading = host.querySelector("h2")!,
     input = host.querySelector("input")!,
     msg = host.querySelector("output")!,
     list = host.querySelector<HTMLElement>(".geoRows")!;
@@ -28,7 +29,8 @@ export function places(host: HTMLElement, q: string) {
     weight: 3,
   });
   let label = "",
-    coords = "";
+    coords = "",
+    seq = 0;
   function select(lat: number, lng: number, name = "", move = true) {
     if (
       !host.isConnected ||
@@ -47,6 +49,8 @@ export function places(host: HTMLElement, q: string) {
   const saved = (): { coords: string; label: string }[] =>
     JSON.parse(localStorage.osPins || "[]");
   function renderSaved() {
+    seq++;
+    heading.textContent = "저장한 장소";
     list.replaceChildren();
     for (const s of saved()) {
       const row = document.createElement("div");
@@ -59,6 +63,7 @@ export function places(host: HTMLElement, q: string) {
           renderSaved();
         }),
       );
+      row.lastElementChild!.setAttribute("aria-label", s.label + " 삭제");
       list.append(row);
     }
     if (!list.childElementCount) list.textContent = "저장한 장소가 없습니다.";
@@ -67,7 +72,6 @@ export function places(host: HTMLElement, q: string) {
     const [a, b] = pair.split(",").map(Number);
     select(a, b, name);
   }
-  let seq = 0;
   async function search() {
     const term = input.value.trim();
     if (!term) return;
@@ -75,6 +79,7 @@ export function places(host: HTMLElement, q: string) {
       return toast("잠시 후 다시 검색하세요.");
     last = performance.now();
     const ticket = ++seq;
+    heading.textContent = "검색 결과";
     msg.value = "장소 검색 중…";
     list.replaceChildren();
     try {
@@ -96,14 +101,18 @@ export function places(host: HTMLElement, q: string) {
         const name = [
           ...new Set([p.name, p.city, p.state, p.country].filter(Boolean)),
         ].join(" · ");
-        list.append(btn(name, () => select(lat, lng, name)));
+        const row = document.createElement("div");
+        row.append(btn(name, () => select(lat, lng, name)));
+        list.append(row);
       }
       if (features.length) list.querySelector("button")!.click();
     } catch {
       msg.value = "장소 검색에 실패했습니다. 지도에서 직접 선택하세요.";
     }
   }
-  bar.insertBefore(btn("검색", search), msg);
+  const find = btn("검색", search);
+  find.className = "primary";
+  bar.append(find);
   input.onkeydown = (e) => {
     if (e.key === "Enter" && !e.isComposing) search();
   };
@@ -136,6 +145,10 @@ export function places(host: HTMLElement, q: string) {
     }),
   );
   if (/^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/.test(q)) jump(q);
-  else input.value = q;
+  else if (q) {
+    input.value = q;
+    msg.value = "검색을 누르면 장소를 찾습니다.";
+  }
+  renderSaved();
   window.addEventListener("hashchange", () => map.remove(), { once: true });
 }

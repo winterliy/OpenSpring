@@ -1,115 +1,328 @@
-.directory input[type="search"],
-.serviceHub input,
-.serviceHub textarea,
-.serviceHub select,
-.myService input[type="month"] {
-  border: 1px solid var(--line);
+/* 전체서비스의 서비스 화면. 머리말·탭은 spaces.css의 spacePage를 함께 쓴다 */
+.directory input[type="search"] {
+  border: 1px solid var(--line-strong);
   background: var(--paper);
   color: var(--ink);
-  padding: 11px 14px;
+  padding: 9px 14px;
   border-radius: 10px;
   font: inherit;
   min-width: 0;
   max-width: 100%;
-  box-sizing: border-box;
 }
-.directory > div:first-child,
-.serviceHub .sbar,
-.myService .sbar {
+.directory > div:first-child {
   flex-wrap: wrap;
 }
 .serviceHub,
-.serviceHub * {
-  box-sizing: border-box;
-}
-.serviceHub {
+.myService {
   overflow-wrap: anywhere;
 }
-.serviceHub .hubHead {
-  border-radius: 18px;
-  background: linear-gradient(115deg, #3bdd8d24, #59a6ff1f);
-  padding: clamp(20px, 4vw, 48px);
-  margin-bottom: 22px;
+.studio .hubTabs {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
 }
-.hubHead a {
+.studio .hubTabs a {
+  flex: none;
+  white-space: nowrap;
+}
+.studio :is(a, button).primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 16px;
+  border: 1px solid #08764c;
+  border-radius: 9px;
+  background: #08764c;
+  color: #fff;
   font-size: 14px;
-  font-weight: 650;
+  font-weight: 600;
+  white-space: nowrap;
 }
-.hubHead h1 {
-  margin: 12px 0 0;
-  letter-spacing: -0.05em;
-  font-size: clamp(26px, 4vw, 40px);
+:is(.serviceHub, .myService) :is(input, select, textarea) {
+  padding: 11px 14px;
+  border-radius: 10px;
 }
-.hubHead p {
-  margin-bottom: 0;
+:is(.serviceHub, .myService) .sbar {
+  margin: 0 0 16px;
 }
-.hubList,
-.hubLinks {
+.studio.serviceHub .sbar input[type="search"],
+.studio.myService .sbar input[type="search"] {
+  flex: 1 1 200px;
+}
+.serviceHub .sbar .primary {
+  padding-block: 11px;
+}
+.hubSplit {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
-  gap: 14px;
-  margin: 20px 0;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 48px;
+  align-items: start;
 }
-.hubLinks a,
-.hubTile,
-.hubBody {
-  background: var(--paper);
-  border-radius: 16px;
-  border: 1px solid var(--line);
-  padding: 20px;
+.hubSide h2 {
+  padding-bottom: 8px;
+}
+.hubNotice {
+  margin: 0 0 20px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 14px;
+}
+.spaceEmpty p {
+  margin: 0 0 14px;
+}
+.spaceEmpty p:last-child {
+  margin: 0;
+}
+.spaceEmpty button {
+  margin-top: 0;
+}
+
+/* 바로가기와 설정 줄 */
+.studio .linkRows a,
+.actionRows > div {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 4px;
+  border-bottom: 1px solid var(--line);
+  color: var(--title);
+}
+:is(.linkRows, .actionRows) span {
+  flex: 1;
   min-width: 0;
 }
-.hubLinks a,
-.hubTile {
+:is(.linkRows, .actionRows) strong {
   display: block;
-  color: inherit;
-  font-weight: 650;
+  color: var(--title);
+  font-size: 16px;
 }
-.hubTile p,
-.hubTile small {
-  color: var(--muted);
+:is(.linkRows, .actionRows) small {
   font-weight: 400;
 }
-.hubTile h3 {
-  margin: 12px 0;
+.linkRows svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--muted);
 }
-.hubTile:hover,
-.hubLinks a:hover {
-  border-color: #35ac79;
-  text-decoration: none;
+.hubNotice.detail {
+  max-width: 760px;
+  margin-inline: auto;
 }
-.hubBody {
-  margin: 12px 0;
+.studio .entryBack {
+  display: inline-block;
+  margin-bottom: 14px;
+  color: var(--muted);
+  font-size: 14px;
+}
+@media (min-width: 901px) {
+  .serviceHub > div > .linkRows {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 48px;
+  }
+}
+.hubSide .linkRows a {
+  padding-block: 11px;
+}
+.hubSide .linkRows strong {
+  font-size: 15px;
+}
+
+/* 글 목록 */
+.studio .entryRow {
+  display: grid;
+  gap: 3px;
+  padding: 16px 4px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  font-weight: 400;
+}
+:is(.entryRow, .product) strong {
+  color: var(--title);
+  font-size: 17px;
+}
+:is(.entryRow, .product) span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 14px;
+}
+.bookCard {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  border-bottom: 1px solid var(--line);
+}
+.studio .bookCard .entryRow {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+}
+.bookCard button {
+  flex: none;
+}
+.productGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+  gap: 16px;
+}
+.studio .product {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 168px;
+  padding: 18px;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 400;
+}
+.product b {
+  color: var(--title);
+  font-size: 21px;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+.product strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 15px;
+}
+.product small {
+  margin-top: auto;
+  padding-top: 8px;
+}
+.coverGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(46%, 168px), 1fr));
+  gap: 28px 18px;
+}
+[data-kind="series"] .coverGrid,
+[data-kind="live"] .coverGrid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+}
+.studio .cover {
+  min-width: 0;
+  color: var(--ink);
+  font-weight: 400;
+}
+.cover .art {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  margin-bottom: 10px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--tone) 13%, var(--paper));
+  color: var(--tone);
+  font-style: normal;
+  font-weight: 700;
+  font-size: 44px;
+}
+[data-theme="dark"] .cover .art {
+  background: color-mix(in srgb, var(--tone) 34%, var(--paper));
+  color: color-mix(in srgb, var(--tone) 35%, #fff);
+}
+[data-kind="clip"] .cover .art {
+  aspect-ratio: 9 / 16;
+}
+:is([data-kind="series"], [data-kind="live"]) .cover .art {
+  aspect-ratio: 16 / 9;
+}
+.cover strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  color: var(--title);
+}
+:is(.productGrid, .coverGrid, .entryRows) > .spaceEmpty {
+  grid-column: 1 / -1;
+}
+@media (hover: hover) {
+  .studio :is(.linkRows a, .entryRow, .cover, .chatRoom):hover strong {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .studio .product:hover {
+    border-color: var(--title);
+  }
+  .studio :is(.linkRows a, .entryRow, .cover, .product):hover {
+    text-decoration: none;
+  }
+}
+
+/* 글 한 편 */
+.entryView {
+  max-width: 760px;
+  margin: 0 auto;
+}
+.spacePage .entryView h1 {
+  font-size: 28px;
+  line-height: 1.35;
+}
+.entryPrice {
+  margin: 8px 0 0;
+  color: var(--title);
+  font-size: 24px;
+  font-weight: 700;
+}
+.entryBy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 24px;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--line-strong);
+}
+.entryBy > span {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+.entryBy strong {
+  display: block;
+  color: var(--title);
+}
+.entryBy .avatar {
+  width: 42px;
+  height: 42px;
+  font-size: 17px;
+}
+.serviceHub .entryBy .sbar {
+  margin: 0;
+}
+.entryBody {
+  margin: 0 0 28px;
   white-space: pre-wrap;
+  font-size: 17px;
   line-height: 1.9;
 }
-.serviceHub textarea {
-  width: 100%;
+[data-kind="novel"] .entryBody {
+  font-size: 18px;
+  line-height: 2;
 }
-.serviceHub .memberFields {
-  display: grid;
-  width: 100%;
-  max-width: 780px;
-  margin: 20px auto;
-  border: none;
-  height: auto;
+.entryLink {
+  display: inline-block;
+  margin-bottom: 20px;
 }
-.serviceHub .memberFields input {
-  width: 100%;
-}
-.serviceHub .sbar {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  margin: 14px 0;
-}
-.serviceHub .sbar input {
-  flex: 1 1 230px;
+.entryQuestions {
+  margin: 0 0 24px;
+  padding-left: 24px;
+  line-height: 2;
 }
 .hubMedia {
   display: block;
-  width: min(100%, 840px);
-  margin: auto;
+  width: 100%;
+  margin: 0 auto 20px;
   border-radius: 12px;
 }
 video.hubMedia {
@@ -122,11 +335,229 @@ video.hubMedia.clip {
   width: min(100%, 400px);
 }
 .hubMedia.webtoon {
+  margin: 0 auto;
   border-radius: 0;
 }
+.replies {
+  margin-top: 20px;
+}
+.replies h2 {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line-strong);
+}
+.hubBody {
+  padding: 16px 4px;
+  border-bottom: 1px solid var(--line);
+}
+.hubBody > div:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+.hubBody strong,
+.hubBody > b {
+  color: var(--title);
+}
+.hubBody > b {
+  display: block;
+  margin-top: 6px;
+  font-size: 16px;
+}
+.hubBody p {
+  margin: 4px 0 0;
+  white-space: pre-wrap;
+}
+.studio :is(.quiet, .hubBody) button {
+  padding: 6px 10px;
+  border-color: transparent;
+  background: none;
+  color: var(--muted);
+  font-size: 13px;
+}
+.studio :is(.quiet, .hubBody) button:is(:hover, :focus-visible) {
+  background: var(--hover);
+  color: var(--title);
+}
+.hubBody > div:first-child button {
+  margin-left: auto;
+}
+.hubBody .quiet {
+  margin: 4px 0 0 -10px;
+}
+.serviceHub .memberFields {
+  width: 100%;
+}
+.serviceHub .memberFields textarea {
+  margin: 0;
+}
+.entryView > .memberFields {
+  margin-top: 24px;
+}
+
+/* 편지와 대화 */
+.hubMessages {
+  margin-bottom: 20px;
+  border-top: 1px solid var(--line-strong);
+}
+.hubMessages.talk {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: min(60vh, 620px);
+  padding: 20px 4px;
+  overflow-y: auto;
+}
+.bubble {
+  align-self: flex-start;
+  max-width: min(78%, 460px);
+  padding: 0;
+  border: 0;
+}
+.bubble p {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 4px 16px 16px;
+  background: var(--bg);
+  color: var(--title);
+}
+.bubble.mine {
+  align-self: flex-end;
+  text-align: right;
+}
+.bubble.mine p {
+  border-radius: 16px 4px 16px 16px;
+  background: #08764c;
+  color: #fff;
+  text-align: left;
+}
+.bubble small {
+  display: inline-block;
+  margin-top: 2px;
+}
+.studio .chatRoom {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 14px 4px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  text-align: left;
+  font-weight: 400;
+}
+.studio .chatRoom:is(:hover, :focus-visible) {
+  background: none;
+  color: inherit;
+}
+.chatRoom .avatar {
+  width: 44px;
+  height: 44px;
+  font-size: 18px;
+}
+.chatRoom > span {
+  flex: 1;
+  min-width: 0;
+}
+.chatRoom strong {
+  display: block;
+  color: var(--title);
+  font-size: 15px;
+}
+.chatRoom span span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chatRoom small {
+  flex: none;
+}
+.studio .writeJump {
+  display: none;
+}
+
+/* 계획 적기 */
+.planner {
+  padding: 22px;
+  border-radius: 14px;
+  background: var(--bg);
+}
+.planFields {
+  display: grid;
+  gap: 12px;
+  margin: 8px 0 16px;
+}
+.studio .planFields label {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.planFields input {
+  width: 100%;
+  font-weight: 400;
+}
+.studio .planner a {
+  color: var(--title);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.planner small {
+  color: var(--ink);
+}
+
+/* 번역 */
+.translator {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.translator button {
+  display: grid;
+  place-items: center;
+  width: 46px;
+}
+.translator svg {
+  width: 18px;
+  height: 18px;
+}
+.studio .translator :is(textarea, output) {
+  margin: 0;
+  min-height: 260px;
+  font-size: 18px;
+  line-height: 1.7;
+}
+.translator textarea {
+  grid-column: 1;
+}
+.studio .translator output {
+  grid-column: 3;
+  padding: 11px 14px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--bg);
+  white-space: pre-wrap;
+}
+.translator output:empty::before {
+  content: attr(data-empty);
+  color: var(--muted);
+}
+
+/* 지도 */
+.geoGrid {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 24px;
+}
 .geoView {
-  height: clamp(340px, 56vh, 690px);
-  border-radius: 16px;
+  height: clamp(340px, 62vh, 690px);
+  margin-bottom: 12px;
+  border-radius: 14px;
   isolation: isolate;
   position: relative;
   z-index: 0;
@@ -134,11 +565,47 @@ video.hubMedia.clip {
 .geoView img.leaflet-tile {
   max-width: none !important;
 }
-.geoRows {
+.geoPanel {
+  min-width: 0;
+}
+.geoPanel output:empty {
+  display: none;
+}
+.geoPanel output {
+  color: var(--ink);
+}
+.geoPanel h2 {
+  margin-top: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line-strong);
+}
+.geoRows > div {
   display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin: 12px 0;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+}
+.geoRows .spaceEmpty,
+.geoRows {
+  color: var(--muted);
+}
+.studio .geoRows button {
+  padding: 12px 4px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+}
+.studio .geoRows button:first-child {
+  flex: 1;
+  min-width: 0;
+  white-space: normal;
+  word-break: normal;
+  overflow-wrap: anywhere;
+  color: var(--title);
+  text-align: left;
+}
+.studio .geoRows button:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .serviceHub .leaflet-control-zoom a {
   color: #222;
@@ -146,40 +613,243 @@ video.hubMedia.clip {
 .serviceHub .leaflet-control-attribution a {
   color: #176493;
 }
-@media (max-width: 700px) {
+
+/* 일상 기록 */
+.studio.myService .item {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  margin: 0;
+  padding: 16px 4px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+}
+.myService .item > div:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.myService .item strong {
+  color: var(--title);
+  font-size: 16px;
+}
+.myService .item p {
+  margin: 2px 0 0;
+  white-space: pre-wrap;
+}
+.studio.myService .item a {
+  display: block;
+  color: var(--green);
+  font-size: 14px;
+  font-weight: 400;
+}
+.studio.myService .item small {
+  margin: 0;
+}
+.myService .quiet {
+  flex: none;
+  display: flex;
+}
+.myService .item b {
+  flex: none;
+  color: var(--title);
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+.myService .item b.plus {
+  color: var(--green);
+}
+.ledgerSum {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-block: 1px solid var(--line-strong);
+}
+.spacePage .ledgerSum {
+  margin: 16px 0 8px;
+}
+.ledgerSum > div {
+  padding: 16px 4px;
+  min-width: 0;
+}
+.ledgerSum > div + div {
+  padding-left: 20px;
+  border-left: 1px solid var(--line);
+}
+.ledgerSum dt {
+  color: var(--muted);
+  font-size: 14px;
+}
+.ledgerSum dd {
+  color: var(--title);
+  font-size: clamp(17px, 2.4vw, 24px);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.monthSplit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 48px;
+  align-items: start;
+}
+.monthSplit:has(> div:empty) {
+  display: block;
+}
+.monthSplit .entries h2 {
+  padding: 9px 0 12px;
+  border-bottom: 1px solid var(--line-strong);
+}
+.studio .monthBar h2 {
+  min-width: 124px;
+  text-align: center;
+}
+.studio .monthBar button {
+  display: grid;
+  place-items: center;
+  min-width: 40px;
+  min-height: 40px;
+}
+.studio .monthBar button:last-child {
+  margin-left: auto;
+}
+.monthBar svg {
+  width: 18px;
+  height: 18px;
+}
+.studio .monthOS {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+  text-align: center;
+}
+.monthOS b {
+  padding-bottom: 6px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.studio .monthOS button {
+  min-height: 60px;
+  padding: 8px 2px 16px;
+  border-color: transparent;
+  background: none;
+  font-size: 15px;
+  font-weight: 500;
+}
+.studio .monthOS button:hover {
+  background: var(--hover);
+  color: var(--title);
+}
+.studio .monthOS button[aria-current] {
+  color: var(--green);
+  font-weight: 700;
+}
+.studio .monthOS button[aria-pressed="true"] {
+  background: #08764c;
+  color: #fff;
+}
+.studio .monthOS button {
+  position: relative;
+}
+.monthOS .scheduled::after {
+  content: "";
+  position: absolute;
+  bottom: 9px;
+  left: calc(50% - 3px);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--blue);
+}
+.monthOS .scheduled[aria-pressed="true"]::after {
+  background: #fff;
+}
+.qrGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 32px;
+  align-items: start;
+}
+.qrGrid textarea {
+  min-height: 160px;
+  margin-top: 0;
+}
+.qrGrid canvas {
+  display: block;
+  max-width: 100%;
+  height: auto !important;
+  margin-bottom: 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+}
+@media (max-width: 900px) {
+  .hubSplit,
+  .monthSplit,
+  .qrGrid,
+  .geoGrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+  .geoGrid {
+    gap: 12px;
+  }
+  .geoPanel {
+    display: contents;
+  }
+  .geoPanel > :is(h2, .geoRows) {
+    order: 1;
+  }
+  .hubSide.first {
+    order: -1;
+  }
+  .studio .writeJump {
+    display: inline-block;
+  }
+}
+@media (max-width: 560px) {
+  .studio .hubTabs {
+    gap: 20px;
+  }
   .directory input[type="search"] {
     width: 100%;
   }
-  .serviceHub {
-    padding: 12px;
-  }
-  .serviceHub .sbar input {
+  .serviceHub .spaceHead .primary,
+  .myService .spaceHead .primary {
     width: 100%;
   }
-}
-.planFields {
-  display: grid;
-  gap: 14px;
-  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
-}
-.planFields label,
-.bookCard {
-  display: grid;
-  gap: 8px;
-  min-width: 0;
-}
-.planner {
-  background: var(--bg);
-  border-radius: 16px;
-  padding: 20px;
-  margin: 20px auto;
-}
-.planner h2 {
-  margin-top: 0;
-}
-.planner small {
-  color: var(--muted);
-}
-.bookCard {
-  grid-template-rows: 1fr auto;
+  .translator {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  }
+  .studio .translator :is(textarea, output) {
+    grid-column: 1 / -1;
+    min-height: 150px;
+  }
+  .ledgerSum > div + div {
+    padding-left: 10px;
+  }
+  .ledgerSum dd {
+    font-size: 15px;
+  }
+  .studio .monthOS button {
+    min-height: 48px;
+  }
+  .studio.myService .item {
+    flex-wrap: wrap;
+    gap: 4px 12px;
+  }
+  .myService .quiet {
+    flex-basis: 100%;
+    margin-left: -10px;
+  }
+  .chatRoom small {
+    display: none;
+  }
+  .bookCard {
+    flex-wrap: wrap;
+    gap: 0;
+    padding-bottom: 12px;
+  }
+  .studio .bookCard .entryRow {
+    flex-basis: 100%;
+  }
 }

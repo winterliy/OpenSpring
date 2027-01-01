@@ -8,7 +8,10 @@ export function studio(
   me: string,
 ) {
   if (!me) {
-    host.append("로그인 후 라이브에 참여할 수 있습니다.");
+    host.insertAdjacentHTML(
+      "beforeend",
+      '<p class="hubNotice">로그인 후 라이브에 참여할 수 있습니다.</p>',
+    );
     return;
   }
   const owner = me === entry.author,

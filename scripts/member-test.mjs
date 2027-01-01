@@ -359,8 +359,39 @@ export async function memberTest(browser, base) {
       .locator(".hubMessages")
       .getByText(/메일 내용/)
       .waitFor();
+    await page.goto(base + "#chat/회원-test");
+    await page.locator(".serviceHub textarea").fill("대화 내용");
+    await page.getByText("메시지 보내기", { exact: true }).click();
+    await page
+      .locator(".bubble.mine")
+      .getByText(/대화 내용/)
+      .waitFor();
+    await page.getByText("모든 대화", { exact: true }).click();
+    await page.locator(".chatRoom").first().click();
+    assert.equal(
+      await page.locator(".serviceHub input").inputValue(),
+      "회원-test",
+    );
+    await page.goto(base + "#market");
+    await page.getByText("중고거래 등록", { exact: true }).click();
+    await dialog.locator("input").first().fill("키보드");
+    await dialog.locator("textarea").first().fill("새것 같은 중고");
+    await dialog.locator("[name=price]").fill("45000");
+    await dialog.getByText("공개 등록", { exact: true }).click();
+    await page.locator(".entryPrice").getByText("45,000원").waitFor();
+    assert.equal(
+      await page.locator(".entryBody").innerText(),
+      "새것 같은 중고",
+    );
     await page.goto(base + "#calendar");
     await page.waitForSelector(".monthOS");
+    assert.equal(
+      await page.$eval(
+        ".monthOS",
+        (e) => getComputedStyle(e).gridTemplateColumns.split(" ").length,
+      ),
+      7,
+    );
     await page.goto(base + "#support/이용 문의");
     await page.fill(".forum textarea", "공개 문의 본문");
     await page.getByText("공개 등록", { exact: true }).click();

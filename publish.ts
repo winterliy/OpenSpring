@@ -3,6 +3,8 @@ import { btn, toast, modal } from "./blocks";
 import { esc, url } from "./wiki";
 import { saveButton } from "./planner";
 import { names } from "./catalog";
+import { avatar, tone } from "./spaces";
+import { empty, gate } from "./shell";
 type Entry = {
   id: string;
   title: string;
@@ -13,26 +15,15 @@ type Entry = {
   created_at: string;
   updated_at: string;
 };
-const hints: Record<string, string> = {
-  forms:
-    "질문을 한 줄에 하나씩 입력하세요. 응답은 작성자와 응답자만 볼 수 있습니다.",
-  ads: "회원이 직접 공개하는 무료 홍보 게시판입니다. 광고에는 출처 링크를 넣어 주세요.",
-  shop: "판매할 상품과 가격을 등록하세요. 구매 문의는 쪽지로 보냅니다. 결제와 배송은 제공하지 않습니다.",
-  market:
-    "중고 물품의 상태와 거래 지역을 적어 주세요. 거래 문의는 쪽지로 주고받습니다.",
-  news: "회원이 공유한 뉴스입니다. 원문 링크와 직접 쓴 요약을 올려 주세요.",
-  education: "강의와 실습 자료를 공유하고 댓글로 질문하세요.",
-  expert:
-    "경험과 전문 분야를 소개하고 쪽지로 상담을 받습니다. 자격은 별도로 검증하지 않습니다.",
-  qa: "질문을 올리고 공개 답변을 주고받으세요.",
-  food: "레시피나 맛집의 위치, 메뉴와 가격을 소개하세요.",
-  novel: "작품 제목과 회차를 적고 본문에 직접 쓴 이야기를 연재하세요.",
-  webtoon: "공개 가능한 이미지 주소를 읽는 순서대로 한 줄씩 넣으세요.",
-  series:
-    "직접 만든 영상과 회차를 공유하세요. MP4 또는 WebM 주소로 재생합니다.",
-  clip: "세로형 짧은 영상을 공유하세요. MP4 또는 WebM 주소로 재생합니다.",
-  live: "카메라와 마이크로 방송하고 회원이 참여합니다. 직접 연결 시 상대방에게 IP 주소가 노출될 수 있습니다.",
-};
+/** 상품 본문 첫 줄의 "45000원"을 가격으로 떼어 낸다. */
+function priced(body: string) {
+  const [first, ...rest] = body.split("\n"),
+    won = first.match(/^(\d+)원$/);
+  return won
+    ? { price: Number(won[1]).toLocaleString() + "원", text: rest.join("\n") }
+    : { price: "", text: body };
+}
+const day = (s: string) => new Date(s).toLocaleDateString("ko-KR");
 function safe(raw: string) {
   try {
     const u = new URL(raw);
@@ -41,15 +32,17 @@ function safe(raw: string) {
     return "";
   }
 }
-export async function publish(host: HTMLElement, kind: string, id: string) {
+export async function publish(
+  host: HTMLElement,
+  kind: string,
+  id: string,
+  head?: HTMLElement,
+) {
   const video = ["series", "clip"].includes(kind),
     comic = kind === "webtoon",
     product = ["market", "shop"].includes(kind),
     forms = kind === "forms";
   const label = names[kind];
-  const intro = document.createElement("p");
-  intro.textContent = hints[kind];
-  host.append(intro);
   const who = currentMember() ? await client.rpc("portal_identity") : null;
   const me = who?.data;
   function edit(old?: Entry) {
@@ -173,13 +166,24 @@ export async function publish(host: HTMLElement, kind: string, id: string) {
       list = document.createElement("div"),
       query = document.createElement("input");
     bar.className = "sbar";
-    list.className = "hubList";
-    query.placeholder = label + " 검색";
-    query.type = "search";
-    bar.append(
-      query,
-      btn(kind === "live" ? "방송 개설" : label + " 등록", () => edit()),
+    const covers = ["series", "clip", "live", "novel", "webtoon"].includes(
+      kind,
     );
+    list.className = product
+      ? "productGrid"
+      : covers
+        ? "coverGrid"
+        : "entryRows";
+    query.placeholder = label + " 검색";
+    query.setAttribute("aria-label", query.placeholder);
+    query.type = "search";
+    bar.append(query);
+    const add = btn(kind === "live" ? "방송 개설" : label + " 등록", () =>
+      edit(),
+    );
+    add.className = "primary";
+    (head || bar).append(add);
+    list.append(empty("불러오는 중…"));
     host.append(bar, list);
     const { data, error } = await client
       .from("portal_entries")
@@ -188,7 +192,7 @@ export async function publish(host: HTMLElement, kind: string, id: string) {
       .order("created_at", { ascending: false })
       .limit(100);
     if (error) {
-      list.textContent = "목록을 불러오지 못했습니다.";
+      list.replaceChildren(empty("목록을 불러오지 못했습니다."));
       return;
     }
     const draw = () => {
@@ -201,14 +205,36 @@ export async function publish(host: HTMLElement, kind: string, id: string) {
             .includes(query.value.toLowerCase())
         )
           continue;
-        const a = document.createElement("a");
-        a.className = "hubTile";
+        const a = document.createElement("a"),
+          { price, text } = product
+            ? priced(r.body)
+            : { price: "", text: r.body };
         a.href = "#" + kind + "/" + r.id;
-        a.innerHTML = `<small>${label} · ${esc(r.author)}</small><h3>${esc(r.title)}</h3><p>${esc(r.body.slice(0, 120))}</p><small>${new Date(r.created_at).toLocaleDateString("ko-KR")}</small>`;
+        a.className = product ? "product" : covers ? "cover" : "entryRow";
+        const title = `<strong>${esc(r.title)}</strong>`,
+          by = `<small>${esc(r.author)} · ${day(r.created_at)}</small>`,
+          excerpt = `<span>${esc(text.slice(0, 160))}</span>`;
+        a.innerHTML = product
+          ? `${price ? "<b>" + price + "</b>" : ""}${title}${excerpt}${by}`
+          : covers
+            ? `<i class="art" aria-hidden="true" style="--tone:${tone(r.title)}">${esc([...r.title][0] || "")}</i>` +
+              title +
+              by
+            : title +
+              (forms
+                ? `<span>질문 ${r.body.split("\n").filter((x) => x.trim()).length}개</span>`
+                : excerpt) +
+              by;
         list.append(a);
       }
       if (!list.childElementCount)
-        list.textContent = "최근 100건에 표시할 글이 없습니다.";
+        list.append(
+          empty(
+            data.length
+              ? "최근 100건에 일치하는 글이 없습니다."
+              : "아직 등록된 글이 없습니다.",
+          ),
+        );
     };
     query.oninput = draw;
     draw();
@@ -221,13 +247,19 @@ export async function publish(host: HTMLElement, kind: string, id: string) {
     .eq("id", id)
     .single();
   if (error) {
-    host.append("게시물을 찾지 못했습니다.");
+    const back = document.createElement("a");
+    back.href = "#" + kind;
+    back.textContent = label + " 목록으로";
+    host.append(empty("게시물을 찾지 못했습니다.", back));
     return;
   }
-  const bar = document.createElement("div");
-  bar.className = "sbar";
-  bar.innerHTML = `<a href="#${kind}">← 목록</a><small>${esc(r.author)}</small>`;
-  host.append(bar);
+  const { price, text: content } = product
+    ? priced(r.body)
+    : { price: "", text: r.body };
+  document.title = r.title + " · " + label + " · OpenSpring";
+  host.classList.add("entryView");
+  host.innerHTML = `<a class="entryBack" href="#${kind}">← ${esc(label)} 목록</a><h1>${esc(r.title)}</h1>${price ? `<p class="entryPrice">${price}</p>` : ""}<div class="entryBy">${avatar(r.author, "blog")}<span><strong>${esc(r.author)}</strong><small>${new Date(r.created_at).toLocaleString("ko-KR", { dateStyle: "medium", timeStyle: "short" })}</small></span><div class="sbar"></div></div>`;
+  const bar = host.querySelector(".sbar")!;
   if (me === r.author) bar.append(btn("수정", () => edit(r)));
   else
     bar.insertAdjacentHTML(
@@ -248,8 +280,6 @@ export async function publish(host: HTMLElement, kind: string, id: string) {
         else location.hash = kind;
       }),
     );
-  const title = document.createElement("h2");
-  title.textContent = r.title;
   if (
     [
       "novel",
@@ -271,21 +301,18 @@ export async function publish(host: HTMLElement, kind: string, id: string) {
       ),
     );
   }
-  host.append(title);
   if (kind === "live" && host.isConnected) {
     const { studio } = await import("./broadcast");
     if (host.isConnected) studio(host, r, me);
   }
-  if (!forms) {
-    const text = document.createElement("p");
-    text.className = "hubBody";
-    text.textContent = r.body;
-    host.append(text);
-  }
+  const text = document.createElement("p");
+  text.className = "entryBody";
+  text.textContent = content;
+  if (!forms && !video) host.append(text);
   if (kind === "food")
     host.insertAdjacentHTML(
       "beforeend",
-      `<a href="#places/${url(r.title)}">지도에서 찾기</a>`,
+      `<a class="entryLink" href="#places/${url(r.title)}">지도에서 찾기 →</a>`,
     );
   if (comic || video) {
     for (const path of comic ? r.resource.split("\n") : [r.resource]) {
@@ -305,13 +332,16 @@ export async function publish(host: HTMLElement, kind: string, id: string) {
     }
   } else if (safe(r.resource)) {
     const a = document.createElement("a");
+    a.className = "entryLink";
     a.href = safe(r.resource);
     a.textContent = new URL(a.href).hostname + " 원문 ↗";
     a.rel = "noreferrer";
     a.target = "_blank";
     host.append(a);
   }
+  if (video) host.append(text);
   const replies = document.createElement("div");
+  replies.className = "replies";
   host.append(replies);
   const response = forms ? "응답" : kind === "qa" ? "답변" : "댓글";
   const show = async () => {
@@ -322,21 +352,16 @@ export async function publish(host: HTMLElement, kind: string, id: string) {
       .order("created_at")
       .limit(300);
     if (error) {
-      replies.textContent = "조회에 실패했습니다.";
+      replies.replaceChildren(empty("조회에 실패했습니다."));
       return;
     }
-    replies.innerHTML = `<h3>${response} ${data.length}건</h3>`;
+    replies.innerHTML = `<h2>${response} ${data.length}건</h2>`;
     for (const row of data) {
       const item = document.createElement("div");
       item.className = "hubBody";
-      item.textContent =
-        row.sender +
-        " · " +
-        new Date(row.created_at).toLocaleString("ko-KR") +
-        "\n" +
-        row.body;
+      item.innerHTML = `<div><strong>${esc(row.sender)}</strong><small>${new Date(row.created_at).toLocaleString("ko-KR", { dateStyle: "medium", timeStyle: "short" })}</small></div><p>${esc(row.body)}</p>`;
       if (row.sender === me)
-        item.append(
+        item.firstElementChild!.append(
           btn("회수", async () => {
             if (confirm("회수할까요?")) {
               await client.from("portal_letters").delete().eq("id", row.id);
@@ -349,7 +374,16 @@ export async function publish(host: HTMLElement, kind: string, id: string) {
   };
   await show();
   if (!me) {
-    host.append(btn("로그인", () => account()));
+    if (forms)
+      replies.insertAdjacentHTML(
+        "beforebegin",
+        `<ol class="entryQuestions">${r.body
+          .split("\n")
+          .filter((x: string) => x.trim())
+          .map((x: string) => "<li>" + esc(x) + "</li>")
+          .join("")}</ol>`,
+      );
+    host.append(gate(`로그인하면 ${response}을 남길 수 있습니다.`));
     return;
   }
   const f = document.createElement("form");
@@ -393,5 +427,6 @@ export async function publish(host: HTMLElement, kind: string, id: string) {
       show();
     }
   };
-  host.append(f);
+  if (forms) replies.before(f);
+  else host.append(f);
 }
