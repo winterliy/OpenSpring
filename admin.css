@@ -387,6 +387,7 @@ body[data-mode="admin"] main {
   }
 }
 
+/* 신고·그룹·대량 편집 점검 */
 .reportDesk,
 .reportDesk form {
   display: grid;
@@ -394,35 +395,112 @@ body[data-mode="admin"] main {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+.reportDesk {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 8px;
+}
+.reportDesk > :not(button) {
+  flex: 1 0 100%;
+}
+.forum > .reportDesk {
+  margin-top: 28px;
+}
+.reportDesk button.caseRow {
+  flex: 1 0 100%;
+  padding: 14px 4px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  color: var(--title);
+  font-size: 15px;
+}
 .reportDesk p {
+  margin: 0;
   white-space: pre-wrap;
 }
-.reportDesk button,
-.reportDesk input,
-.reportDesk textarea {
+.reportDesk p:empty {
+  display: none;
+}
+.reportDesk :is(input, textarea) {
+  width: 100%;
   min-width: 0;
-  border: 1px solid var(--line);
+  padding: 12px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
   background: var(--paper);
   color: var(--title);
-  padding: 12px;
-  border-radius: 8px;
   font: inherit;
-  text-align: left;
 }
 .reportDesk textarea {
   min-height: 110px;
+  resize: vertical;
+}
+.reportDesk button {
+  justify-self: start;
+  min-height: 40px;
+  padding: 8px 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: normal;
+  text-align: left;
 }
 .reportDesk button:hover {
-  border-color: var(--green);
+  background: var(--bg);
+  color: var(--green);
+}
+.reportDesk form button:is([type="submit"], :not([type])) {
+  border-color: #08764c;
+  background: #08764c;
+  color: #fff;
 }
 .reportDesk label {
   display: grid;
   gap: 6px;
+  font-weight: 600;
+}
+.reportDesk label :is(input, textarea) {
+  font-weight: 400;
 }
 .reportDesk article {
+  margin: 0;
+  padding: 16px 0;
   border-top: 1px solid var(--line);
-  padding: 12px 0;
+  font-size: 15px;
+}
+.reportDesk article button {
+  margin: 8px 8px 0 0;
 }
 .reportDesk article a {
+  color: var(--green);
   text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* 탈퇴 신청 검토 */
+.adminView section > article.panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin: 0;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  box-shadow: none;
+  background: none;
+  font-size: 15px;
+}
+.adminView section:has(> article.panel) {
+  max-width: none;
+  margin: 12px 0 0;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  background: none;
 }

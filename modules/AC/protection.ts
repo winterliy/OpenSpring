@@ -80,5 +80,5 @@ export function securityPanel(
       notify("계정 도구를 열지 못했습니다. 새로고침 후 다시 시도하세요.");
     }
   };
-  page.querySelector(".accountGrid aside")!.append(panel);
+  page.querySelector(".accountGrid > div:last-child")!.append(panel);
 }

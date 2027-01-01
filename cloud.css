@@ -351,3 +351,37 @@ body article {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* 고르는 칸은 글자 옆에 나란히 둔다. */
+.studio .memberFields label:has(> input:is([type="checkbox"], [type="radio"])) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  font-weight: 400;
+}
+.studio .memberFields input:is([type="checkbox"], [type="radio"]) {
+  flex: none;
+  width: 18px;
+  padding: 0;
+}
+.studio .memberFields fieldset {
+  margin: 0;
+}
+.studio .memberFields fieldset label {
+  margin: 0;
+}
+/* 옆 창 안의 묶음은 카드로 겹치지 않는다. */
+.studio.sheet > section {
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: none;
+}
+.studio.sheet > section .memberFields {
+  margin-top: 24px;
+}
+.studio.sheet > section .memberFields textarea {
+  margin: 0;
+}

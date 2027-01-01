@@ -180,15 +180,15 @@ export function reports(
       }
       root.querySelector(".moreCases")?.remove();
       for (const row of rows.slice(0, 20)) {
-        root.append(
-          button(labels[row.phase] + " · " + row.target, () => {
-            void call({ op: "read", ticket: row.id }, (value) => {
-              if (Array.isArray(value)) return;
+        const open = button(labels[row.phase] + " · " + row.target, () => {
+          void call({ op: "read", ticket: row.id }, (value) => {
+            if (Array.isArray(value)) return;
 
-              detail(value);
-            });
-          }),
-        );
+            detail(value);
+          });
+        });
+        open.className = "caseRow";
+        root.append(open);
       }
       if (!prior && !rows.length)
         status.textContent = "접수된 신고가 없습니다.";

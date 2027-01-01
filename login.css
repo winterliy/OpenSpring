@@ -249,37 +249,93 @@ dialog.studio.signin[open] {
   font-weight: 700;
 }
 
-.accountGrid .accountProtection {
-  grid-column: 1 / -1;
-  margin-top: 16px;
-  text-align: left;
+/* 계정 보안과 개인정보: 내 계정 본문 아래의 접는 묶음 */
+.studio .accountProtection {
+  margin: 44px 0 0;
+  padding: 0;
+  border-block: 1px solid var(--line-strong);
+  border-radius: 0;
+  background: none;
   font-size: 14px;
-  line-height: 1.6;
   overflow-wrap: anywhere;
 }
-.accountProtection summary {
-  cursor: pointer;
-  color: var(--green);
+.studio .accountProtection summary {
+  padding: 16px 4px;
+  color: var(--title);
+  font-size: 16px;
   font-weight: 700;
 }
-.accountGrid aside .accountProtection p {
-  margin: 12px 0;
-  white-space: normal;
+.accountProtection[open] {
+  padding-bottom: 20px;
 }
-.accountProtection button,
-.accountProtection a {
-  display: block;
-  margin: 8px 0;
-  min-height: 36px;
+.accountProtection > :not(summary) {
+  margin-inline: 4px;
 }
-.accountProtection details,
-.accountProtection section {
-  margin-block: 16px;
+.accountProtection p {
+  margin: 8px 4px;
+  color: var(--muted);
 }
-.accountProtection img,
-.accountProtection input {
-  max-width: 100%;
+.accountProtection p[role="status"] {
+  color: var(--title);
 }
-.accountProtection button[hidden] {
+.accountProtection p:empty {
   display: none;
+}
+.accountProtection button {
+  min-height: 40px;
+  margin: 4px 8px 12px 4px;
+}
+.accountProtection > a {
+  display: inline-block;
+  padding: 8px 4px;
+}
+.accountProtection > section {
+  max-width: none;
+  margin: 0;
+  padding: 12px 0 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  box-shadow: none;
+  background: none;
+}
+.accountProtection ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.accountProtection li {
+  padding: 12px 4px;
+  border-top: 1px solid var(--line);
+}
+.studio .accountProtection details {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+}
+.studio .accountProtection details summary {
+  padding-block: 14px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.accountProtection form {
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 4px;
+}
+.accountProtection form input {
+  flex: 1 1 180px;
+  max-width: 260px;
+}
+.accountProtection form button {
+  margin: 0;
+}
+.accountProtection img {
+  margin: 8px 4px;
+  padding: 8px;
+  border-radius: 12px;
+  background: #fff;
 }
