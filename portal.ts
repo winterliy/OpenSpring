@@ -288,7 +288,7 @@ export function portal(
   }
   const tabs = ["문서스탠드", "분류", "최근 변경", "특수 기능"];
   main.innerHTML =
-    '<div class="columnsOS"><div><div class="banner"><div><img class="wordmark" src="./brand/openspring.svg" alt="OpenSpring"><br>nO Springs attached</div><img class="leaf" src="./brand/openspring-icon.svg" alt=""></div><div class="projectNav"><a href="#projects">공개 저장소</a><a href="#inazina">INAZINA 가이드 ↗</a><a href="#watch">문서 구독</a></div><div class="panel stand"><div class="tabs">' +
+    '<div class="columnsOS"><div><a class="banner" href="#about" aria-label="OpenSpring 프로젝트와 팀 소개"><div><img class="wordmark" src="./brand/openspring.svg" alt="OpenSpring"><br>nO Springs attached</div><img class="leaf" src="./brand/openspring-icon.svg" alt=""></a><div class="projectNav"><a href="#projects">공개 저장소</a><a href="#inazina">INAZINA 가이드 ↗</a><a href="#watch">문서 구독</a></div><div class="panel stand"><div class="tabs">' +
     tabs.map((t) => "<button>" + t + "</button>").join("") +
     '</div><div class="ticker"><a href="#recent">최근 변경  ﹀</a>　' +
     (posts[0] ? link(posts[0]) : "") +

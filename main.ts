@@ -1,3 +1,4 @@
+import { about } from "./about";
 import { annotations, readingPosition } from "./rich";
 import { projectMenu, watchlist, inazina, related } from "./projects";
 import { community, changes } from "./community";
@@ -92,6 +93,7 @@ function route() {
   window.scrollTo(0, 0);
   input.value = mode === "search" ? q : "";
   document.title = (q ? q + " · " : "") + "OpenSpring";
+  if (mode === "about") return about(main, q, posts.length);
   if (mode === "projects") return projectMenu(main, posts);
   if (mode === "inazina") return inazina(main, posts);
   if (mode === "watch") return watchlist(main, posts);
@@ -371,6 +373,10 @@ document.addEventListener("keydown", (e) => {
     return;
   if (e.key === "/") {
     e.preventDefault();
+    if (document.body.dataset.mode === "about") {
+      location.hash = "search/";
+      return;
+    }
     input.focus();
     input.select();
   }

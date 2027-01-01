@@ -10,6 +10,20 @@ try {
   page.setDefaultTimeout(15000);
   page.on("pageerror", console.error);
   await page.goto(process.env.TEST_URL ?? "http://127.0.0.1:4199/");
+  await page.focus("a.banner");
+  await page.keyboard.press("Enter");
+  await page.waitForSelector(".aboutHero");
+  for (const section of ["team", "join"]) {
+    await page.click(`.about > nav a[href="#about/${section}"]`);
+    await page.waitForFunction(
+      (id) => document.activeElement?.closest("#" + id) !== null,
+      section,
+    );
+  }
+  await page.setViewportSize({ width: 390, height: 850 });
+  assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
+  await page.click('.about footer a[href="#"]');
+  await page.setViewportSize({ width: 1280, height: 720 });
   await page.fill("form input", "ㅅㄱㅎ");
   await page.press("form input", "Enter");
   await page.waitForSelector(".scopes");
