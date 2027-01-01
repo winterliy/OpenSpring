@@ -10,7 +10,25 @@ import {
   samples,
   fence,
 } from "./blocks";
-import { references } from "./portal";
+import { read, references } from "./portal";
+import {
+  createElement,
+  Bell,
+  Blocks,
+  CalendarDays,
+  CircleQuestionMark,
+  Clock,
+  FileText,
+  History,
+  House,
+  LayoutDashboard,
+  Network,
+  PenLine,
+  Search,
+  SquarePen,
+  Star,
+  type IconNode,
+} from "lucide";
 type Post = ReturnType<typeof parse> & {
   Title: string;
   Date: string;
@@ -672,72 +690,177 @@ export function space(main: HTMLElement, posts: Post[]) {
   if (localStorage.osView) restore(JSON.parse(localStorage.osView));
   else draw();
 }
-type Action = [string, () => void];
-function chooser(title: string, actions: Action[]) {
+/** 이름, 동작, 묶음과 아이콘. idle 항목은 검색어가 없을 때만 보인다. */
+type Action = [
+  string,
+  () => void,
+  { group?: string; icon?: IconNode; idle?: boolean }?,
+];
+// 이 묶음은 검색 전에 다섯 칸 타일로 보인다.
+const TILES = "바로가기",
+  COLUMNS = 5;
+function chooser(title: string, actions: Action[], hint = "검색") {
   const d = modal(title, "chooser"),
+    box = document.createElement("label"),
     q = document.createElement("input"),
     list = document.createElement("div");
+  box.className = "pickSearch";
   q.type = "search";
-  q.placeholder = "검색 · ↑ ↓ 이동 · Enter 선택";
+  q.placeholder = hint;
+  q.autocomplete = "off";
   q.setAttribute("aria-label", title);
-  d.append(q, list);
+  q.setAttribute("role", "combobox");
+  q.setAttribute("aria-expanded", "true");
+  q.setAttribute("aria-controls", "pickList");
+  list.id = "pickList";
+  list.className = "pickList";
+  list.setAttribute("role", "listbox");
+  list.setAttribute("aria-label", title);
+  box.append(createElement(Search), q);
+  const keys = document.createElement("p");
+  keys.className = "pickKeys";
+  keys.innerHTML =
+    "<span><kbd>↑</kbd><kbd>↓</kbd> 이동</span><span><kbd>Enter</kbd> 선택</span><span><kbd>Esc</kbd> 닫기</span>";
+  d.append(box, list, keys);
+  let rows: HTMLButtonElement[] = [],
+    at = 0;
+  function mark(next: number, scroll = true) {
+    rows[at]?.setAttribute("aria-selected", "false");
+    at = (next + rows.length) % rows.length || 0;
+    const row = rows[at];
+    row?.setAttribute("aria-selected", "true");
+    q.setAttribute("aria-activedescendant", row?.id || "");
+    if (!scroll) return;
+    if (at) row?.scrollIntoView({ block: "nearest" });
+    else list.scrollTop = 0;
+  }
+  function label(text: string, word: string) {
+    const name = document.createElement("span"),
+      from = word ? text.toLowerCase().indexOf(word) : -1;
+    if (from < 0) name.textContent = text;
+    else {
+      const hit = document.createElement("mark");
+      hit.textContent = text.slice(from, from + word.length);
+      name.append(text.slice(0, from), hit, text.slice(from + word.length));
+    }
+    return name;
+  }
   function filter() {
+    const word = q.value.trim().toLowerCase();
+    const found = actions.filter(
+      ([text, , more]) =>
+        !(word && more?.idle) &&
+        ((more?.group || "") + " " + text).toLowerCase().includes(word),
+    );
+    const shown = found.slice(0, 100);
     list.replaceChildren();
-    for (const [text, action] of actions
-      .filter(([s]) => s.toLowerCase().includes(q.value.trim().toLowerCase()))
-      .slice(0, 100)) {
-      list.append(
-        btn(text, () => {
+    rows = [];
+    for (const name of new Set(shown.map((a) => a[2]?.group || ""))) {
+      const part = document.createElement("div");
+      part.setAttribute("role", "group");
+      if (name) {
+        const head = document.createElement("h3");
+        head.textContent = name;
+        part.setAttribute("aria-label", name);
+        part.append(head);
+      }
+      const body = document.createElement("div");
+      if (name === TILES && !word) body.className = "pickTiles";
+      for (const [text, action, more] of shown) {
+        if ((more?.group || "") !== name) continue;
+        const row = btn("", () => {
           d.close();
           action();
-        }),
-      );
+        });
+        const index = rows.push(row) - 1;
+        row.id = "pick" + index;
+        row.className = "pick";
+        row.tabIndex = -1;
+        row.setAttribute("role", "option");
+        row.setAttribute("aria-selected", "false");
+        row.onpointermove = () => at !== index && mark(index, false);
+        if (more?.icon) row.append(createElement(more.icon));
+        row.append(label(text, word));
+        body.append(row);
+      }
+      part.append(body);
+      list.append(part);
     }
-    if (!list.childElementCount) list.textContent = "검색 결과가 없습니다.";
+    if (!rows.length || found.length > shown.length) {
+      const p = document.createElement("p");
+      p.className = "pickEmpty";
+      p.textContent = rows.length
+        ? "검색하면 나머지 " + (found.length - shown.length) + "개도 찾습니다."
+        : word
+          ? "‘" + q.value.trim() + "’ 검색 결과가 없습니다."
+          : "표시할 항목이 없습니다.";
+      list.append(p);
+    }
+    at = 0;
+    mark(0);
   }
   q.oninput = filter;
   filter();
   q.focus();
   d.onkeydown = (e) => {
-    const buttons = [...list.querySelectorAll("button")],
-      idx = buttons.indexOf(document.activeElement as HTMLButtonElement);
-    if (e.key === "Enter" && e.target === q && !e.isComposing) {
+    if (e.isComposing) return;
+    if (e.key === "Enter" && e.target === q) {
       e.preventDefault();
-      buttons[0]?.click();
+      rows[at]?.click();
     }
-    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-      e.preventDefault();
-      (buttons[idx + (e.key === "ArrowDown" ? 1 : -1)] || q).focus();
-    }
+    const tiles = list.querySelectorAll(".pickTiles .pick").length;
+    let next = at;
+    if (e.key === "ArrowDown")
+      next = at < tiles ? Math.min(at + COLUMNS, tiles) : at + 1;
+    else if (e.key === "ArrowUp")
+      next = at > 0 && at < tiles ? Math.max(at - COLUMNS, 0) : at - 1;
+    else if (at < tiles && e.key === "ArrowRight") next = at + 1;
+    else if (at < tiles && e.key === "ArrowLeft") next = at - 1;
+    else return;
+    e.preventDefault();
+    if (rows.length) mark(next);
+    q.focus();
   };
 }
 export function palette(posts: Post[]) {
-  const routes: Record<string, string> = {
-    "내 작업공간": "space",
-    "컴포넌트 라이브러리": "components",
-    "새 문서 작성": newDraft(),
-    "오늘의 노트": daily(),
-    관계도: "map",
-    즐겨찾기: "stars",
-    "최근 변경": "changes",
-    "문서 구독": "watch",
-    "문법 안내": "w/문법 안내",
-    홈: "",
-  };
-  const choices: Action[] = Object.entries(routes).map(([name, path]) => [
+  const go = (path: string) => () => (location.hash = path);
+  const routes: [string, string, IconNode][] = [
+    ["홈", "", House],
+    ["내 작업공간", "space", LayoutDashboard],
+    ["새 문서 작성", newDraft(), SquarePen],
+    ["오늘의 노트", daily(), CalendarDays],
+    ["즐겨찾기", "stars", Star],
+    ["최근 변경", "changes", History],
+    ["문서 구독", "watch", Bell],
+    ["관계도", "map", Network],
+    ["컴포넌트", "components", Blocks],
+    ["문법 안내", "w/문법 안내", CircleQuestionMark],
+  ];
+  const choices: Action[] = routes.map(([name, path, icon]) => [
     name,
-    () => (location.hash = path),
+    go(path),
+    { group: TILES, icon },
   ]);
   for (const k of Object.keys(localStorage).filter((k) =>
     k.startsWith("draft:"),
   ))
     choices.push([
-      "초안 · " + (k.slice(6) || "새 문서"),
-      () => (location.hash = "writer/" + url(k.slice(6))),
+      k.slice(6) || "새 문서",
+      go("writer/" + url(k.slice(6))),
+      { group: "작성 중인 초안", icon: PenLine },
     ]);
+  for (const title of read().slice(0, 3)) {
+    const p = posts.find((p) => p.Title === title);
+    if (p)
+      choices.push([
+        p.Title,
+        go(href(p)),
+        { group: "최근 본 문서", icon: Clock, idle: true },
+      ]);
+  }
   for (const p of posts)
-    choices.push(["문서 · " + p.Title, () => (location.hash = href(p))]);
-  chooser("빠른 명령", choices);
+    choices.push([p.Title, go(href(p)), { group: "문서", icon: FileText }]);
+  chooser("빠른 명령", choices, "문서나 기능을 찾아보세요");
 }
 export function writerPlus(
   area: HTMLTextAreaElement,

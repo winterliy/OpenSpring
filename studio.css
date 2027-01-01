@@ -144,8 +144,7 @@
   padding: 10px;
   background: var(--bg);
 }
-.studio .picker > div:first-child button,
-.studio.chooser > div + div button {
+.studio .picker > div:first-child button {
   text-align: left;
   border: none;
 }
@@ -259,16 +258,200 @@
 .studio.sheet.wideStudio {
   width: min(94vw, 920px);
 }
-.studio.chooser input,
-.studio.chooser > div + div button,
 .studio .props :is(input, select, textarea) {
   display: block;
   width: 100%;
 }
-.studio.chooser > div + div {
-  max-height: 50vh;
+/* 목록에서 고르는 창: 빠른 명령, 블록 삽입, 템플릿, 제목 이동, 문서 연결 */
+.studio.sheet.chooser {
+  width: min(600px, 100vw - 24px);
+  max-width: none;
+  max-height: min(720px, 84dvh);
+  margin: 8dvh auto auto;
+  padding: 0;
+  overflow: hidden;
+}
+.studio.chooser[open] {
+  display: flex;
+  flex-direction: column;
+}
+.studio.chooser > .sbar:first-child {
+  margin: 0;
+  padding: 14px 12px 8px 24px;
+  flex-wrap: nowrap;
+}
+.studio.chooser > .sbar button {
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-weight: 500;
+}
+.studio.chooser > .sbar button:hover {
+  color: var(--title);
+}
+.pickSearch {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  height: 52px;
+  margin: 0 20px 12px;
+  padding: 0 18px;
+  border: 2px solid var(--accent);
+  border-radius: 26px;
+}
+.pickSearch svg {
+  flex: none;
+  width: 22px;
+  color: var(--accent);
+}
+.studio .pickSearch input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  box-shadow: none;
+  background: none;
+  color: var(--title);
+  font-size: 17px;
+}
+.pickList {
+  flex: 1;
+  min-height: 0;
+  padding: 0 12px 12px;
   overflow: auto;
-  margin-top: 12px;
+  overscroll-behavior: contain;
+}
+.pickList > div + div {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.studio .pickList h3 {
+  margin: 0;
+  padding: 8px 12px 6px;
+  border: 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.studio .pickList .pick {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  box-shadow: none;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.4;
+  text-align: left;
+  transform: none;
+  scroll-margin: 40px;
+}
+.pick svg {
+  flex: none;
+  width: 19px;
+  height: 19px;
+  color: var(--muted);
+  stroke-width: 1.7;
+}
+.pick span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.studio .pickList .pick[aria-selected="true"] {
+  background: var(--hover);
+  color: var(--title);
+}
+.pick[aria-selected="true"] svg {
+  color: var(--green);
+}
+.pick mark {
+  padding: 0;
+  background: none;
+  color: var(--green);
+  font-weight: 700;
+}
+.pickTiles {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.studio .pickTiles .pick {
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  min-height: 84px;
+  padding: 10px 4px;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: center;
+  word-break: keep-all;
+}
+.pickTiles .pick svg {
+  width: 24px;
+  height: 24px;
+  color: var(--green);
+}
+.pickTiles .pick span {
+  flex: none;
+}
+.pickEmpty {
+  margin: 0;
+  padding: 40px 12px;
+  color: var(--muted);
+  text-align: center;
+}
+.pickList > div + .pickEmpty {
+  padding: 12px;
+  font-size: 13px;
+}
+.pickKeys {
+  display: flex;
+  flex: none;
+  gap: 18px;
+  margin: 0;
+  padding: 10px 24px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+}
+.pickKeys kbd {
+  display: inline-block;
+  min-width: 20px;
+  margin-right: 4px;
+  padding: 1px 5px;
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+  font: inherit;
+  text-align: center;
+}
+@media (hover: none) {
+  .pickKeys {
+    display: none;
+  }
+}
+@media (max-width: 480px) {
+  .studio.sheet.chooser[open] {
+    max-height: calc(100dvh - 24px);
+    margin-top: 12px;
+  }
+  .pickSearch {
+    margin-inline: 14px;
+  }
+  .studio .pickTiles .pick {
+    font-size: 12px;
+  }
 }
 .osToast.studio {
   position: fixed;

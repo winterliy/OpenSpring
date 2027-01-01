@@ -88,6 +88,17 @@ export async function studioTest(page) {
   await button("article [data-widget=side]", "입력한 값은 어디로 가나요?");
   await page.waitForSelector("dialog.side[open]");
   await page.keyboard.press("Escape");
+  const active = page.locator('.pick[aria-selected="true"]');
+  await page.click("#quickOpen");
+  await page.keyboard.press("ArrowDown");
+  assert.equal(await active.innerText(), "최근 변경");
+  await page.keyboard.press("ArrowRight");
+  assert.equal(await active.innerText(), "문서 구독");
+  await page.keyboard.type("maple");
+  assert.equal(await active.innerText(), "Maple");
+  await page.keyboard.press("Enter");
+  await page.waitForFunction(() => location.hash === "#w/Maple");
+  await page.waitForSelector("dialog.chooser", { state: "detached" });
   await page.setViewportSize({ width: 360, height: 820 });
   for (const [route, selector] of [
     ["components", ".picker"],
