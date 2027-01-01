@@ -19,3 +19,8 @@ description: 가상 국가의 통화와 국고, 대출과 증권 거래를 연�
 
 # 출처
 [[https://github.com/winterliy/INAZINA/blob/83e3e4f0478641f116cabdbe657e257f0766ec7d/README.md|INAZINA 공개 README · 해당 버전]]
+
+# 개발과 운영
+[[Winter Lanuarii Lee]]의 GitHub 계정에 공개된 소스는 MIT 라이선스를 채택했다. 이용약관은 서비스의 운영 주체를 INAZINA 운영팀으로 소개하고, 웹 거래 화면의 이름을 ‘나루’로 명시한다. 소스 코드의 이용 조건과 온라인 서비스의 이용 조건은 별개다.
+
+[[https://github.com/winterliy/INAZINA/blob/83e3e4f0478641f116cabdbe657e257f0766ec7d/apps/site/public/links/terms.txt|서비스 이용약관]] · [[INAZINA (법인)]]

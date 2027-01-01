@@ -1,29 +1,172 @@
-.addon{padding:18px;border-radius:12px;background:var(--bg);margin:16px 0;overflow:auto}
-.addon button,.editBar button,.addon input,.editBar input{padding:7px 12px;margin:4px;color:var(--ink);border:1px solid var(--line);background:var(--paper);border-radius:9px}
-.addon canvas{display:block;max-width:100%;margin:12px auto}
-.addon input[type=range],.addon table{width:100%}
-.addon td{padding:10px 14px}
-.addon label,.addon output,.quiz button{display:block;margin:8px 0}
-.addon output{color:var(--green);font-weight:700}
-.addon pre{white-space:pre-wrap;background:#101e2b;color:#e6f1fe;padding:16px;border-radius:8px}
-.hljs-keyword,.hljs-selector-tag{color:#88caff}.hljs-number,.hljs-string{color:#84e3b4}.hljs-comment{color:#a3afc3}
-.timeline>div,.infobox>div,.progress>div,.callout>div{padding:10px 14px}
-.timeline>div,.callout>div{border-left:3px solid var(--accent)}
-.timeline b,.infobox b,.progress b,.callout b{display:inline-block;min-width:100px;color:var(--green)}
-.infobox>div+div{border-top:1px solid var(--line)}
-.flashcards button:first-child{min-height:100px;width:95%;font-size:1.3em}
-.addon iframe{height:60vh}
-.sectionTools{display:inline-flex;font-size:13px;gap:10px;vertical-align:middle;margin-left:14px}
-.present .sectionTools{display:none}
-.tip{display:none}
-article a:is(:hover,:focus)>.tip{display:block;position:fixed;bottom:70px;left:50%;transform:translateX(-50%);z-index:20;max-width:min(460px,90vw);padding:12px 16px;background:var(--ink);color:var(--paper);border-radius:12px;pointer-events:none;font-size:15px}
-.editBar{display:flex;flex-wrap:wrap;align-items:center;margin:14px 0}
-.editBar small{margin-right:auto}
-.editor.wide{position:fixed;inset:60px 0 0;background:var(--paper);z-index:20}
-.editor.wide>*{height:100%}
-.editBar:has(+.wide){position:fixed;top:0;width:100%;left:0;background:var(--paper);z-index:21;margin:0;min-height:60px}
-#refs select{margin:8px;font-size:14px}
-dialog pre{white-space:pre-wrap}
-.scopes{flex-wrap:wrap}
-@media(max-width:760px){.editor.wide{top:140px;grid-template-rows:1fr 1fr}.editor.wide>*{min-height:0}.editBar input{max-width:40%}.editBar small{width:100%}.editor.wide{display:grid;grid-template-columns:1fr}}
-
+.addon {
+  padding: 18px;
+  border-radius: 12px;
+  background: var(--bg);
+  margin: 16px 0;
+  overflow: auto;
+}
+.addon button,
+.editBar button,
+.addon input,
+.editBar input {
+  padding: 7px 12px;
+  margin: 4px;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  background: var(--paper);
+  border-radius: 9px;
+}
+.addon canvas {
+  display: block;
+  max-width: 100%;
+  margin: 12px auto;
+}
+.addon input[type="range"],
+.addon table {
+  width: 100%;
+}
+.addon td {
+  padding: 10px 14px;
+}
+.addon label,
+.addon output,
+.quiz button {
+  display: block;
+  margin: 8px 0;
+}
+.addon output {
+  color: var(--green);
+  font-weight: 700;
+}
+.addon pre {
+  white-space: pre-wrap;
+  background: #101e2b;
+  color: #e6f1fe;
+  padding: 16px;
+  border-radius: 8px;
+}
+.hljs-keyword,
+.hljs-selector-tag {
+  color: #88caff;
+}
+.hljs-number,
+.hljs-string {
+  color: #84e3b4;
+}
+.hljs-comment {
+  color: #a3afc3;
+}
+.timeline > div,
+.infobox > div,
+.progress > div,
+.callout > div {
+  padding: 10px 14px;
+}
+.timeline > div,
+.callout > div {
+  border-left: 3px solid var(--accent);
+}
+.timeline b,
+.infobox b,
+.progress b,
+.callout b {
+  display: inline-block;
+  min-width: 100px;
+  color: var(--green);
+}
+.infobox > div + div {
+  border-top: 1px solid var(--line);
+}
+.flashcards button:first-child {
+  min-height: 100px;
+  width: 95%;
+  font-size: 1.3em;
+}
+.addon iframe {
+  height: 60vh;
+}
+.sectionTools {
+  display: inline-flex;
+  font-size: 13px;
+  gap: 10px;
+  vertical-align: middle;
+  margin-left: 14px;
+}
+.present .sectionTools {
+  display: none;
+}
+.tip {
+  display: none;
+}
+article a:is(:hover, :focus) > .tip {
+  display: block;
+  position: fixed;
+  bottom: 70px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  max-width: min(460px, 90vw);
+  padding: 12px 16px;
+  background: var(--ink);
+  color: var(--paper);
+  border-radius: 12px;
+  pointer-events: none;
+  font-size: 15px;
+}
+.editBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 14px 0;
+}
+.editBar small {
+  margin-right: auto;
+}
+.editor.wide {
+  position: fixed;
+  inset: 60px 0 0;
+  background: var(--paper);
+  z-index: 20;
+}
+.editor.wide > * {
+  height: 100%;
+}
+.editBar:has(+ .wide) {
+  position: fixed;
+  top: 0;
+  width: 100%;
+  left: 0;
+  background: var(--paper);
+  z-index: 21;
+  margin: 0;
+  min-height: 60px;
+}
+#refs select {
+  margin: 8px;
+  font-size: 14px;
+}
+dialog pre {
+  white-space: pre-wrap;
+}
+.scopes {
+  flex-wrap: wrap;
+}
+@media (max-width: 760px) {
+  .editor.wide {
+    top: 140px;
+    grid-template-rows: 1fr 1fr;
+  }
+  .editor.wide > * {
+    min-height: 0;
+  }
+  .editBar input {
+    max-width: 40%;
+  }
+  .editBar small {
+    width: 100%;
+  }
+  .editor.wide {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+}

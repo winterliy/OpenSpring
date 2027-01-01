@@ -1,7 +1,8 @@
-import {searchSetup} from './search'
-import {reading,editTools,jumpToSection} from './reading'
-import {examples} from './addons'
-import './features.css'
+import { community, changes } from "./community";
+import { searchSetup } from "./search";
+import { reading, editTools, jumpToSection } from "./reading";
+import { examples } from "./addons";
+import "./features.css";
 import { services } from "./services";
 import { diffLines } from "diff";
 import { shell, portal, remember, revisions, references } from "./portal";
@@ -24,6 +25,7 @@ const posts = (
     Date: string;
   }[]
 ).map((p) => ({ ...p, ...parse(p.Source) }));
+document.body.dataset.postCount = String(posts.length);
 const lookup = (t: string) =>
   posts.find((p) => p.Title === t) || posts.find((p) => p.aliases.includes(t));
 const stars = new Set<string>(JSON.parse(localStorage.stars || "[]"));
@@ -46,7 +48,7 @@ $("form").onsubmit = (e) => {
 };
 input.disabled = false;
 $("form button").removeAttribute("disabled");
-const search=searchSetup(posts,input)
+const search = searchSetup(posts, input);
 const chips = (cats: string[]) =>
   cats
     .map((c) => '<a class="chip" href="#cat/' + url(c) + '">' + esc(c) + "</a>")
@@ -89,8 +91,16 @@ function route() {
   input.value = mode === "search" ? q : "";
   document.title = (q ? q + " · " : "") + "OpenSpring";
   if (services(main, mode)) return;
+  if (["talk", "thread", "requests"].includes(mode)) {
+    community(main, mode, q);
+    return;
+  }
+  if (mode === "changes") {
+    changes(main);
+    return;
+  }
   if (mode === "history" && lookup(q)) {
-    revisions(main, lookup(q)!,lookup);
+    revisions(main, lookup(q)!, lookup);
     return;
   }
   if (mode === "random") {
@@ -164,8 +174,7 @@ function route() {
       "#history/" +
       url(t) +
       '">역사</a><a href="' +
-      repo +
-      "/issues?q=" +
+      "#talk/" +
       url(t) +
       '">토론</a><a href="#refs">역링크 ' +
       refs.length +
@@ -190,21 +199,29 @@ function route() {
           300,
         );
     };
-    const article=$("article")
-    const done=render(article,p.body,lookup)
-    reading(article,doc,posts,refs,cards)
-    const anchor=location.hash.split('/')[2]
-    if(anchor)done.then(()=>article.querySelector('#section'+Number(anchor))?.scrollIntoView())
+    const article = $("article");
+    article.dataset.modified = p.Date.slice(0, 10);
+    const done = render(article, p.body, lookup);
+    reading(article, doc, posts, refs, cards);
+    const anchor = location.hash.split("/")[2];
+    if (anchor)
+      done.then(() =>
+        article.querySelector("#section" + Number(anchor))?.scrollIntoView(),
+      );
     return;
   }
   if (mode === "search") {
-    search(main,q);return
+    search(main, q);
+    return;
   }
   if (mode === "cat" || mode === "stars" || mode === "recent") {
     main.innerHTML =
       "<h2>" +
       esc(mode === "cat" ? q : mode === "stars" ? "즐겨찾기" : "최근 변경") +
       "</h2>" +
+      (mode === "recent"
+        ? '<nav><a href="#changes">유형별 변경 기록과 기여자</a></nav>'
+        : "") +
       cards(
         posts.filter((p) =>
           mode === "cat"
@@ -287,10 +304,15 @@ function writer(q: string) {
   };
   const block = (kind: string, s: string) =>
     "\n```" + kind + "\n" + s + "\n```\n";
-  editTools(area,update)
- jumpToSection(area,location.hash.split('/')[2]||'')
- for (const [name, s] of Object.entries({
- ...Object.fromEntries(Object.entries(examples).map(([label,[kind,body]])=>[label,block(kind,body)])),
+  editTools(area, update);
+  jumpToSection(area, location.hash.split("/")[2] || "");
+  for (const [name, s] of Object.entries({
+    ...Object.fromEntries(
+      Object.entries(examples).map(([label, [kind, body]]) => [
+        label,
+        block(kind, body),
+      ]),
+    ),
     강조상자: "\n<aside>핵심 내용을 입력하세요.</aside>\n",
     두단: '\n<div class="columns"><div>왼쪽 내용</div><div>오른쪽 내용</div></div>\n',
     슬라이드: "\n# 새 슬라이드\n본문\n",

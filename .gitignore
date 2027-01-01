@@ -5,3 +5,4 @@ public/posts.json
 .DS_Store
 public/revisions/
 public/search-index.json
+public/changes.json

@@ -1,4 +1,4 @@
-import {addon} from "./addons"
+import { addon } from "./addons";
 import { media, enhance } from "./media";
 import { marked } from "marked";
 import clean from "dompurify";
@@ -41,7 +41,8 @@ export async function render(
 ) {
   const id = String(++serial);
   root.dataset.version = id;
-  const notes: string[] = []; const named=new Map<string,number>()
+  const notes: string[] = [];
+  const named = new Map<string, number>();
   let budget = 32;
   function expand(s: string, stack: string[] = []): string {
     return s.replace(
@@ -70,7 +71,12 @@ export async function render(
     );
   }
   const blocks: string[] = [];
+  let folding = 0;
   const s = expand(source)
+    .replace(
+      /^\{\{\{#!syntax ([a-z0-9_+-]+)\n([\s\S]*?)^\}\}\}$/gim,
+      (_, lang, content) => "```" + lang + "\n" + content + "```",
+    )
     .replace(
       /^```[^\n]*\n[\s\S]*?^```/gm,
       (b) => "\n\nOSBLOCK" + (blocks.push(b) - 1) + "END\n\n",
@@ -84,6 +90,10 @@ export async function render(
         (blocks.push("```youtube\nhttps://youtu.be/" + id + "\n```") - 1) +
         "END\n\n",
     )
+    .replace(/\[pagecount\]/gi, () =>
+      String(document.body.dataset.postCount || 0),
+    )
+    .replace(/\[lastmodified\]/gi, () => esc(root.dataset.modified || "미게시"))
     .replace(/\[date\]/gi, () => new Date().toLocaleDateString("ko-KR"))
     .replace(/\[(age|dday)\((\d{4}-\d\d-\d\d)\)\]/gi, (all, kind, d) => {
       const today = new Date(),
@@ -159,19 +169,35 @@ export async function render(
         esc(l || t) +
         "</a>",
     )
-    .replace(/\[\*([^\s\]]*)\s*([^\]]*)\]/g,(_,name,n)=>{
- const index=(name&&named.get(name))||notes.push(n||name)
- if(name)named.set(name,index)
- return '<sup><a title="'+esc(notes[index-1])+'" href="#note'+index+'">['+index+']</a></sup>'
- })
-    .replace(/\[ruby\(([^,]+),\s*ruby=([^)]+)\)\]/gi,'<ruby>$1<rt>$2</rt></ruby>')
-    .replace(/\[datetime\]/gi,()=>new Date().toLocaleString('ko-KR'))
+    .replace(/\[\*([^\s\]]*)\s*([^\]]*)\]/g, (_, name, n) => {
+      const index = (name && named.get(name)) || notes.push(n || name);
+      if (name) named.set(name, index);
+      return (
+        '<sup><a title="' +
+        esc(notes[index - 1]) +
+        '" href="#note' +
+        index +
+        '">[' +
+        index +
+        "]</a></sup>"
+      );
+    })
+    .replace(
+      /\[ruby\(([^,]+),\s*ruby=([^)]+)\)\]/gi,
+      "<ruby>$1<rt>$2</rt></ruby>",
+    )
+    .replace(/\[datetime\]/gi, () => new Date().toLocaleString("ko-KR"))
     .replace(/'''(.+?)'''/g, "**$1**")
     .replace(/''(.+?)''/g, "*$1*")
-    .replace(
-      /\{\{\{#!folding (.*?)\n([\s\S]*?)\n\}\}\}/g,
-      "<details><summary>$1</summary>\n\n$2\n\n</details>",
-    )
+    .replace(/^\{\{\{#!folding (.+)$|^\}\}\}$/gm, (line, label) => {
+      if (label) {
+        folding++;
+        return "<details><summary>" + label + "</summary>\n";
+      }
+      if (!folding) return line;
+      folding--;
+      return "\n</details>\n";
+    })
     .replace(
       /^\|\|(.+)\|\|$/gm,
       (_, row) =>
@@ -335,7 +361,7 @@ export async function render(
       } else if (kind === "math") {
         const katex = (await import("katex")).default;
         katex.render(data, box, { trust: false });
-      } else if(!await addon(box,kind,data))continue;
+      } else if (!(await addon(box, kind, data))) continue;
       target.replaceWith(box);
     } catch (e) {
       target.before("⚠ " + String(e));
