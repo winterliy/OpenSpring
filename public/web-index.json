@@ -5,11 +5,6 @@
     "summary": "INAZINA 팀 — Discord 봇 Inazina를 만들고 운영하는 팀입니다. 공식 규칙과 문서를 안내합니다."
   },
   {
-    "url": "https://winterliy.github.io/INAZINA/notices/",
-    "title": "공지 · 개정 안내 · INAZINA",
-    "summary": "이용약관과 개인정보 처리방침 등 문서가 바뀔 때의 개정 안내와 변경 전·후 비교입니다."
-  },
-  {
     "url": "https://winterliy.github.io/INAZINA/help/",
     "title": "명령어 도움말 · INAZINA",
     "summary": "이 문서는 INAZINA의 명령어와 나루(웹)의 기능을 글로 풀어 설명합니다."
@@ -17,22 +12,27 @@
   {
     "url": "https://winterliy.github.io/INAZINA/privacy/",
     "title": "개인정보 처리방침 · INAZINA",
-    "summary": "INAZINA 운영팀(이하 \"운영팀\")은 「개인정보 보호법」에 따라 이용자의 개인정보를 보호하고 관련 고충을 신속하게 처리하기 위해 다음과 같이 개인정보 처리방침을 둡니다."
+    "summary": "① INAZINA(이하 \"회사\"라 한다)는 「개인정보 보호법」에 따라 이용자의 개인정보를 보호하고 관련 고충을 신속하게 처리하기 위하여 다음과 같이 개인정보 처리방침(이하 \"이 방침\"이라 한다)을 둔다."
+  },
+  {
+    "url": "https://winterliy.github.io/INAZINA/notices/",
+    "title": "공지 · 개정 안내 · INAZINA",
+    "summary": "이용약관과 개인정보 처리방침 등 문서가 바뀔 때의 개정 안내와 변경 전·후 비교입니다."
   },
   {
     "url": "https://winterliy.github.io/INAZINA/terms/",
     "title": "서비스 이용약관 · INAZINA",
-    "summary": "이 약관은 INAZINA 운영팀(이하 \"운영팀\")이 Discord 봇 INAZINA와 공식 사이트, 나루(웹 거래 화면)를 통해 제공하는 경제 시뮬레이션 서비스 INAZINA(이하 \"서비스\")의 이용 조건과 절차, 운영팀과 이용자의 권리·의무를 정합니"
+    "summary": "이 약관은 INAZINA(이하 \"회사\"라 한다)가 Discord 봇 INAZINA와 공식 사이트, 나루(웹 거래 화면)를 통해 제공하는 경제 시뮬레이션 서비스 INAZINA(이하 \"서비스\"라 한다)의 이용 조건과 절차, 회사와 이용자의 권리·의무를 정"
   },
   {
     "url": "https://winterliy.github.io/INAZINA/operations/",
     "title": "서비스 운영규칙 · INAZINA",
-    "summary": "이 규칙은 서비스 이용약관에 따라 INAZINA를 공정하게 운영하기 위한 세부 기준입니다."
+    "summary": "이 규칙은 서비스 이용약관에 따라 INAZINA를 공정하게 운영하기 위한 세부 기준을 정함을 목적으로 한다."
   },
   {
     "url": "https://winterliy.github.io/INAZINA/internal/",
     "title": "서비스 내부규칙 · INAZINA",
-    "summary": "이 규칙은 INAZINA 운영진(관리자 권한을 가진 사람)이 지켜야 할 기준입니다. 이용자 여러분께 운영진이 어떤 원칙으로 일하는지 알리기 위해 공개합니다."
+    "summary": "이 규칙은 회사의 운영진(관리자 권한을 가진 사람)이 지켜야 할 기준을 정함을 목적으로 한다. 이용자에게 운영진이 어떤 원칙으로 일하는지 알리기 위하여 공개한다."
   },
   {
     "url": "https://go.dev/doc/",
@@ -53,6 +53,56 @@
     "url": "https://go.dev/doc/install",
     "title": "Download and install - The Go Programming Language",
     "summary": "Download and installGo installationYou're all set!"
+  },
+  {
+    "url": "https://go.dev/doc/articles/wiki/",
+    "title": "Writing Web Applications - The Go Programming Language",
+    "summary": "Writing Web ApplicationsIntroductionGetting StartedData Structures"
+  },
+  {
+    "url": "https://go.dev/doc/faq",
+    "title": "Frequently Asked Questions (FAQ) - The Go Programming Language",
+    "summary": "Frequently Asked Questions (FAQ)OriginsUsageDesign"
+  },
+  {
+    "url": "https://go.dev/doc/gc-guide",
+    "title": "A Guide to the Go Garbage Collector - The Go Programming Language",
+    "summary": "A Guide to the Go Garbage CollectorIntroductionThe GC cycleA note about virtual memory"
+  },
+  {
+    "url": "https://go.dev/doc/modules/managing-dependencies",
+    "title": "Managing dependencies - The Go Programming Language",
+    "summary": "Managing dependenciesWorkflow for using and managing dependenciesManaging dependencies as modulesLocating and importing useful packages"
+  },
+  {
+    "url": "https://go.dev/doc/build-cover",
+    "title": "Coverage profiling support for integration tests - The Go Programming Language",
+    "summary": "Coverage profiling support for integration testsOverviewBuilding a binary for coverage profilingHow packages are selected for instrumentatio"
+  },
+  {
+    "url": "https://go.dev/doc/pgo",
+    "title": "Profile-guided optimization - The Go Programming Language",
+    "summary": "Profile-guided optimizationOverviewCollecting profilesBuilding with PGO"
+  },
+  {
+    "url": "https://go.dev/doc/jsonv2-migration",
+    "title": "encoding/json/v2 Migration Guide - The Go Programming Language",
+    "summary": "encoding/json/v2 Migration GuideWhy migrate?API vs behavior changesOptions"
+  },
+  {
+    "url": "https://go.dev/doc/cmd",
+    "title": "Command Documentation - The Go Programming Language",
+    "summary": "Command Documentation"
+  },
+  {
+    "url": "https://go.dev/doc/modules/gomod-ref",
+    "title": "go.mod file reference - The Go Programming Language",
+    "summary": "go.mod file referenceExamplemodulego"
+  },
+  {
+    "url": "https://go.dev/doc/contribute",
+    "title": "Contribution Guide - The Go Programming Language",
+    "summary": "Contribution GuideBecoming a contributorBefore contributing codeSending a change via Gerrit"
   },
   {
     "url": "https://www.python.org/about/",
@@ -123,5 +173,445 @@
     "url": "https://doc.rust-lang.org/book/ch01-02-hello-world.html",
     "title": "Hello, World! - The Rust Programming Language",
     "summary": "Keyboard shortcutsThe Rust Programming LanguageHello, World!"
+  },
+  {
+    "url": "https://doc.rust-lang.org/book/appendix-04-useful-development-tools.html",
+    "title": "D - Useful Development Tools - The Rust Programming Language",
+    "summary": "Keyboard shortcutsThe Rust Programming LanguageAppendix D: Useful Development Tools"
+  },
+  {
+    "url": "https://doc.rust-lang.org/book/appendix-07-nightly-rust.html",
+    "title": "G - How Rust is Made and “Nightly Rust” - The Rust Programming Language",
+    "summary": "Keyboard shortcutsThe Rust Programming LanguageAppendix G - How Rust is Made and “Nightly Rust”"
+  },
+  {
+    "url": "https://doc.rust-lang.org/book/title-page.html",
+    "title": "The Rust Programming Language - The Rust Programming Language",
+    "summary": "Keyboard shortcutsThe Rust Programming LanguageThe Rust Programming Language"
+  },
+  {
+    "url": "https://doc.rust-lang.org/book/ch00-00-introduction.html",
+    "title": "Introduction - The Rust Programming Language",
+    "summary": "Keyboard shortcutsThe Rust Programming LanguageIntroductionWho Rust Is For"
+  },
+  {
+    "url": "https://doc.rust-lang.org/book/ch20-05-macros.html",
+    "title": "Macros - The Rust Programming Language",
+    "summary": "Keyboard shortcutsThe Rust Programming LanguageMacrosSummary"
+  },
+  {
+    "url": "https://doc.rust-lang.org/book/ch01-03-hello-cargo.html",
+    "title": "Hello, Cargo! - The Rust Programming Language",
+    "summary": "Keyboard shortcutsThe Rust Programming LanguageHello, Cargo!Summary"
+  },
+  {
+    "url": "https://doc.rust-lang.org/book/appendix-03-derivable-traits.html",
+    "title": "C - Derivable Traits - The Rust Programming Language",
+    "summary": "Keyboard shortcutsThe Rust Programming LanguageAppendix C: Derivable Traits"
+  },
+  {
+    "url": "https://doc.rust-lang.org/book/ch20-04-advanced-functions-and-closures.html",
+    "title": "Advanced Functions and Closures - The Rust Programming Language",
+    "summary": "Keyboard shortcutsThe Rust Programming LanguageAdvanced Functions and Closures"
+  },
+  {
+    "url": "https://doc.rust-lang.org/book/ch21-00-final-project-a-web-server.html",
+    "title": "Final Project: Building a Multithreaded Web Server - The Rust Programming Language",
+    "summary": "Keyboard shortcutsThe Rust Programming LanguageFinal Project: Building a Multithreaded Web Server"
+  },
+  {
+    "url": "https://doc.rust-lang.org/book/ch02-00-guessing-game-tutorial.html",
+    "title": "Programming a Guessing Game - The Rust Programming Language",
+    "summary": "Keyboard shortcutsThe Rust Programming LanguageProgramming a Guessing GameSetting Up a New Project"
+  },
+  {
+    "url": "https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html",
+    "title": "What is Ownership? - The Rust Programming Language",
+    "summary": "Keyboard shortcutsThe Rust Programming LanguageWhat Is Ownership?"
+  },
+  {
+    "url": "https://doc.rust-lang.org/book/ch05-01-defining-structs.html",
+    "title": "Defining and Instantiating Structs - The Rust Programming Language",
+    "summary": "Keyboard shortcutsThe Rust Programming LanguageDefining and Instantiating Structs"
+  },
+  {
+    "url": "https://doc.rust-lang.org/book/appendix-02-operators.html",
+    "title": "B - Operators and Symbols - The Rust Programming Language",
+    "summary": "Keyboard shortcutsThe Rust Programming LanguageAppendix B: Operators and Symbols"
+  },
+  {
+    "url": "https://doc.rust-lang.org/book/ch20-02-advanced-traits.html",
+    "title": "Advanced Traits - The Rust Programming Language",
+    "summary": "Keyboard shortcutsThe Rust Programming LanguageAdvanced Traits"
+  },
+  {
+    "url": "https://doc.rust-lang.org/book/ch06-01-defining-an-enum.html",
+    "title": "Defining an Enum - The Rust Programming Language",
+    "summary": "Keyboard shortcutsThe Rust Programming LanguageDefining an Enum"
+  },
+  {
+    "url": "https://doc.rust-lang.org/book/ch13-01-closures.html",
+    "title": "Closures - The Rust Programming Language",
+    "summary": "Keyboard shortcutsThe Rust Programming LanguageClosures"
+  },
+  {
+    "url": "https://ko.react.dev/learn",
+    "title": "빠르게 시작하기 – React",
+    "summary": "빠르게 시작하기컴포넌트 생성 및 중첩하기 JSX로 마크업 작성하기 스타일 추가하기"
+  },
+  {
+    "url": "https://ko.react.dev/learn/tutorial-tic-tac-toe",
+    "title": "자습서: 틱택토 게임 – React",
+    "summary": "자습서: 틱택토 게임자습서 환경설정 개요 게임 완료하기"
+  },
+  {
+    "url": "https://ko.react.dev/learn/thinking-in-react",
+    "title": "React로 사고하기 – React",
+    "summary": "React로 사고하기모의 시안과 함께 시작하기 Step 1: UI를 컴포넌트 계층으로 쪼개기 Step 2: React로 정적인 버전 구현하기"
+  },
+  {
+    "url": "https://ko.react.dev/learn/installation",
+    "title": "설치하기 – React",
+    "summary": "설치하기React 시도하기 새로운 React 프로젝트 시작하기 새로운 React 앱 만들기"
+  },
+  {
+    "url": "https://ko.react.dev/learn/creating-a-react-app",
+    "title": "새로운 React 앱 만들기 – React",
+    "summary": "새로운 React 앱 만들기풀스택 프레임워크 다른 프레임워크 처음부터 시작하기"
+  },
+  {
+    "url": "https://ko.react.dev/learn/build-a-react-app-from-scratch",
+    "title": "처음부터 React 앱 만들기 – React",
+    "summary": "처음부터 React 앱 만들기Step 1: 빌드 툴 설치하기 Step 2: 일반적인 애플리케이션 패턴 구축 이 페이지의 내용"
+  },
+  {
+    "url": "https://ko.react.dev/learn/add-react-to-an-existing-project",
+    "title": "기존 프로젝트에 React 추가하기 – React",
+    "summary": "기존 프로젝트에 React 추가하기기존 웹사이트의 하위 경로 전체에 React 사용하기 기존 페이지의 일부분에 React 사용하기 기존 네이티브 모바일 앱에서 React Native 사용하기"
+  },
+  {
+    "url": "https://ko.react.dev/learn/setup",
+    "title": "설정하기 – React",
+    "summary": "설정하기에디터 설정하기 타입스크립트 사용하기 React 개발자 도구"
+  },
+  {
+    "url": "https://ko.react.dev/learn/editor-setup",
+    "title": "에디터 설정하기 – React",
+    "summary": "에디터 설정하기에디터 에디터 기능 추천 이 페이지의 내용"
+  },
+  {
+    "url": "https://ko.react.dev/learn/typescript",
+    "title": "TypeScript 사용하기 – React",
+    "summary": "TypeScript 사용하기설치 React 컴포넌트가 있는 TypeScript Hook 타입 정의 예시"
+  },
+  {
+    "url": "https://ko.react.dev/learn/react-developer-tools",
+    "title": "React 개발자 도구 – React",
+    "summary": "React 개발자 도구브라우저 확장 프로그램 모바일 (React Native) 이 페이지의 내용"
+  },
+  {
+    "url": "https://ko.react.dev/learn/react-compiler",
+    "title": "React 컴파일러 – React",
+    "summary": "React 컴파일러소개 설치 점진적 도입"
+  },
+  {
+    "url": "https://ko.react.dev/learn/react-compiler/introduction",
+    "title": "소개 – React",
+    "summary": "소개React 컴파일러는 무엇을 하나요? 컴파일러를 사용해 봐야 하나요? 어떤 빌드 도구가 지원되나요?"
+  },
+  {
+    "url": "https://ko.react.dev/learn/react-compiler/installation",
+    "title": "설치 – React",
+    "summary": "설치필수 조건 설치 기본 설정"
+  },
+  {
+    "url": "https://ko.react.dev/learn/react-compiler/incremental-adoption",
+    "title": "점진적 도입 – React",
+    "summary": "점진적 도입점진적 도입이 필요한 이유 점진적 도입 방법 Babel Overrides를 사용한 디렉터리 기반 도입"
+  },
+  {
+    "url": "https://ko.react.dev/learn/react-compiler/debugging",
+    "title": "디버깅 및 문제 해결 – React",
+    "summary": "디버깅 및 문제 해결컴파일러 동작 이해하기 컴파일을 방해하는 일반적인 패턴 디버깅 워크플로우"
+  },
+  {
+    "url": "https://ko.react.dev/learn/describing-the-ui",
+    "title": "UI 표현하기 – React",
+    "summary": "UI 표현하기첫 컴포넌트 이 주제를 배울 준비가 되셨나요?컴포넌트 Import 및 Export 하기"
+  },
+  {
+    "url": "https://ko.react.dev/learn/your-first-component",
+    "title": "첫 번째 컴포넌트 – React",
+    "summary": "첫 번째 컴포넌트컴포넌트: UI 구성 요소 컴포넌트 정의하기 컴포넌트 사용하기"
+  },
+  {
+    "url": "https://ko.react.dev/learn/importing-and-exporting-components",
+    "title": "컴포넌트 import 및 export 하기 – React",
+    "summary": "컴포넌트 import 및 export 하기Root 컴포넌트란 컴포넌트를 import 하거나 export 하는 방법 한 파일에서 여러 컴포넌트를 import 하거나 export 하는 방법"
+  },
+  {
+    "url": "https://ko.react.dev/learn/writing-markup-with-jsx",
+    "title": "JSX로 마크업 작성하기 – React",
+    "summary": "JSX로 마크업 작성하기JSX: JavaScript에 마크업 넣기 HTML을 JSX로 변환하기 JSX의 규칙"
+  },
+  {
+    "url": "https://ko.react.dev/learn/javascript-in-jsx-with-curly-braces",
+    "title": "중괄호가 있는 JSX 안에서 자바스크립트 사용하기 – React",
+    "summary": "중괄호가 있는 JSX 안에서 자바스크립트 사용하기따옴표로 문자열 전달하기 중괄호 사용하기: JavaScript 세계로 연결하는 창 ”이중 중괄호” 사용하기: JSX의 CSS와 다른 객체"
+  },
+  {
+    "url": "https://ko.react.dev/learn/passing-props-to-a-component",
+    "title": "컴포넌트에 props 전달하기 – React",
+    "summary": "컴포넌트에 props 전달하기친숙한 props 컴포넌트에 props 전달하기 prop의 기본값 지정하기"
+  },
+  {
+    "url": "https://ko.react.dev/learn/conditional-rendering",
+    "title": "조건부 렌더링 – React",
+    "summary": "조건부 렌더링조건부로 JSX 반환하기 조건부로 JSX 포함시키기 요약"
+  },
+  {
+    "url": "https://ko.react.dev/learn/rendering-lists",
+    "title": "리스트 렌더링 – React",
+    "summary": "리스트 렌더링배열을 데이터로 렌더링하기 배열의 항목들을 필터링하기 key를 사용해서 리스트 항목을 순서대로 유지하기"
+  },
+  {
+    "url": "https://www.postgresql.org/docs/current/",
+    "title": "PostgreSQL: Documentation: 19: PostgreSQL 19.0 Documentation",
+    "summary": "PostgreSQL 19.0 DocumentationSubmit correction"
+  },
+  {
+    "url": "https://www.postgresql.org/docs/current/index.html",
+    "title": "PostgreSQL: Documentation: 19: PostgreSQL 19.0 Documentation",
+    "summary": "PostgreSQL 19.0 DocumentationSubmit correction"
+  },
+  {
+    "url": "https://www.postgresql.org/docs/current/preface.html",
+    "title": "PostgreSQL: Documentation: 19: Preface",
+    "summary": "PrefaceSubmit correction"
+  },
+  {
+    "url": "https://www.postgresql.org/docs/current/legalnotice.html",
+    "title": "PostgreSQL: Documentation: 19: Legal Notice",
+    "summary": "Submit correction"
+  },
+  {
+    "url": "https://www.postgresql.org/docs/current/intro-whatis.html",
+    "title": "PostgreSQL: Documentation: 19: 1.  What Is PostgreSQL?",
+    "summary": "1. What Is PostgreSQL? #Submit correction"
+  },
+  {
+    "url": "https://www.postgresql.org/docs/current/history.html",
+    "title": "PostgreSQL: Documentation: 19: 2. A Brief History of PostgreSQL",
+    "summary": "2. A Brief History of PostgreSQL #Submit correction"
+  },
+  {
+    "url": "https://www.postgresql.org/docs/current/notation.html",
+    "title": "PostgreSQL: Documentation: 19: 3. Conventions",
+    "summary": "3. Conventions #Submit correction"
+  },
+  {
+    "url": "https://www.postgresql.org/docs/current/resources.html",
+    "title": "PostgreSQL: Documentation: 19: 4. Further Information",
+    "summary": "4. Further Information #Submit correction"
+  },
+  {
+    "url": "https://www.postgresql.org/docs/current/bug-reporting.html",
+    "title": "PostgreSQL: Documentation: 19: 5. Bug Reporting Guidelines",
+    "summary": "5. Bug Reporting Guidelines #Submit correction"
+  },
+  {
+    "url": "https://www.postgresql.org/docs/current/tutorial.html",
+    "title": "PostgreSQL: Documentation: 19: Part I. Tutorial",
+    "summary": "Part I. TutorialSubmit correction"
+  },
+  {
+    "url": "https://www.postgresql.org/docs/current/tutorial-start.html",
+    "title": "PostgreSQL: Documentation: 19: Chapter 1. Getting Started",
+    "summary": "Chapter 1. Getting StartedSubmit correction"
+  },
+  {
+    "url": "https://www.postgresql.org/docs/current/tutorial-sql.html",
+    "title": "PostgreSQL: Documentation: 19: Chapter 2. The SQL Language",
+    "summary": "Chapter 2. The SQL LanguageSubmit correction"
+  },
+  {
+    "url": "https://www.postgresql.org/docs/current/tutorial-advanced.html",
+    "title": "PostgreSQL: Documentation: 19: Chapter 3. Advanced Features",
+    "summary": "Chapter 3. Advanced FeaturesSubmit correction"
+  },
+  {
+    "url": "https://www.postgresql.org/docs/current/sql.html",
+    "title": "PostgreSQL: Documentation: 19: Part II. The SQL Language",
+    "summary": "Part II. The SQL LanguageSubmit correction"
+  },
+  {
+    "url": "https://www.postgresql.org/docs/current/sql-syntax.html",
+    "title": "PostgreSQL: Documentation: 19: Chapter 4. SQL Syntax",
+    "summary": "Chapter 4. SQL SyntaxSubmit correction"
+  },
+  {
+    "url": "https://www.postgresql.org/docs/current/ddl.html",
+    "title": "PostgreSQL: Documentation: 19: Chapter 5. Data Definition",
+    "summary": "Chapter 5. Data DefinitionSubmit correction"
+  },
+  {
+    "url": "https://www.postgresql.org/docs/current/dml.html",
+    "title": "PostgreSQL: Documentation: 19: Chapter 6. Data Manipulation",
+    "summary": "Chapter 6. Data ManipulationSubmit correction"
+  },
+  {
+    "url": "https://www.postgresql.org/docs/current/queries.html",
+    "title": "PostgreSQL: Documentation: 19: Chapter 7. Queries",
+    "summary": "Chapter 7. QueriesSubmit correction"
+  },
+  {
+    "url": "https://www.postgresql.org/docs/current/datatype.html",
+    "title": "PostgreSQL: Documentation: 19: Chapter 8. Data Types",
+    "summary": "Chapter 8. Data TypesSubmit correction"
+  },
+  {
+    "url": "https://www.postgresql.org/docs/current/functions.html",
+    "title": "PostgreSQL: Documentation: 19: Chapter 9. Functions and Operators",
+    "summary": "Chapter 9. Functions and OperatorsSubmit correction"
+  },
+  {
+    "url": "https://www.postgresql.org/docs/current/typeconv.html",
+    "title": "PostgreSQL: Documentation: 19: Chapter 10. Type Conversion",
+    "summary": "Chapter 10. Type ConversionSubmit correction"
+  },
+  {
+    "url": "https://www.postgresql.org/docs/current/indexes.html",
+    "title": "PostgreSQL: Documentation: 19: Chapter 11. Indexes",
+    "summary": "Chapter 11. IndexesSubmit correction"
+  },
+  {
+    "url": "https://www.postgresql.org/docs/current/textsearch.html",
+    "title": "PostgreSQL: Documentation: 19: Chapter 12. Full Text Search",
+    "summary": "Chapter 12. Full Text SearchSubmit correction"
+  },
+  {
+    "url": "https://www.postgresql.org/docs/current/mvcc.html",
+    "title": "PostgreSQL: Documentation: 19: Chapter 13. Concurrency Control",
+    "summary": "Chapter 13. Concurrency ControlSubmit correction"
+  },
+  {
+    "url": "https://www.typescriptlang.org/docs/",
+    "title": "TypeScript: The starting point for learning TypeScript",
+    "summary": "TypeScript documentation, handbook, references, and learning resources."
+  },
+  {
+    "url": "https://www.typescriptlang.org/docs/handbook/intro.html",
+    "title": "TypeScript: Handbook - The TypeScript Handbook",
+    "summary": "Your first step to learn TypeScript"
+  },
+  {
+    "url": "https://www.typescriptlang.org/docs/handbook/typescript-from-scratch.html",
+    "title": "TypeScript: Documentation - TypeScript for the New Programmer",
+    "summary": "Learn TypeScript from scratch"
+  },
+  {
+    "url": "https://www.typescriptlang.org/docs/handbook/typescript-in-5-minutes.html",
+    "title": "TypeScript: Documentation - TypeScript for JavaScript Programmers",
+    "summary": "Learn how TypeScript extends JavaScript"
+  },
+  {
+    "url": "https://www.typescriptlang.org/docs/handbook/typescript-in-5-minutes-oop.html",
+    "title": "TypeScript: Documentation - TypeScript for Java/C# Programmers",
+    "summary": "Learn TypeScript if you have a background in object-oriented languages"
+  },
+  {
+    "url": "https://www.typescriptlang.org/docs/handbook/typescript-in-5-minutes-func.html",
+    "title": "TypeScript: Documentation - TypeScript for Functional Programmers",
+    "summary": "Learn TypeScript if you have a background in functional programming"
+  },
+  {
+    "url": "https://www.typescriptlang.org/docs/handbook/typescript-tooling-in-5-minutes.html",
+    "title": "TypeScript: Documentation - TypeScript Tooling in 5 minutes",
+    "summary": "A tutorial to understand how to create a small website with TypeScript"
+  },
+  {
+    "url": "https://www.typescriptlang.org/docs/handbook/2/basic-types.html",
+    "title": "TypeScript: Documentation - The Basics",
+    "summary": "Step one in learning TypeScript: The basic types."
+  },
+  {
+    "url": "https://www.typescriptlang.org/docs/handbook/2/everyday-types.html",
+    "title": "TypeScript: Documentation - Everyday Types",
+    "summary": "The language primitives."
+  },
+  {
+    "url": "https://www.typescriptlang.org/docs/handbook/2/narrowing.html",
+    "title": "TypeScript: Documentation - Narrowing",
+    "summary": "Understand how TypeScript uses JavaScript knowledge to reduce the amount of type syntax in your projects."
+  },
+  {
+    "url": "https://www.typescriptlang.org/docs/handbook/2/functions.html",
+    "title": "TypeScript: Documentation - More on Functions",
+    "summary": "Learn about how Functions work in TypeScript."
+  },
+  {
+    "url": "https://www.typescriptlang.org/docs/handbook/2/objects.html",
+    "title": "TypeScript: Documentation - Object Types",
+    "summary": "How TypeScript describes the shapes of JavaScript objects."
+  },
+  {
+    "url": "https://www.typescriptlang.org/docs/handbook/2/types-from-types.html",
+    "title": "TypeScript: Documentation - Creating Types from Types",
+    "summary": "An overview of the ways in which you can create more types from existing types."
+  },
+  {
+    "url": "https://www.typescriptlang.org/docs/handbook/2/generics.html",
+    "title": "TypeScript: Documentation - Generics",
+    "summary": "Types which take parameters"
+  },
+  {
+    "url": "https://www.typescriptlang.org/docs/handbook/2/keyof-types.html",
+    "title": "TypeScript: Documentation - Keyof Type Operator",
+    "summary": "Using the keyof operator in type contexts."
+  },
+  {
+    "url": "https://www.typescriptlang.org/docs/handbook/2/typeof-types.html",
+    "title": "TypeScript: Documentation - Typeof Type Operator",
+    "summary": "Using the typeof operator in type contexts."
+  },
+  {
+    "url": "https://www.typescriptlang.org/docs/handbook/2/indexed-access-types.html",
+    "title": "TypeScript: Documentation - Indexed Access Types",
+    "summary": "Using Type['a'] syntax to access a subset of a type."
+  },
+  {
+    "url": "https://www.typescriptlang.org/docs/handbook/2/conditional-types.html",
+    "title": "TypeScript: Documentation - Conditional Types",
+    "summary": "Create types which act like if statements in the type system."
+  },
+  {
+    "url": "https://www.typescriptlang.org/docs/handbook/2/mapped-types.html",
+    "title": "TypeScript: Documentation - Mapped Types",
+    "summary": "Generating types by re-using an existing type."
+  },
+  {
+    "url": "https://www.typescriptlang.org/docs/handbook/2/template-literal-types.html",
+    "title": "TypeScript: Documentation - Template Literal Types",
+    "summary": "Generating mapping types which change properties via template literal strings."
+  },
+  {
+    "url": "https://www.typescriptlang.org/docs/handbook/2/classes.html",
+    "title": "TypeScript: Documentation - Classes",
+    "summary": "How classes work in TypeScript"
+  },
+  {
+    "url": "https://www.typescriptlang.org/docs/handbook/2/modules.html",
+    "title": "TypeScript: Documentation - Modules",
+    "summary": "How JavaScript handles communicating across file boundaries."
+  },
+  {
+    "url": "https://www.typescriptlang.org/docs/handbook/utility-types.html",
+    "title": "TypeScript: Documentation - Utility Types",
+    "summary": "Types which are globally included in TypeScript"
+  },
+  {
+    "url": "https://www.typescriptlang.org/docs/handbook/decorators.html",
+    "title": "TypeScript: Documentation - Decorators",
+    "summary": "TypeScript Decorators overview"
   }
 ]

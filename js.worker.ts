@@ -1,3 +1,5 @@
+import pythonCore from "skulpt/dist/skulpt.min.js?url";
+import pythonLib from "skulpt/dist/skulpt-stdlib.js?url";
 import { transform } from "sucrase";
 import variant from "@jitl/quickjs-singlefile-cjs-release-sync";
 import { newQuickJSWASMModuleFromVariant } from "quickjs-emscripten-core";
@@ -6,9 +8,26 @@ self.onmessage = async ({ data: { source, language } }) => {
   try {
     if (language === "typescript")
       source = transform(source, { transforms: ["typescript"] }).code;
+    if (language === "python") {
+      const [core, lib] = await Promise.all(
+        [pythonCore, pythonLib].map(async (path) => {
+          const response = await fetch(path);
+          if (!response.ok) throw Error("Python 로드 실패");
+          return response.text();
+        }),
+      );
+      source =
+        "globalThis.self=globalThis;globalThis.setTimeout=()=>{};\n" +
+        core +
+        "\n" +
+        lib +
+        "\n;Sk.configure({output:x=>print(String(x)),read:p=>{if(!Sk.builtinFiles.files[p])throw Error(p);return Sk.builtinFiles.files[p]},__future__:Sk.python3});try{Sk.importMainWithBody('program',false," +
+        JSON.stringify(source) +
+        ",false)}catch(err){throw Error(String(err))};void 0";
+    }
     const module = await newQuickJSWASMModuleFromVariant(variant);
     const vm = module.newContext();
-    vm.runtime.setMemoryLimit(16 * 1024 * 1024);
+    vm.runtime.setMemoryLimit((language === "python" ? 48 : 16) * 1024 * 1024);
     vm.runtime.setMaxStackSize(512 * 1024);
     const end = Date.now() + 2000;
     vm.runtime.setInterruptHandler(() => Date.now() > end);
@@ -19,7 +38,7 @@ self.onmessage = async ({ data: { source, language } }) => {
           args
             .map((a) => vm.getString(a).slice(0, 2000))
             .join(" ")
-            .slice(0, 2000) + "\n";
+            .slice(0, 2000) + (language === "python" ? "" : "\n");
     });
     vm.setProp(vm.global, "print", print);
     print.dispose();

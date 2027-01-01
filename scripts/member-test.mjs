@@ -124,6 +124,22 @@ export async function memberTest(browser, base) {
     if (path === "/rest/v1/wiki_archive") return r.fulfill({ json: [] });
     if (path.startsWith("/storage/v1/object/wiki-media/"))
       return r.fulfill({ json: { Key: path } });
+    if (path === "/rest/v1/rpc/publish_changes") {
+      const payload = request.postDataJSON();
+      assert.equal(payload.expected, row.revision);
+      assert.equal(payload.source, undefined);
+      assert.equal(payload.edits.length, 1);
+      const lines = row.source.split("\n");
+      for (const edit of payload.edits.reverse())
+        lines.splice(edit.start, edit.end - edit.start, ...edit.lines);
+      row = { ...row, source: lines.join("\n"), revision: row.revision + 1 };
+      return r.fulfill({ status: 204 });
+    }
+    if (
+      path === "/rest/v1/wiki_current" &&
+      new URL(request.url()).searchParams.has("title")
+    )
+      return r.fulfill({ json: row });
     if (path === "/rest/v1/wiki_current")
       return r.fulfill({
         json: row
@@ -270,6 +286,41 @@ export async function memberTest(browser, base) {
     await page.waitForSelector("article[data-doc='봄 실습']");
     assert.equal(row.revision, 1);
     assert.equal(row.source, source);
+    for (const overlap of [false, true]) {
+      await page.goto(base + "#writer/" + encodeURIComponent(title));
+      await page.waitForSelector(".editor>textarea");
+      const original = await page.inputValue(".editor>textarea");
+      await page.fill(
+        ".editor>textarea",
+        original.replace(
+          "단풍과 봄비",
+          overlap ? "단풍과 봄비 합의" : "단풍과 봄비 수정",
+        ),
+      );
+      row = {
+        ...row,
+        revision: row.revision + 1,
+        source: overlap
+          ? original.replace("단풍과 봄비", "다른 수정")
+          : original.replace("# 기록", "# 공동 기록"),
+      };
+      await publish.click();
+      await dialog.locator("input").fill("줄 단위 병합");
+      await dialog.getByText("지금 공개하기").click();
+      if (overlap) {
+        await page
+          .getByRole("button", { name: "내 변경", exact: true })
+          .click();
+        await page
+          .getByRole("button", { name: "병합 적용", exact: true })
+          .click();
+      }
+      await page.waitForSelector("article[data-doc='봄 실습']");
+      assert.match(row.source, /# 공동 기록/);
+      assert.ok(
+        row.source.includes(overlap ? "단풍과 봄비 합의" : "단풍과 봄비 수정"),
+      );
+    }
     await page.click('a[href^="#history/"]');
     await page
       .getByText(/회원-test/)
@@ -399,8 +450,22 @@ export async function memberTest(browser, base) {
       .waitFor();
     assert.equal(letters[0].channel, "response");
     await page.goto(base + "#mail");
-    await page.locator(".serviceHub input").first().fill("회원-test");
-    await page.locator(".serviceHub input").last().fill("연습");
+    await page
+      .locator(".serviceHub input[type=file]")
+      .setInputFiles({
+        name: "sample.eml",
+        mimeType: "message/rfc822",
+        buffer: Buffer.from(
+          "From: guest@example.invalid\r\nSubject: Sample\r\n\r\nLocal mail body",
+        ),
+      });
+    await page.locator("dialog pre").getByText("Local mail body").waitFor();
+    await page.keyboard.press("Escape");
+    await page
+      .locator(".serviceHub form")
+      .getByLabel("받는 회원 필명")
+      .fill("회원-test");
+    await page.locator(".serviceHub form").getByLabel("제목").fill("연습");
     await page.locator(".serviceHub textarea").fill("메일 내용");
     await page.getByText("메일 보내기", { exact: true }).click();
     await page

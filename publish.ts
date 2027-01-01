@@ -54,11 +54,11 @@ export async function publish(
     const resources =
       video ||
       comic ||
-      ["ads", "education", "news", "food", "shop"].includes(kind);
+      ["ads", "education", "news", "food", "shop", "live"].includes(kind);
     f.innerHTML = `<label>제목<input required maxlength="100"></label>
  <label>${forms ? "질문 목록" : "본문"}<textarea rows="6" maxlength="20000" required></textarea></label>
  ${product ? '<label>가격 (원)<input name="price" type="number" required min="0" max="999999999"></label>' : ""}
- ${resources ? `<label>${comic ? "이미지 주소 목록" : video ? "영상 주소" : "출처 · 관련 링크"}<textarea name="resource" maxlength="4000" placeholder="https://" ${video || comic || kind === "news" ? "required" : ""}></textarea></label>` : ""}
+ ${resources ? `<label>${comic ? "이미지 주소 목록" : video ? "영상 주소" : kind === "live" ? "공개 HLS 재생 주소 (.m3u8, 선택) · 송출 키 입력 금지" : kind === "shop" ? "상품 링크 또는 Stripe Payment Link" : "출처 · 관련 링크"}<textarea name="resource" maxlength="4000" placeholder="https://" ${video || comic || kind === "news" ? "required" : ""}></textarea></label>` : ""}
  <small>필명과 본문이 공개됩니다. 권한이 있는 자료만 올리세요. 외부 미디어는 열람할 때 해당 사이트에 연결됩니다.</small>
  <button class="cloudPrimary">공개 등록</button><output role="status"></output>`;
     const title = f.querySelector("input")!,
@@ -125,6 +125,10 @@ export async function publish(
         )
       ) {
         msg.value = "HTTPS 주소를 확인하세요.";
+        return;
+      }
+      if (kind === "live" && raw && !new URL(raw).pathname.endsWith(".m3u8")) {
+        msg.value = "공개 .m3u8 재생 주소를 입력하세요.";
         return;
       }
       if (forms && body.value.split("\n").length > 20) {
@@ -301,7 +305,72 @@ export async function publish(
       ),
     );
   }
-  if (kind === "live" && host.isConnected) {
+  if (
+    kind === "live" &&
+    safe(r.resource) &&
+    new URL(r.resource).pathname.endsWith(".m3u8")
+  ) {
+    const player = document.createElement("video");
+    player.controls = true;
+    player.playsInline = true;
+    player.className = "hubMedia";
+    player.hidden = true;
+    const status = document.createElement("output");
+    const play = btn(
+      "라이브 시청 · " + new URL(r.resource).hostname,
+      async () => {
+        play.disabled = true;
+        player.hidden = false;
+        const fail = () => {
+          status.value =
+            "재생할 수 없습니다. 방송 상태와 재생 주소를 확인하세요.";
+          play.disabled = false;
+        };
+        let dispose = () => {};
+        player.onerror = fail;
+        try {
+          if (player.canPlayType("application/vnd.apple.mpegurl"))
+            player.src = r.resource;
+          else {
+            const { default: Hls } = await import("hls.js");
+            if (!Hls.isSupported() || !host.isConnected) return fail();
+            const hls = new Hls({
+              enableWorker: true,
+              xhrSetup: (_xhr, path) => {
+                if (!safe(path)) throw Error("HTTPS required");
+              },
+            });
+            dispose = () => hls.destroy();
+            hls.on(Hls.Events.ERROR, (_, event) => {
+              if (event.fatal) {
+                dispose();
+                fail();
+              }
+            });
+            hls.loadSource(r.resource);
+            hls.attachMedia(player);
+          }
+          window.addEventListener(
+            "hashchange",
+            () => {
+              dispose();
+              player.pause();
+              player.removeAttribute("src");
+              player.load();
+            },
+            { once: true },
+          );
+          await player.play().catch(() => {
+            status.value = "재생 버튼을 누르세요.";
+          });
+        } catch {
+          dispose();
+          fail();
+        }
+      },
+    );
+    host.append(play, player, status);
+  } else if (kind === "live" && host.isConnected) {
     const { studio } = await import("./broadcast");
     if (host.isConnected) studio(host, r, me);
   }
@@ -349,11 +418,25 @@ export async function publish(
       media.src = safe(path);
       host.append(media);
     }
-  } else if (safe(r.resource)) {
+  } else if (kind !== "live" && safe(r.resource)) {
     const a = document.createElement("a");
     a.className = "entryLink";
     a.href = safe(r.resource);
     a.textContent = new URL(a.href).hostname + " 원문 ↗";
+    if (
+      kind === "shop" &&
+      new URL(a.href).origin === "https://buy.stripe.com"
+    ) {
+      a.textContent = "Stripe에서 결제하기 ↗";
+      a.onclick = (e) => {
+        if (
+          !confirm(
+            "판매자가 등록한 Stripe 결제 페이지입니다. 판매자와 최종 금액을 직접 확인하세요. 외부 페이지로 이동할까요?",
+          )
+        )
+          e.preventDefault();
+      };
+    }
     a.rel = "noreferrer";
     a.target = "_blank";
     host.append(a);
