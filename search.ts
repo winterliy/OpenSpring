@@ -8,7 +8,8 @@ import MiniSearch from "minisearch";
 import Hangul from "hangul-js";
 import { esc, url } from "./wiki";
 import { suggestBox } from "./suggest";
-import type { Doc } from "./portal";
+import { linkStats } from "./relevance";
+import { references, type Doc } from "./portal";
 
 const norm = (s: string) =>
   s.normalize("NFC").toLowerCase().replace(/\s+/g, "");
@@ -75,6 +76,7 @@ function markTerms(s: string, terms: string[]) {
     .join("");
 }
 export function searchSetup(posts: Doc[], input: HTMLInputElement) {
+  const stats = linkStats(posts, references);
   const index = new MiniSearch({ fields: ["title", "body"], idField: "title" });
   index.addAll(posts.map((p) => ({ title: p.Title, body: p.Source })));
   const docs = posts.map((p) => ({
@@ -299,6 +301,18 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
       corrected !== q && docs.some((d) => d.t.includes(norm(corrected)))
         ? corrected
         : "";
+    const roots = new Map(
+      tokens
+        .filter(
+          (t) =>
+            !t.negative &&
+            !t.required &&
+            !t.phrase &&
+            !t.raw.includes(":") &&
+            ["all", "title"].includes(scope),
+        )
+        .map((t) => [t.raw, stats.root(t.raw)]),
+    );
     const ranked = docs
       .map(({ p, t, b, cats }) => {
         const repo = repositories.find((r) => r.title === p.Title);
@@ -340,7 +354,8 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
                   x.includes(norm(term)) ||
                   (/^[ㄱ-ㅎ]+$/.test(term) && initial(x).includes(term)),
               );
-          return ok !== negative;
+          const root = roots.get(raw);
+          return (ok || (!!root && t.includes(root))) !== negative;
         });
         const fuzzy =
           scope === "all" &&
@@ -356,7 +371,10 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
           /^```(photo|gallery|video|audio|youtube)|!\[|\[\[파일:|\[youtube\(/m.test(
             p.body,
           );
+        const inbound = stats.counts.get(p.Title) || 0;
         const score =
+          Math.min(12, 3 * Math.log2(1 + inbound)) +
+          (t.includes(roots.get(q) || "") && roots.get(q) ? 250 : 0) +
           (matches ? 100 : 0) +
           (query &&
           t.some((x) => x.startsWith(norm(query))) &&
@@ -376,6 +394,7 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
         return {
           p,
           score,
+          inbound,
           ok:
             (matches || fuzzy || converted) &&
             (scope !== "image" ||
@@ -392,18 +411,19 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
           ? b.p.Date.localeCompare(a.p.Date)
           : order === "name"
             ? a.p.Title.localeCompare(b.p.Title, "ko")
-            : b.score - a.score,
+            : (order === "links" ? b.inbound - a.inbound : 0) ||
+              b.score - a.score,
       );
     const pages = Math.max(1, Math.ceil(ranked.length / 10)),
       page = scope === "all" ? requested : Math.min(requested, pages);
     const terms = tokens
       .filter((t) => !t.negative)
-      .map((t) => t.raw.split(":").pop()!)
+      .flatMap((t) => [t.raw.split(":").pop()!, roots.get(t.raw) || ""])
       .filter(Boolean);
     const highlight = (s: string) => markTerms(s, terms);
     const cards = ranked
       .slice((page - 1) * 10, page * 10)
-      .map(({ p }) => {
+      .map(({ p, inbound }) => {
         const snippet = bestExcerpt(p.body, p.desc, terms);
         return (
           '<a class="card" href="#w/' +
@@ -416,6 +436,7 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
           highlight(snippet) +
           "</p><small>" +
           p.Date.slice(0, 10) +
+          (order === "links" ? " · 역링크 " + inbound + "개" : "") +
           "</small></a>"
         );
       })
@@ -438,6 +459,7 @@ export function searchSetup(posts: Doc[], input: HTMLInputElement) {
         [
           ["score", "관련도"],
           ["date", "최신순"],
+          ["links", "역링크순"],
           ["name", "가나다순"],
         ]
           .map(
@@ -680,42 +702,54 @@ async function external(
     block.innerHTML = "<h3>" + title + "</h3><div role='status'>검색 중…</div>";
     section.append(block);
     const out = block.lastElementChild!;
-    try {
-      const res =
-        typeof path === "function"
-          ? null
-          : await fetch(path, {
-              signal: AbortSignal.timeout(9000),
-              credentials: "omit",
-              referrerPolicy: "no-referrer",
-            });
-      if (res && !res.ok) throw Error();
-      const html = render(
-        typeof path === "function" ? await path() : await res!.json(),
-      );
-      out.innerHTML = html || "결과가 없습니다.";
-      if (!title.startsWith("세계은행") && out.childElementCount > per) {
-        out.lastElementChild!.remove();
-        more();
-      }
-      if (stream && html) {
-        const parts = title.startsWith("세계은행")
-          ? [out]
-          : Array.from(out.children);
-        for (const part of parts) {
-          const row = document.createElement("div");
-          row.className = "mixedResult";
-          const label = document.createElement("small");
-          label.textContent = title;
-          row.append(label, part);
-          group.push(row);
+    async function attempt() {
+      try {
+        const res =
+          typeof path === "function"
+            ? null
+            : await fetch(path, {
+                signal: AbortSignal.timeout(9000),
+                credentials: "omit",
+                referrerPolicy: "no-referrer",
+              });
+        if (res && !res.ok) throw Error();
+        const html = render(
+          typeof path === "function" ? await path() : await res!.json(),
+        );
+        out.innerHTML = html || "결과가 없습니다.";
+        if (!title.startsWith("세계은행") && out.childElementCount > per) {
+          out.lastElementChild!.remove();
+          more();
         }
-        block.remove();
-        mix();
+        if (stream && html) {
+          const parts = title.startsWith("세계은행")
+            ? [out]
+            : Array.from(out.children);
+          for (const part of parts) {
+            const row = document.createElement("div");
+            row.className = "mixedResult";
+            const label = document.createElement("small");
+            label.textContent = title;
+            row.append(label, part);
+            group.push(row);
+          }
+          block.remove();
+          mix();
+        }
+      } catch {
+        out.textContent = "자료를 불러오지 못했습니다. ";
+        const retry = document.createElement("button");
+        retry.type = "button";
+        retry.textContent = "다시 시도";
+        retry.setAttribute("aria-label", title + " 다시 시도");
+        retry.onclick = () => {
+          out.textContent = "검색 중…";
+          void attempt();
+        };
+        out.append(retry);
       }
-    } catch {
-      out.textContent = "자료를 불러오지 못했습니다. 잠시 후 다시 시도하세요.";
     }
+    return attempt();
   }
   void load(
     "Open Library",
