@@ -2,25 +2,25 @@
 
 **nO Springs attached**
 
-[검색](https://winterliy.github.io/OpenSpring/) · [Writer](https://winterliy.github.io/OpenSpring/#writer) · [시각화 예제](posts/visual.ispr)
+[검색](https://winterliy.github.io/OpenSpring/) · [Writer](https://winterliy.github.io/OpenSpring/#writer) · [시각화 예제](https://winterliy.github.io/OpenSpring/#w/%EC%8B%9C%EA%B0%81%ED%99%94)
 
 ## 기여하기
 
-이메일 인증 후 Writer에서 문서 편집과 게시가 가능합니다. 공개 원문과 변경 기록은 Supabase에서 읽고, 오프라인 백업은 저장소의 posts/에서 생성합니다. 일반 문서 편집은 PR이 필요 없습니다. 사이트 코드와 저장소 미디어 변경에는 GitHub PR을 사용합니다.
+이메일 인증 후 Writer에서 문서를 편집하고 게시합니다. 사이트 코드 변경은 PR을 사용합니다.
 
-메타데이터는 [예제](posts/openspring.ispr)처럼 한 줄씩 입력합니다. 제목은 고유해야 합니다. 사이트 게시에는 첫 줄 구분자 바로 아래에 title 필드가 필요합니다. 본문 문법은 [안내](posts/guide.ispr)를 참고하세요. 임의 스크립트, CSS, JSX는 지원하지 않습니다. 초안과 즐겨찾기는 해당 브라우저에만 보관됩니다.
+메타데이터는 [예제](https://winterliy.github.io/OpenSpring/#w/OpenSpring)처럼 한 줄씩 입력합니다. 제목은 고유해야 합니다. 사이트 게시에는 첫 줄 구분자 바로 아래에 title 필드가 필요합니다. 본문 문법은 [안내](https://winterliy.github.io/OpenSpring/#w/%EB%AC%B8%EB%B2%95%20%EC%95%88%EB%82%B4)를 참고하세요. 임의 스크립트, CSS, JSX는 지원하지 않습니다. 초안과 즐겨찾기는 해당 브라우저에만 보관됩니다.
 
 ## 개발
 
-Node 24, Go, Rust, Google Chrome을 사용합니다. npm ci 후 npm run dev로 실행합니다. 문서가 변경되면 npm run catalog로 목록을 다시 만듭니다. npm run build 후 npm test로 프로덕션 결과를 검사합니다.
+Node 24와 Google Chrome을 사용합니다. npm ci 후 npm run dev로 실행하고 npm run build 후 npm test로 검사합니다.
 
-Rust가 문서 크기와 기본 문법을 검사하고 Go가 posts/와 Git 이력을 읽어 JSON을 만듭니다. TypeScript가 브라우저에서 검색과 렌더링을 담당합니다. 소규모 문서 모음을 위한 초기 버전으로 전체 문서를 한 번에 가져옵니다.
+Supabase wiki_current에서 문서를 읽고 브라우저에서 검색 색인을 구성합니다. 빌드에는 문서나 Git 기록이 필요하지 않습니다.
 
 나무위키식 파일 표기는 `[[파일:photo.webp|width=320]]` 형태이며 파일은 public/images/에 둡니다. 관계도는 최근 문서 60개까지 표시합니다.
 
 ## 첨부와 발표
 
-Writer의 사진·동영상·오디오·YouTube·외부 링크 버튼으로 HTTPS 주소를 입력합니다. 파일 선택, 드롭, 이미지 붙여넣기도 가능합니다. 여러 사진은 gallery 블록으로 묶입니다. 로컬 미리보기는 현재 탭의 임시 주소를 사용합니다. 파일은 .ispr에 포함되지 않으므로 원본을 public/media/에 같은 이름으로 추가해 함께 PR을 올리세요. 파일명 충돌과 공개해도 되는 자료인지 확인하세요.
+Writer에서 사진·동영상·오디오를 선택하거나 붙여넣어 미리 봅니다. 첨부 공개 업로드를 누르면 Supabase Storage에 공개되고 본문에 공개 주소가 들어갑니다. 파일당 최대 10MB, 회원당 하루 10개입니다. 게시 전에 공개되므로 민감한 자료는 첨부하지 마세요.
 
 photo, gallery, video, audio, youtube, link 코드 블록은 한 줄당 주소 | 설명 형식입니다. 외부 사이트는 프레임 정책에 따라 미리보기가 제한됩니다. 발표는 1·2단계 제목에서 화면을 분할합니다. 좌우 방향키와 Esc를 지원합니다. 인쇄는 브라우저의 PDF 저장 기능을 활용하세요.
 
@@ -28,9 +28,9 @@ photo, gallery, video, audio, youtube, link 코드 블록은 한 줄당 주소 |
 
 검색 결과를 제목·본문·분류로 좁힐 수 있습니다. 키보드 / 로 검색창에 이동하고 ? 로 특수 기능을 엽니다. 최근 본 문서는 브라우저에 최대 30건을 저장하며 최근 본 문서 화면에서 삭제할 수 있습니다. 오른쪽 아래 설정 버튼은 본문 글자 크기를 순환합니다.
 
-빌드 시 각 문서의 같은 경로에서 최근 30개 Git 버전을 public/revisions 아래에 생성합니다. 전체 이력 비교를 위해 GitHub Actions에서는 저장소 전체 이력을 가져옵니다. 문서 역사와 Writer의 변경 비교는 줄 단위입니다. 이동·삭제 이력과 전체 변경은 GitHub에서 확인하세요. 토론과 편집 요청은 사이트에 게시합니다. 이전 GitHub Issues와 PR은 원래 저장소에서 확인할 수 있습니다.
+기존 43개 문서의 Git 버전 59건은 wiki_archive에서 읽습니다. 신규 버전은 wiki_revisions에 저장합니다. 역사 화면에서 원문, 비교와 Writer 복원을 제공합니다.
 
-.ispr은 나무마크 일부와 Markdown을 조합한 문법입니다. 중첩 문법 전체를 지원하지 않으며 Markdown의 ## 제목과 충돌하는 주석은 ##바로쓰기 형식만 처리합니다. 본문 예시는 posts/tables.ispr, posts/dates.ispr, posts/links.ispr에서 확인할 수 있습니다.
+.ispr은 나무마크 일부와 Markdown을 조합한 문법입니다. 중첩 문법 전체를 지원하지 않으며 Markdown의 ## 제목과 충돌하는 주석은 ##바로쓰기 형식만 처리합니다. 본문 예시는 https://winterliy.github.io/OpenSpring/#w/%ED%91%9C%20%EB%A7%8C%EB%93%A4%EA%B8%B0, https://winterliy.github.io/OpenSpring/#w/%EB%82%A0%EC%A7%9C%20%EB%A7%A4%ED%81%AC%EB%A1%9C, https://winterliy.github.io/OpenSpring/#w/%EB%AC%B8%EC%84%9C%20%EC%97%B0%EA%B2%B0에서 확인할 수 있습니다.
 
 ## 생활 서비스와 고객센터
 
@@ -40,9 +40,9 @@ photo, gallery, video, audio, youtube, link 코드 블록은 한 줄당 주소 |
 
 ## 0.2 위키와 검색
 
-[엔진별 비교](posts/engines.ispr) · [문서 도구](posts/tools.ispr) · [검색 예시](posts/search.ispr)
+[엔진별 비교](https://winterliy.github.io/OpenSpring/#w/OpenSpring%20%EC%97%94%EC%A7%84%20%EB%B9%84%EA%B5%90) · [문서 도구](https://winterliy.github.io/OpenSpring/#w/%EB%AC%B8%EC%84%9C%20%EB%8F%84%EA%B5%AC) · [검색 예시](https://winterliy.github.io/OpenSpring/#w/%EA%B2%80%EC%83%89%20%EA%B0%80%EC%9D%B4%EB%93%9C)
 
-빌드 과정에서 scripts/catalog.mjs가 MiniSearch 색인과 공개 Git 변경 기록을 만듭니다. Git 커밋 작성자 표시 이름, 날짜, 요약과 파일 경로가 노출됩니다. 이메일은 별도로 추출하지 않습니다. 문서별 편집 권한과 복원은 GitHub에서 관리합니다.
+통합검색은 웹에서 현재 문서를 가져온 뒤 구성합니다. INAZINA 로그인 화면의 원본 MIT 라이선스는 auth/LICENSE에 있습니다.
 
 문단의 편집 링크는 Writer에서 전체 파일을 열고 해당 부분을 선택합니다. 호환되는 제목 수가 다른 문서에서는 잘못된 위치 선택을 피하기 위해 문단 편집 링크를 숨깁니다. § 기호는 문단 주소를 복사합니다. 번호 기반이라 문단 순서가 바뀌면 다른 문단으로 연결될 수 있습니다.
 
@@ -50,11 +50,11 @@ photo, gallery, video, audio, youtube, link 코드 블록은 한 줄당 주소 |
 
 ## 프로젝트와 문서 도구
 
-[공개 저장소 목록](https://winterliy.github.io/OpenSpring/#projects) · [INAZINA 가이드](https://winterliy.github.io/OpenSpring/#inazina) · [문서 예제](posts/interactive.ispr)
+[공개 저장소 목록](https://winterliy.github.io/OpenSpring/#projects) · [INAZINA 가이드](https://winterliy.github.io/OpenSpring/#inazina) · [문서 예제](https://winterliy.github.io/OpenSpring/#w/%EC%9D%B8%ED%84%B0%EB%9E%99%ED%8B%B0%EB%B8%8C%20%EB%AC%B8%EC%84%9C%20%EB%A7%8C%EB%93%A4%EA%B8%B0)
 
-저장소 목록은 repositories.json에 기록한 공개 스냅샷입니다. INAZINA 명령어 검색은 posts/inazina/commands.ispr의 데이터 표를 읽습니다. 계정 정보나 서비스 API에 접근하지 않습니다.
+저장소 목록은 repositories.json에 기록한 공개 스냅샷입니다. INAZINA 명령어 검색은 https://winterliy.github.io/OpenSpring/#w/INAZINA%2F%EB%AA%85%EB%A0%B9%EC%96%B4의 데이터 표를 읽습니다. 계정 정보나 서비스 API에 접근하지 않습니다.
 
-문서 구독, 체크 상태, 선택 문장 의견과 대체 문장은 현재 브라우저의 로컬 저장소에 보관합니다. 다른 기기에 자동으로 동기화하지 않습니다. GitHub 공개 제안 초안 링크를 누르면 선택한 문장과 의견이 GitHub 작성 화면으로 전달됩니다. 공개 제출은 사용자가 직접 합니다. 이전 버전 복원은 Writer 초안에만 적용됩니다.
+문서 구독과 선택 문장 의견은 현재 브라우저에 보관합니다. 편집 요청은 사이트에 직접 게시합니다.
 
 분석표는 필터링한 행의 숫자 열을 집계합니다. SUM, AVG, RATIO는 같은 행의 원본 숫자 열을 참조하며 수식의 결과를 다시 참조할 수 없습니다. 외부 자료는 독자가 열기를 눌렀을 때만 불러오며, 제공자의 권한 및 프레임 제한이 적용됩니다.
 
@@ -65,7 +65,7 @@ Supabase Auth에서 이메일 가입과 확인을 사용한다. 로그인 세션
 * 현재 프로젝트의 기본 발신기는 조직 팀원에게만 메일을 보낸다. 외부 가입을 열 때는 Supabase Auth의 SMTP 설정에 발신자 인증을 마친 공급자를 연결하고 사이트 URL 및 허용 주소를 https://winterliy.github.io/OpenSpring/ 으로 설정한다. 실제 외부 주소에서 가입, 확인, 로그인까지 시험한 뒤 cloud.ts의 팀원 안내를 갱신한다. SMTP 자격 증명과 관리자 키는 클라이언트에 넣지 않는다.
 * supabase/migrations의 첫 마이그레이션은 저장소와 읽기 정책을 만든다. 초기 데이터는 public/posts.json의 Title, Source, Date를 각각 title, source, edited_at으로 옮기고 revision 1, author OpenSpring, summary 초기 문서로 한 번 적재했다. 두 번째 마이그레이션부터 인증된 사용자만 새 버전을 추가할 수 있다. 기존 행 갱신·삭제는 허용하지 않는다.
 * 관리자는 wiki_private.editors의 alias로 편집자를 확인하고 blocked 값을 설정할 수 있다. 비공개 테이블은 API 읽기 정책을 두지 않는다. 신규 버전이 충돌하면 초안을 보존하고 최신 문서와 다시 비교한다.
-* 페이지를 불러오면 공개 최신 버전으로 검색 색인을 구성한다. 백업은 빌드 시점의 저장소 문서만 포함하며 DB 게시물이 Git에 자동 복제되지는 않는다. DB 장애 시 백업으로 읽기와 로컬 작성은 가능하고 게시 버튼은 비활성화된다.
+* 연결 장애 시 같은 브라우저에 캐시된 마지막 문서를 표시합니다. 최초 접속 시에는 네트워크가 필요합니다.
 
 ## 이메일 계정과 관리자
 
@@ -91,7 +91,7 @@ delete from wiki_private.admins where user_id = 'UID'::uuid;
 
 메모, 캘린더와 Keep은 Supabase personal_items에 저장합니다. 본인만 조회, 수정, 삭제할 수 있고 종류별 최근 1,000개를 불러옵니다. Keep은 HTTPS 링크를 보관합니다. QR코드는 브라우저에서 생성하며 입력한 데이터는 서버로 보내지 않습니다. 로그인 카드의 최근 문서, 초안, 즐겨찾기와 구독 정보는 기존 기기 저장소 기준입니다. 공유 기기에서는 기록을 정리하세요.
 
-문서 편집과 공개 게시판, 고객센터에 GitHub 계정이 필요하지 않습니다. 기존 Git 기록은 배포할 때 정적 데이터로 생성됩니다. 코드 배포와 미디어 원본은 아직 저장소를 사용합니다. 미디어를 Supabase Storage로 이전하려면 저장 용량 정책, 파일 검증, 접근 제어와 기존 URL 호환을 함께 마련해야 합니다.
+문서, 게시판, 고객센터와 첨부 저장에는 GitHub 계정이 필요하지 않습니다. 사이트 코드 배포에는 GitHub Pages를 사용합니다.
 
 ## 커뮤니티와 검색
 

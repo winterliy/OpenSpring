@@ -92,6 +92,9 @@ export async function memberTest(browser, base) {
         },
       });
     }
+    if (path === "/rest/v1/wiki_archive") return r.fulfill({ json: [] });
+    if (path.startsWith("/storage/v1/object/wiki-media/"))
+      return r.fulfill({ json: { Key: path } });
     if (path === "/rest/v1/wiki_current")
       return r.fulfill({
         json: row
@@ -151,9 +154,26 @@ export async function memberTest(browser, base) {
       .filter({ hasText: "로그인" })
       .click();
     await dialog.locator("[type=email]").fill("test@example.invalid");
-    await dialog.locator("[type=password]").fill("test-only-password");
+    await dialog.locator("[type=password]:enabled").fill("test-only-password");
     await dialog.locator("[type=submit]").click();
     await dialog.waitFor({ state: "hidden" });
+    const chooser = page.waitForEvent("filechooser");
+    await page.getByText("＋ 파일 첨부", { exact: true }).click();
+    await (
+      await chooser
+    ).setFiles({
+      name: "example.png",
+      mimeType: "image/png",
+      buffer: Buffer.from("test"),
+    });
+    page.once("dialog", (d) => d.accept());
+    await page.getByText("첨부 공개 업로드", { exact: true }).click();
+    await page.waitForFunction(() =>
+      document
+        .querySelector(".editor>textarea")
+        .value.includes("/storage/v1/object/public/wiki-media/"),
+    );
+    await page.fill(".editor>textarea", source);
     await publish.click();
     await dialog.locator("input").fill("테스트 편집");
     await dialog.getByText("지금 공개하기").click();
@@ -215,7 +235,7 @@ export async function memberTest(browser, base) {
     await page.getByText("관리자 로그인", { exact: true }).click();
     assert.equal(await dialog.locator(".googleLogin").count(), 0);
     await dialog.locator("[type=email]").fill("test@example.invalid");
-    await dialog.locator("[type=password]").fill("test-only-password");
+    await dialog.locator("[type=password]:enabled").fill("test-only-password");
     await dialog.locator("[type=submit]").click();
     await page.waitForSelector(".adminGrid");
     page.on("dialog", (d) => d.accept());

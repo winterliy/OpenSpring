@@ -362,21 +362,7 @@ export async function revisions(main: HTMLElement, p: Doc, lookup: Function) {
   main.replaceChildren(host);
   host.innerHTML = "<h1>" + link(p) + " 문서 역사</h1>";
   try {
-    const response = p.Path
-      ? await fetch(
-          "./revisions/" + p.Path.split("/").map(url).join("/") + ".json",
-        )
-      : null;
-    const rows: {
-      Hash: string;
-      Date: string;
-      Text: string;
-      Author: string;
-      Summary: string;
-    }[] = [
-      ...(await wikiHistory(p.Title)),
-      ...(response?.ok ? await response.json() : []),
-    ];
+    const rows = await wikiHistory(p.Title);
     if (!rows.length) throw Error();
     const options = rows
       .map(
@@ -418,15 +404,9 @@ export async function revisions(main: HTMLElement, p: Doc, lookup: Function) {
       const row = document.createElement("div");
       row.className = "row";
       row.innerHTML =
-        (r.Hash.startsWith("r")
-          ? "<b>" + esc(r.Hash) + "</b>"
-          : '<a href="' +
-            repo +
-            "/commit/" +
-            r.Hash +
-            '">' +
-            r.Hash.slice(0, 7) +
-            "</a>") +
+        "<b>" +
+        esc(r.Hash.slice(0, 7)) +
+        "</b> " +
         esc(r.Date.slice(0, 10)) +
         " " +
         esc(r.Author || "") +
@@ -469,19 +449,6 @@ export async function revisions(main: HTMLElement, p: Doc, lookup: Function) {
     });
     compare();
   } catch {
-    if (!p.Path) {
-      host.append(
-        "사이트 기록을 불러오지 못했습니다. 잠시 후 다시 시도하세요.",
-      );
-      return;
-    }
-    host.insertAdjacentHTML(
-      "beforeend",
-      '<a href="' +
-        repo +
-        "/commits/main/" +
-        p.Path.split("/").map(url).join("/") +
-        '">GitHub에서 기록 확인</a>',
-    );
+    host.append("기록을 불러오지 못했습니다. 다시 시도하세요.");
   }
 }

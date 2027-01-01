@@ -4,9 +4,8 @@
   "description": "",
   "scripts": {
     "test": "node test.mjs",
-    "catalog": "rustc validate.rs -o .validate && go run build.go && node scripts/catalog.mjs",
-    "dev": "npm run catalog && vite",
-    "build": "npm run catalog && vite build --base=./"
+    "dev": "vite",
+    "build": "vite build --base=./"
   },
   "keywords": [],
   "author": "",
@@ -32,10 +31,12 @@
     "qrcode": "^1.5.4",
     "quickjs-emscripten-core": "^0.32.0",
     "sql.js": "^1.17.0",
+    "three": "^0.186.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.6"
   },
   "devDependencies": {
-    "@types/sql.js": "^1.16.1"
+    "@types/sql.js": "^1.16.1",
+    "@types/three": "^0.186.0"
   }
 }
