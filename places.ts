@@ -1,0 +1,141 @@
+import L from "leaflet";
+import "leaflet/dist/leaflet.css";
+import { btn, toast } from "./blocks";
+
+let last = 0;
+export function places(host: HTMLElement, q: string) {
+  host.innerHTML = `<div class="sbar"><input type="search" aria-label="장소 검색" placeholder="도시 · 장소 검색" maxlength="120"><output role="status"></output></div>
+ <div class="geoView" aria-label="장소 지도"></div><div class="sbar"></div><div class="geoRows"></div>
+ <small>장소 검색 시 Photon에 검색어를 전송합니다. 지도는 OpenStreetMap 타일을 사용하며 현재 위치는 버튼을 누를 때만 요청합니다. 저장한 핀은 이 브라우저에 남습니다.</small>`;
+  const [bar, actions] = host.querySelectorAll(".sbar"),
+    input = host.querySelector("input")!,
+    msg = host.querySelector("output")!,
+    list = host.querySelector<HTMLElement>(".geoRows")!;
+  const map = L.map(host.querySelector<HTMLElement>(".geoView")!).setView(
+    [37.5665, 126.978],
+    12,
+  );
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19,
+    attribution:
+      '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+  }).addTo(map);
+  const pin = L.circleMarker(map.getCenter(), {
+    radius: 9,
+    fillColor: "#0b9260",
+    color: "#fff",
+    fillOpacity: 1,
+    weight: 3,
+  });
+  let label = "",
+    coords = "";
+  function select(lat: number, lng: number, name = "", move = true) {
+    if (
+      !host.isConnected ||
+      !Number.isFinite(lat + lng) ||
+      Math.abs(lat) > 90 ||
+      Math.abs(lng) > 180
+    )
+      return;
+    pin.setLatLng([lat, lng]).addTo(map);
+    if (move) map.setView(pin.getLatLng(), 16);
+    coords = lat.toFixed(6) + "," + lng.toFixed(6);
+    label = name || coords;
+    msg.value = label;
+  }
+  map.on("click", (e) => select(e.latlng.lat, e.latlng.wrap().lng, "", false));
+  const saved = (): { coords: string; label: string }[] =>
+    JSON.parse(localStorage.osPins || "[]");
+  function renderSaved() {
+    list.replaceChildren();
+    for (const s of saved()) {
+      const row = document.createElement("div");
+      row.append(
+        btn(s.label, () => jump(s.coords, s.label)),
+        btn("삭제", () => {
+          localStorage.osPins = JSON.stringify(
+            saved().filter((x) => x.coords !== s.coords),
+          );
+          renderSaved();
+        }),
+      );
+      list.append(row);
+    }
+    if (!list.childElementCount) list.textContent = "저장한 장소가 없습니다.";
+  }
+  function jump(pair: string, name = "") {
+    const [a, b] = pair.split(",").map(Number);
+    select(a, b, name);
+  }
+  let seq = 0;
+  async function search() {
+    const term = input.value.trim();
+    if (!term) return;
+    if (performance.now() - last < 1100 && last)
+      return toast("잠시 후 다시 검색하세요.");
+    last = performance.now();
+    const ticket = ++seq;
+    msg.value = "장소 검색 중…";
+    list.replaceChildren();
+    try {
+      const uri = new URL(
+        import.meta.env.VITE_GEOCODER || "https://photon.komoot.io/api/",
+      );
+      uri.searchParams.set("q", term);
+      uri.searchParams.set("limit", "6");
+      const r = await fetch(uri, { signal: AbortSignal.timeout(8000) });
+      if (!r.ok) throw Error();
+      const { features } = await r.json();
+      if (ticket !== seq || !host.isConnected) return;
+      msg.value = features.length
+        ? "장소를 선택하세요."
+        : "일치하는 장소가 없습니다.";
+      for (const f of features) {
+        const [lng, lat] = f.geometry.coordinates,
+          p = f.properties;
+        const name = [
+          ...new Set([p.name, p.city, p.state, p.country].filter(Boolean)),
+        ].join(" · ");
+        list.append(btn(name, () => select(lat, lng, name)));
+      }
+      if (features.length) list.querySelector("button")!.click();
+    } catch {
+      msg.value = "장소 검색에 실패했습니다. 지도에서 직접 선택하세요.";
+    }
+  }
+  bar.insertBefore(btn("검색", search), msg);
+  input.onkeydown = (e) => {
+    if (e.key === "Enter" && !e.isComposing) search();
+  };
+  actions.append(
+    btn("현재 위치", () =>
+      navigator.geolocation?.getCurrentPosition(
+        (p) => select(p.coords.latitude, p.coords.longitude, "현재 위치"),
+        () => toast("위치 권한을 확인하세요."),
+      ),
+    ),
+    btn("핀 저장", () => {
+      if (!coords) return toast("지도에서 장소를 선택하세요.");
+      const name = prompt("장소 이름", label)?.trim();
+      if (name) {
+        localStorage.osPins = JSON.stringify([
+          { coords, label: name },
+          ...saved().filter((s) => s.coords !== coords),
+        ]);
+        renderSaved();
+      }
+    }),
+    btn("저장 장소", renderSaved),
+    btn("위치 공유", () => {
+      if (coords)
+        prompt(
+          "아래 위치 링크를 복사하세요.",
+          location.href.split("#")[0] + "#places/" + coords,
+        );
+      else toast("장소를 선택하세요.");
+    }),
+  );
+  if (/^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/.test(q)) jump(q);
+  else input.value = q;
+  window.addEventListener("hashchange", () => map.remove(), { once: true });
+}

@@ -1,3 +1,4 @@
+import { personalNames } from "./catalog";
 import { client, account, currentMember } from "./cloud";
 import { btn, modal, toast } from "./blocks";
 import { esc } from "./wiki";
@@ -17,6 +18,7 @@ const kinds: Record<string, string> = {
   calendar: "캘린더",
   keep: "Keep",
   qr: "QR코드",
+  ...personalNames,
 };
 const iso = (d: Date) =>
   [
@@ -95,7 +97,13 @@ export function profile() {
   });
 }
 
-type Item = { id: string; title: string; body: string; day: string | null };
+type Item = {
+  amount?: number | null;
+  id: string;
+  title: string;
+  body: string;
+  day: string | null;
+};
 export function personal(main: HTMLElement, mode: string) {
   if (!Object.hasOwn(kinds, mode)) return false;
   const box = document.createElement("section");
@@ -146,7 +154,9 @@ export function personal(main: HTMLElement, mode: string) {
     );
     return true;
   }
-  const calendar = mode === "calendar",
+  const ledger = mode === "ledger",
+    contacts = mode === "contacts",
+    calendar = ["calendar", "diary", "trip"].includes(mode),
     keep = mode === "keep";
   let date = iso(new Date());
   const tools = document.createElement("div"),
@@ -159,8 +169,11 @@ export function personal(main: HTMLElement, mode: string) {
   query.setAttribute("aria-label", query.placeholder);
   tools.append(
     query,
-    btn("＋ " + (calendar ? "일정" : keep ? "링크" : "메모") + " 추가", () =>
-      edit(),
+    btn(
+      "＋ " +
+        (mode === "calendar" ? "일정" : keep ? "링크" : kinds[mode]) +
+        " 추가",
+      () => edit(),
     ),
   );
   box.append(tools, view, rows);
@@ -169,7 +182,7 @@ export function personal(main: HTMLElement, mode: string) {
     rows.textContent = "불러오는 중…";
     const { data, error } = await client
       .from("personal_items")
-      .select("id,title,body,day")
+      .select("id,title,body,day,amount")
       .eq("kind", mode)
       .order("created_at", { ascending: false })
       .limit(1000);
@@ -184,12 +197,14 @@ export function personal(main: HTMLElement, mode: string) {
     const d = modal(kinds[mode] + (old ? " 수정" : " 추가"), "member");
     const f = document.createElement("form");
     f.className = "memberFields";
-    f.innerHTML = `<label>제목<input name="label" required maxlength="120"></label>${calendar ? '<label>날짜<input name="date" type="date" required></label>' : ""}<label>${keep ? "웹 주소" : "내용"}<textarea rows="5" maxlength="8000"></textarea></label><button class="cloudPrimary">저장</button><output></output>`;
+    f.innerHTML = `<label>${contacts ? "이름" : ledger ? "항목" : "제목"}<input name="label" required maxlength="120"></label>${ledger ? '<label>금액 (원) · 지출은 음수<input name="amount" type="number" min="-999999999999" max="999999999999" required></label>' : ""}${calendar || ledger ? '<label>날짜<input name="date" type="date" required></label>' : ""}<label>${contacts ? "전화번호 · 이메일 · 메모" : keep ? "웹 주소" : "내용"}<textarea rows="5" maxlength="8000"></textarea></label><button class="cloudPrimary">저장</button><output></output>`;
     const name = f.querySelector("input")!,
       body = f.querySelector("textarea")!,
       day = f.querySelector<HTMLInputElement>("[type=date]"),
       msg = f.querySelector("output")!,
       submit = f.querySelector("button")!;
+    const amount = f.querySelector<HTMLInputElement>("[name=amount]");
+    if (amount) amount.value = String(old?.amount ?? "");
     name.value = old?.title || "";
     body.value = old?.body || "";
     if (day) day.value = old?.day || date;
@@ -199,6 +214,7 @@ export function personal(main: HTMLElement, mode: string) {
         title: name.value.trim(),
         body: body.value.trim(),
         day: day?.value || null,
+        ...(amount ? { amount: Number(amount.value) } : {}),
       };
       if (keep && !validLink(entry.body)) {
         msg.value = "https:// 로 시작하는 링크를 입력하세요.";
@@ -278,11 +294,46 @@ export function personal(main: HTMLElement, mode: string) {
       }
       view.append(bar, grid, date + " 일정");
     }
-    for (const entry of matches.filter((x) => !calendar || x.day === date)) {
+    if (ledger) {
+      const month = document.createElement("input");
+      month.type = "month";
+      month.value = date.slice(0, 7);
+      month.setAttribute("aria-label", "조회 월");
+      month.onchange = () => {
+        if (month.value) {
+          date = month.value + "-01";
+          draw();
+        }
+      };
+      const values = matches
+        .filter((x) => x.day?.startsWith(month.value))
+        .map((x) => x.amount || 0);
+      const income = values.reduce((a, b) => a + Math.max(b, 0), 0),
+        expense = values.reduce((a, b) => a - Math.min(b, 0), 0);
+      view.append(
+        month,
+        " 수입 " +
+          income.toLocaleString() +
+          "원 · 지출 " +
+          expense.toLocaleString() +
+          "원 · 차액 " +
+          (income - expense).toLocaleString() +
+          "원 (검색 결과 기준 · 최근 1,000건)",
+      );
+    }
+    for (const entry of matches.filter((x) =>
+      ledger
+        ? x.day?.startsWith(date.slice(0, 7))
+        : !calendar || x.day === date,
+    )) {
       const row = document.createElement("div");
       row.className = "item";
       const name = document.createElement("strong");
-      name.textContent = entry.title;
+      name.textContent =
+        entry.title +
+        (ledger
+          ? " · " + entry.day + " · " + entry.amount?.toLocaleString() + "원"
+          : "");
       row.append(name);
       if (keep && validLink(entry.body)) {
         const a = document.createElement("a");

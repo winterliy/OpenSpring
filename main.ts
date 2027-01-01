@@ -1,4 +1,6 @@
 import { administrator, account, currentMember } from "./cloud";
+import { names as hubNames } from "./catalog";
+import { hub } from "./hub";
 import { setupSettings } from "./settings";
 import { mountAccount, showAccount, publishing, loadWiki } from "./cloud";
 import { codePicker } from "./runner";
@@ -134,6 +136,7 @@ function renderPage() {
   if (mode === "account") return accountPage(main);
   if (mode === "cafe" || mode === "blog") return spaces(main, mode, q);
   if (personal(main, mode)) return;
+  if (Object.hasOwn(hubNames, mode)) return hub(main, mode, q);
   if (services(main, mode)) return;
   if (["talk", "thread", "requests", "support"].includes(mode)) {
     community(main, mode, q);
